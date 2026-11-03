@@ -3,8 +3,9 @@ import 'day.dart';
 /// Monthly TÜFE index values, `YYYY-MM` → index (spec §8.3).
 class TufeSeries {
   TufeSeries(Map<String, double> months)
-      : months = Map.unmodifiable(
-            Map.fromEntries(months.entries.toList()..sort((a, b) => a.key.compareTo(b.key))));
+    : months = Map.unmodifiable(
+        Map.fromEntries(months.entries.toList()..sort((a, b) => a.key.compareTo(b.key))),
+      );
 
   static final empty = TufeSeries(const {});
 

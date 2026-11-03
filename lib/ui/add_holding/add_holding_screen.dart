@@ -21,7 +21,12 @@ class AddHoldingScreen extends StatelessWidget {
     return PlaceholderScreen(
       title: 'S4 · Varlık ekle ${vm.step} / 2',
       stories: const ['US-4.1 … US-4.4 (EPIC 4)'],
-      screenshots: const ['08-S4-add-type.png', '09-S4-add-gold.png', '10-S4-add-crypto.png', '11-S4-deposit-form.png'],
+      screenshots: const [
+        '08-S4-add-type.png',
+        '09-S4-add-gold.png',
+        '10-S4-add-crypto.png',
+        '11-S4-deposit-form.png',
+      ],
       children: [
         if (vm.step == 1)
           for (final t in AssetType.values)
@@ -30,10 +35,14 @@ class AddHoldingScreen extends StatelessWidget {
               subtitle: Text(t.description),
               onTap: () => switch (t) {
                 AssetType.deposit => Navigator.pushReplacementNamed(context, Routes.depositForm),
-                AssetType.cash => Navigator.pushReplacementNamed(context, Routes.transaction,
-                    arguments: TransactionFormArgs(
-                        instrumentId: 'TRY',
-                        holdingId: portfolio.holdingForInstrument('TRY')?.id)),
+                AssetType.cash => Navigator.pushReplacementNamed(
+                  context,
+                  Routes.transaction,
+                  arguments: TransactionFormArgs(
+                    instrumentId: 'TRY',
+                    holdingId: portfolio.holdingForInstrument('TRY')?.id,
+                  ),
+                ),
                 _ => vm.pickType(t),
               },
             )
@@ -42,9 +51,14 @@ class AddHoldingScreen extends StatelessWidget {
             ListTile(
               title: Text(i.name),
               subtitle: Text(portfolio.holdingForInstrument(i.id) != null ? 'Portföyde' : i.unit),
-              onTap: () => Navigator.pushReplacementNamed(context, Routes.transaction,
-                  arguments: TransactionFormArgs(
-                      instrumentId: i.id, holdingId: portfolio.holdingForInstrument(i.id)?.id)),
+              onTap: () => Navigator.pushReplacementNamed(
+                context,
+                Routes.transaction,
+                arguments: TransactionFormArgs(
+                  instrumentId: i.id,
+                  holdingId: portfolio.holdingForInstrument(i.id)?.id,
+                ),
+              ),
             ),
       ],
     );

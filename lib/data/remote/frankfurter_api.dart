@@ -11,8 +11,7 @@ class FrankfurterApi {
   final http.Client _client;
 
   /// `YYYY-MM-DD` → ₺ per 1 unit of [currency] (USD, EUR, GBP), business days only.
-  Future<Map<String, double>> fetchDailyHistory(
-      String currency, DateTime from, DateTime to) async {
+  Future<Map<String, double>> fetchDailyHistory(String currency, DateTime from, DateTime to) async {
     String d(DateTime x) => x.toIso8601String().substring(0, 10);
     final uri = Uri.parse('$_base/${d(from)}..${d(to)}')
         .replace(queryParameters: {'base': currency, 'symbols': 'TRY'});
@@ -21,8 +20,6 @@ class FrankfurterApi {
       throw http.ClientException('Frankfurter HTTP ${res.statusCode}', uri);
     }
     final rates = (jsonDecode(res.body) as Map<String, dynamic>)['rates'] as Map<String, dynamic>;
-    return {
-      for (final e in rates.entries) e.key: ((e.value as Map)['TRY'] as num).toDouble(),
-    };
+    return {for (final e in rates.entries) e.key: ((e.value as Map)['TRY'] as num).toDouble()};
   }
 }

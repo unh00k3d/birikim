@@ -11,11 +11,13 @@
 | 05 | [Architecture](05-architecture.md) | MVVM + Provider, layers, ViewModels, navigation, offline, folders |
 | 06 | [Data model](06-data-model.md) | Firestore, security rules, sqflite, preferences, instrument catalogue |
 | 07 | [External APIs](07-external-apis.md) | Truncgil, CoinGecko, Frankfurter, TCMB EVDS |
-| 09 | [Setup](09-setup.md) | Flutter, Firebase configuration, TÜFE data, release |
+| 08 | [Implementation plan](08-roadmap.md) | Stages and tasks to v1.0.0, definition of done, risks, cut list |
+| 09 | [Setup](09-setup.md) | Flutter, Firebase configuration, TÜFE updates, release |
 
 ## Where to start coding
 
-1. Do the Firebase setup (`09-setup.md`) so the app runs.
+1. `flutter run` — no setup needed: stage 1 runs on sample data without Firebase
+   (`08-roadmap.md` explains the stages, `09-setup.md` the flags).
 2. Build the shared widgets listed at the end of `05-architecture.md`.
 3. Pick a story from `03-user-stories.md`; each screen file has a `TODO(...)`
    pointing to its stories and screenshots, and its ViewModel already holds

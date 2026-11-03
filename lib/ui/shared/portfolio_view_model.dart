@@ -26,8 +26,8 @@ class PortfolioViewModel extends ChangeNotifier {
     required this.prices,
     required InflationRepository inflation,
     Connectivity? connectivity,
-  })  : _portfolio = portfolio,
-        _connectivity = connectivity ?? Connectivity() {
+  }) : _portfolio = portfolio,
+       _connectivity = connectivity ?? Connectivity() {
     _subs.addAll([
       portfolio.watchHoldings(uid).listen((h) {
         holdings = h;
@@ -84,8 +84,7 @@ class PortfolioViewModel extends ChangeNotifier {
   }
 
   Future<void> _init() async {
-    offline = (await _connectivity.checkConnectivity())
-        .every((c) => c == ConnectivityResult.none);
+    offline = (await _connectivity.checkConnectivity()).every((c) => c == ConnectivityResult.none);
     priceSnapshot = await prices.loadCached();
     _recompute();
     if (!offline) await refreshPrices();
@@ -121,11 +120,11 @@ class PortfolioViewModel extends ChangeNotifier {
 
   /// Converts a ₺ amount to [unit] at today's rates (spec §8.5).
   double? toUnit(double? valueTry, DisplayUnit unit) => PortfolioCalculator.convert(
-        valueTry,
-        unit,
-        usdTry: priceSnapshot[usdId],
-        gramGoldTry: priceSnapshot[gramGoldId],
-      );
+    valueTry,
+    unit,
+    usdTry: priceSnapshot[usdId],
+    gramGoldTry: priceSnapshot[gramGoldId],
+  );
 
   void _recompute() {
     final now = DateTime.now();

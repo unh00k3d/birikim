@@ -35,9 +35,9 @@ class TransactionFormViewModel extends ChangeNotifier {
     required PortfolioRepository repository,
     required this.existing,
     required this.marketPriceOn,
-  })  : _repo = repository,
-        side = args.editing?.side ?? args.side,
-        date = args.editing?.date ?? dayOnly(DateTime.now()) {
+  }) : _repo = repository,
+       side = args.editing?.side ?? args.side,
+       date = args.editing?.date ?? dayOnly(DateTime.now()) {
     final e = args.editing;
     if (e != null) {
       quantityText = f.quantity(e.quantity, maxDecimals: instrument.maxDecimals);
@@ -88,8 +88,7 @@ class TransactionFormViewModel extends ChangeNotifier {
   double? get amount => quantity != null && price != null ? quantity! * price! : null;
 
   /// Live summary: Toplam (fee added to buys, deducted from sells).
-  double? get total =>
-      amount == null ? null : (side == TxSide.buy ? amount! + fee : amount! - fee);
+  double? get total => amount == null ? null : (side == TxSide.buy ? amount! + fee : amount! - fee);
 
   /// Live summary for sells: "Gerçekleşecek kâr/zarar".
   double? get realisedPreview {
@@ -113,9 +112,9 @@ class TransactionFormViewModel extends ChangeNotifier {
 
   void setQuantity(String v) => _set(() => quantityText = v);
   void setPrice(String v) => _set(() {
-        priceText = v;
-        priceTouched = true;
-      });
+    priceText = v;
+    priceTouched = true;
+  });
   void setFee(String v) => _set(() => feeText = v);
   void setNote(String v) => _set(() => note = v.length > 60 ? v.substring(0, 60) : v);
 
@@ -130,16 +129,16 @@ class TransactionFormViewModel extends ChangeNotifier {
   }
 
   PortfolioTransaction _draft(String holdingId) => PortfolioTransaction(
-        id: args.editing?.id ?? '_draft',
-        holdingId: holdingId,
-        date: date,
-        side: side,
-        quantity: quantity ?? 0,
-        price: price ?? 0,
-        fee: fee,
-        note: note.trim(),
-        createdAt: args.editing?.createdAt ?? DateTime.now(),
-      );
+    id: args.editing?.id ?? '_draft',
+    holdingId: holdingId,
+    date: date,
+    side: side,
+    quantity: quantity ?? 0,
+    price: price ?? 0,
+    fee: fee,
+    note: note.trim(),
+    createdAt: args.editing?.createdAt ?? DateTime.now(),
+  );
 
   /// First validation error (shown in the error box), or null.
   String? validate() {
@@ -172,8 +171,7 @@ class TransactionFormViewModel extends ChangeNotifier {
     saving = true;
     notifyListeners();
     try {
-      final holdingId =
-          args.holdingId ?? await _repo.addMarketHolding(uid, args.instrumentId);
+      final holdingId = args.holdingId ?? await _repo.addMarketHolding(uid, args.instrumentId);
       final tx = _draft(holdingId);
       // Don't await server acknowledgement: offline writes resolve only on
       // reconnect. The local cache updates immediately.

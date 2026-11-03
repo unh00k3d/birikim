@@ -11,9 +11,19 @@ flutter analyze
 flutter test
 ```
 
-`flutter run` will show **"Firebase başlatılamadı"** until step 2 is done.
+`flutter run` works **without any setup**: stage 1 runs on an in-memory
+portfolio seeded with the design's sample data and sample prices. Other stages:
 
-## 2. Firebase (once)
+```bash
+flutter run --dart-define=SEED_SAMPLE=false            # empty portfolio (empty state)
+flutter run --dart-define=PRICES=live                  # stage 2: live prices
+flutter run --dart-define=BACKEND=sqlite --dart-define=PRICES=live     # stage 4
+flutter run --dart-define=BACKEND=firebase --dart-define=PRICES=live   # stage 5+ (needs step 2)
+```
+
+In VS Code, put the flags in `.vscode/launch.json` → `"args": ["--dart-define=PRICES=live"]`.
+
+## 2. Firebase (stage 5, once)
 
 1. <https://console.firebase.google.com> → **Add project** "birikim" (Analytics off is fine).
 2. Install the CLIs:
@@ -41,8 +51,12 @@ flutter test
    ```
    Copy the `SHA1` of the `debug` variant → Console → Project settings → Android app → Add fingerprint.
    Each machine has its own debug key — add one per machine you build on.
-8. **TÜFE:** paste the whole `months` map into `inflation/tufe` once
-   (see `06-data-model.md`).
+8. **TÜFE updates:** Console → Project settings → Service accounts → Generate
+   new private key. In GitHub → Settings → Secrets → Actions add
+   `FIREBASE_SERVICE_ACCOUNT` (the JSON) and `EVDS_API_KEY` (from
+   evds3.tcmb.gov.tr). Then run the "TÜFE update" workflow once by hand
+   (Actions → Run workflow) to fill `inflation/tufe`. After that it runs by
+   itself every month.
 
 Android `minSdk`: Firebase needs **23+**. If the build complains, set
 `minSdk = 23` in `android/app/build.gradle.kts`.

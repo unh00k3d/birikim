@@ -1,5 +1,9 @@
 # Data model
 
+Where data lives depends on the stage (`08-roadmap.md`): memory (stages 1–3) →
+sqflite (stage 4) → Firestore (stage 5+). The shapes below are the same in all
+of them.
+
 ## Firestore
 
 ```
@@ -52,15 +56,44 @@ cannot read another user's portfolio, and nobody can change the inflation data
 that every user's real return depends on.
 
 
-### Seeding TÜFE
+### TÜFE data
 
-Real returns need monthly TÜFE values covering the period of the user's
-transactions. Source: TCMB EVDS (free key) — series `TP.GENENDEKS.T1`
-(2003 = 100, still updated). Paste the whole `months` map
-into `inflation/tufe` in the console once. Any consistent
-index base works, because only ratios are used.
+`assets/data/tufe.json` bundles the official TCMB EVDS series
+`TP.GENENDEKS.T1` (2003 = 100) from Jan 2020 to Aug 2026; stages 1–4 read it
+directly. The monthly GitHub Action (`.github/workflows/tufe.yml`, see
+`07-external-apis.md`) keeps the file current and, from stage 5, also writes
+`inflation/tufe`. Only ratios are used, so the index
+base doesn't matter.
 
 ## sqflite (`birikim.db`)
+
+**Stage 4 adds** (schema v2) the portfolio tables used by `SqlitePortfolioRepository`:
+
+```sql
+CREATE TABLE holdings (
+  id            TEXT PRIMARY KEY,
+  kind          TEXT NOT NULL,          -- 'market' | 'deposit'
+  instrument_id TEXT NOT NULL,
+  bank TEXT, principal REAL, rate_pct REAL, start_date TEXT, term_days INTEGER, note TEXT,
+  created_at    INTEGER NOT NULL
+);
+
+CREATE TABLE transactions (
+  id          TEXT PRIMARY KEY,
+  holding_id  TEXT NOT NULL REFERENCES holdings(id) ON DELETE CASCADE,
+  date        TEXT NOT NULL,            -- YYYY-MM-DD
+  side        TEXT NOT NULL,            -- 'buy' | 'sell'
+  quantity    REAL NOT NULL,
+  price       REAL NOT NULL,
+  fee         REAL NOT NULL DEFAULT 0,
+  note        TEXT NOT NULL DEFAULT '',
+  created_at  INTEGER NOT NULL
+);
+```
+
+In stage 5 these rows are imported into Firestore on first sign-in and then
+cleared; afterwards sqflite only holds prices. Price tables (also stage 4; in
+stage 2 the last prices are kept in memory):
 
 ```sql
 CREATE TABLE price_latest (

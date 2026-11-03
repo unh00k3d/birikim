@@ -24,8 +24,8 @@ class CoinGeckoApi {
   /// Daily ₺ prices for the last [days] days (free tier: max 365).
   /// Returns `YYYY-MM-DD` → price.
   Future<Map<String, double>> fetchDailyHistory(String id, {int days = 365}) async {
-    final uri = Uri.parse('$_base/coins/$id/market_chart').replace(
-        queryParameters: {'vs_currency': 'try', 'days': '$days', 'interval': 'daily'});
+    final uri = Uri.parse('$_base/coins/$id/market_chart')
+        .replace(queryParameters: {'vs_currency': 'try', 'days': '$days', 'interval': 'daily'});
     final json = await _get(uri) as Map<String, dynamic>;
     final out = <String, double>{};
     for (final p in json['prices'] as List) {

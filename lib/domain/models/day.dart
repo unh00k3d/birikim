@@ -13,5 +13,4 @@ DateTime parseDay(String s) {
 /// `YYYY-MM`, the key of the TÜFE series.
 String monthKey(DateTime d) => isoDay(d).substring(0, 7);
 
-int daysBetween(DateTime from, DateTime to) =>
-    dayOnly(to).difference(dayOnly(from)).inDays;
+int daysBetween(DateTime from, DateTime to) => dayOnly(to).difference(dayOnly(from)).inDays;

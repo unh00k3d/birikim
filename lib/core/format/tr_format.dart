@@ -44,7 +44,12 @@ String pct(num? fraction) {
 
 /// Quantity with up to [maxDecimals] decimals: whole coins 0, crypto 8, others 4.
 String quantity(num v, {int maxDecimals = 4}) {
-  final f = switch (maxDecimals) { 0 => _n0, 2 => _n2, 8 => _n8, _ => _n4 };
+  final f = switch (maxDecimals) {
+    0 => _n0,
+    2 => _n2,
+    8 => _n8,
+    _ => _n4,
+  };
   return _signed(f.format(v.abs()), v);
 }
 
@@ -58,8 +63,18 @@ String time(DateTime d) => DateFormat('HH:mm').format(d);
 String dateTime(DateTime d) => '${date(d)} ${time(d)}';
 
 const _months = [
-  'Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran',
-  'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık',
+  'Ocak',
+  'Şubat',
+  'Mart',
+  'Nisan',
+  'Mayıs',
+  'Haziran',
+  'Temmuz',
+  'Ağustos',
+  'Eylül',
+  'Ekim',
+  'Kasım',
+  'Aralık',
 ];
 
 /// `2026-09` → `Eylül 2026`

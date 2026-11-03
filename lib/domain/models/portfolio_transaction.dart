@@ -41,37 +41,35 @@ class PortfolioTransaction {
   bool get isBuy => side == TxSide.buy;
 
   /// Money in (positive, buys) or out (negative, sells), in ₺ (spec §8.2).
-  double get cashFlow =>
-      isBuy ? quantity * price + fee : -(quantity * price - fee);
+  double get cashFlow => isBuy ? quantity * price + fee : -(quantity * price - fee);
 
   Map<String, Object?> toMap() => {
-        'holdingId': holdingId,
-        'date': isoDay(date),
-        'side': side.name,
-        'quantity': quantity,
-        'price': price,
-        'fee': fee,
-        'note': note,
-      };
+    'holdingId': holdingId,
+    'date': isoDay(date),
+    'side': side.name,
+    'quantity': quantity,
+    'price': price,
+    'fee': fee,
+    'note': note,
+  };
 
   factory PortfolioTransaction.fromMap(
     String id,
     Map<String, Object?> m, {
     DateTime? createdAt,
     bool pendingSync = false,
-  }) =>
-      PortfolioTransaction(
-        id: id,
-        holdingId: m['holdingId'] as String,
-        date: parseDay(m['date'] as String),
-        side: TxSide.values.byName(m['side'] as String),
-        quantity: (m['quantity'] as num).toDouble(),
-        price: (m['price'] as num).toDouble(),
-        fee: (m['fee'] as num?)?.toDouble() ?? 0,
-        note: m['note'] as String? ?? '',
-        createdAt: createdAt,
-        pendingSync: pendingSync,
-      );
+  }) => PortfolioTransaction(
+    id: id,
+    holdingId: m['holdingId'] as String,
+    date: parseDay(m['date'] as String),
+    side: TxSide.values.byName(m['side'] as String),
+    quantity: (m['quantity'] as num).toDouble(),
+    price: (m['price'] as num).toDouble(),
+    fee: (m['fee'] as num?)?.toDouble() ?? 0,
+    note: m['note'] as String? ?? '',
+    createdAt: createdAt,
+    pendingSync: pendingSync,
+  );
 
   PortfolioTransaction copyWith({
     DateTime? date,
@@ -80,19 +78,18 @@ class PortfolioTransaction {
     double? price,
     double? fee,
     String? note,
-  }) =>
-      PortfolioTransaction(
-        id: id,
-        holdingId: holdingId,
-        date: date ?? this.date,
-        side: side ?? this.side,
-        quantity: quantity ?? this.quantity,
-        price: price ?? this.price,
-        fee: fee ?? this.fee,
-        note: note ?? this.note,
-        createdAt: createdAt,
-        pendingSync: pendingSync,
-      );
+  }) => PortfolioTransaction(
+    id: id,
+    holdingId: holdingId,
+    date: date ?? this.date,
+    side: side ?? this.side,
+    quantity: quantity ?? this.quantity,
+    price: price ?? this.price,
+    fee: fee ?? this.fee,
+    note: note ?? this.note,
+    createdAt: createdAt,
+    pendingSync: pendingSync,
+  );
 }
 
 /// Sorts by date, then creation order (spec §8.1).

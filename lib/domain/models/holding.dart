@@ -14,19 +14,18 @@ sealed class Holding {
 
   Map<String, Object?> toMap();
 
-  static Holding fromMap(String id, Map<String, Object?> m) =>
-      switch (m['kind']) {
-        'deposit' => DepositHolding(
-            id: id,
-            bank: m['bank'] as String,
-            principal: (m['principal'] as num).toDouble(),
-            ratePct: (m['ratePct'] as num).toDouble(),
-            startDate: parseDay(m['startDate'] as String),
-            termDays: (m['termDays'] as num).toInt(),
-            note: m['note'] as String? ?? '',
-          ),
-        _ => MarketHolding(id: id, instrumentId: m['instrumentId'] as String),
-      };
+  static Holding fromMap(String id, Map<String, Object?> m) => switch (m['kind']) {
+    'deposit' => DepositHolding(
+      id: id,
+      bank: m['bank'] as String,
+      principal: (m['principal'] as num).toDouble(),
+      ratePct: (m['ratePct'] as num).toDouble(),
+      startDate: parseDay(m['startDate'] as String),
+      termDays: (m['termDays'] as num).toInt(),
+      note: m['note'] as String? ?? '',
+    ),
+    _ => MarketHolding(id: id, instrumentId: m['instrumentId'] as String),
+  };
 }
 
 /// Gold, FX, crypto or TL cash. Quantity and cost come from its transactions.
@@ -80,13 +79,13 @@ class DepositHolding extends Holding {
 
   @override
   Map<String, Object?> toMap() => {
-        'kind': 'deposit',
-        'instrumentId': depositInstrumentId,
-        'bank': bank,
-        'principal': principal,
-        'ratePct': ratePct,
-        'startDate': isoDay(startDate),
-        'termDays': termDays,
-        'note': note,
-      };
+    'kind': 'deposit',
+    'instrumentId': depositInstrumentId,
+    'bank': bank,
+    'principal': principal,
+    'ratePct': ratePct,
+    'startDate': isoDay(startDate),
+    'termDays': termDays,
+    'note': note,
+  };
 }

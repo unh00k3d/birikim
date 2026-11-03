@@ -25,19 +25,32 @@ class HoldingDetailScreen extends StatelessWidget {
     return PlaceholderScreen(
       title: 'S3 · ${h.displayName}',
       stories: const ['US-3.1 … US-3.7 (EPIC 3)'],
-      screenshots: const ['05-S3-detail-ceyrek.png', '06-S3-detail-usd.png', '07-S3-detail-deposit.png'],
+      screenshots: const [
+        '05-S3-detail-ceyrek.png',
+        '06-S3-detail-usd.png',
+        '07-S3-detail-deposit.png',
+      ],
       children: [
         if (h is MarketHolding)
           FilledButton(
-            onPressed: () => Navigator.pushNamed(context, Routes.transaction,
-                arguments: TransactionFormArgs(instrumentId: h.instrumentId, holdingId: h.id)),
+            onPressed: () => Navigator.pushNamed(
+              context,
+              Routes.transaction,
+              arguments: TransactionFormArgs(instrumentId: h.instrumentId, holdingId: h.id),
+            ),
             child: const Text('Alış ekle'),
           ),
         if (h is MarketHolding)
           OutlinedButton(
-            onPressed: () => Navigator.pushNamed(context, Routes.transaction,
-                arguments: TransactionFormArgs(
-                    instrumentId: h.instrumentId, holdingId: h.id, side: TxSide.sell)),
+            onPressed: () => Navigator.pushNamed(
+              context,
+              Routes.transaction,
+              arguments: TransactionFormArgs(
+                instrumentId: h.instrumentId,
+                holdingId: h.id,
+                side: TxSide.sell,
+              ),
+            ),
             child: const Text('Satış ekle'),
           ),
         if (h is DepositHolding)

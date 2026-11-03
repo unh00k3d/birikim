@@ -1,8 +1,22 @@
 # Architecture
 
-**Pattern:** MVVM with **Provider** (`ChangeNotifier`).
-**Cloud:** Firebase Auth + Cloud Firestore. **Local:** sqflite (prices) +
-SharedPreferences (UI preferences). **Charts:** fl_chart.
+**Pattern:** MVVM with **Provider** (`ChangeNotifier`) and the **repository
+pattern**: ViewModels depend on repository *interfaces*; the implementation
+behind each one grows stage by stage (`08-roadmap.md`).
+**Cloud (stage 5+):** Firebase Auth + Cloud Firestore. **Local:** sqflite
+(stage 4+) + SharedPreferences. **Charts:** fl_chart.
+
+## Repositories per stage
+
+| Interface | Stage 1–3 | Stage 4 | Stage 5+ |
+|---|---|---|---|
+| `PortfolioRepository` | `InMemoryPortfolioRepository` (sample seed) | `SqlitePortfolioRepository` *(to write)* | `FirestorePortfolioRepository` |
+| `PriceRepository` | `SamplePriceRepository` (stage 1) → `LivePriceRepository` (stage 2, memory cache) | `LivePriceRepository` + sqflite cache/history | + shared Firestore cache |
+| `InflationRepository` | `AssetInflationRepository` (`assets/data/tufe.json`, official TCMB series) | same | `FirestoreInflationRepository` (read-only; written by the monthly GitHub Action) |
+| `AuthRepository` | `LocalAuthRepository` (one local user, no S1) | same | `FirebaseAuthRepository` |
+
+Chosen in `lib/app.dart` from `AppConfig` (`lib/core/app_config.dart`), set with
+`--dart-define=BACKEND=memory|sqlite|firebase` and `--dart-define=PRICES=sample|live`.
 
 > The design handoff suggests Riverpod/Bloc slices; we use Provider,
 > which is lighter for an app of this size. The slices map 1:1 to the
@@ -50,7 +64,7 @@ Rules of thumb:
 
 | ViewModel | Scope | Responsibility |
 |---|---|---|
-| `SessionViewModel` | app | Auth state. Drives AuthGate (S1 vs S2). |
+| `SessionViewModel` | app | Current user (local user before stage 5). Drives AuthGate (S1 vs S2). |
 | `PreferencesViewModel` | app | Display unit, theme mode, chart range/mode (persisted). |
 | `PortfolioViewModel` | per signed-in user | Streams holdings, transactions, TÜFE; loads cached + live prices; connectivity; computes `results` per holding and `summary` (spec §8). Read by S2, S3, S4, S6. |
 | `AuthViewModel` | S1 | Mode, fields, validation, sign-in/up/reset/Google, error copy. |

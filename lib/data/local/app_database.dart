@@ -13,31 +13,37 @@ class AppDatabase {
 
   static Future<AppDatabase> open() async {
     final path = p.join(await getDatabasesPath(), 'birikim.db');
-    final db = await openDatabase(path, version: _version, onCreate: (db, _) async {
-      await db.execute('''
+    final db = await openDatabase(
+      path,
+      version: _version,
+      onCreate: (db, _) async {
+        await db.execute('''
         CREATE TABLE price_latest (
           instrument_id TEXT PRIMARY KEY,
           price_try     REAL NOT NULL,
           fetched_at    INTEGER NOT NULL  -- ms since epoch
         )''');
-      await db.execute('''
+        await db.execute('''
         CREATE TABLE price_history (
           instrument_id TEXT NOT NULL,
           day           TEXT NOT NULL,      -- YYYY-MM-DD
           price_try     REAL NOT NULL,
           PRIMARY KEY (instrument_id, day)
         )''');
-    });
+      },
+    );
     return AppDatabase._(db);
   }
 
   Future<void> saveLatest(Map<String, double> prices, DateTime fetchedAt) async {
     final batch = db.batch();
-    prices.forEach((id, price) => batch.insert(
-          'price_latest',
-          {'instrument_id': id, 'price_try': price, 'fetched_at': fetchedAt.millisecondsSinceEpoch},
-          conflictAlgorithm: ConflictAlgorithm.replace,
-        ));
+    prices.forEach(
+      (id, price) => batch.insert('price_latest', {
+        'instrument_id': id,
+        'price_try': price,
+        'fetched_at': fetchedAt.millisecondsSinceEpoch,
+      }, conflictAlgorithm: ConflictAlgorithm.replace),
+    );
     await batch.commit(noResult: true);
   }
 
@@ -55,11 +61,13 @@ class AppDatabase {
 
   Future<void> saveHistory(String instrumentId, Map<String, double> byDay) async {
     final batch = db.batch();
-    byDay.forEach((day, price) => batch.insert(
-          'price_history',
-          {'instrument_id': instrumentId, 'day': day, 'price_try': price},
-          conflictAlgorithm: ConflictAlgorithm.replace,
-        ));
+    byDay.forEach(
+      (day, price) => batch.insert('price_history', {
+        'instrument_id': instrumentId,
+        'day': day,
+        'price_try': price,
+      }, conflictAlgorithm: ConflictAlgorithm.replace),
+    );
     await batch.commit(noResult: true);
   }
 

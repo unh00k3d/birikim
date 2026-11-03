@@ -146,7 +146,14 @@ class PortfolioCalculator {
     final today = dayOnly(asOf);
     if (today.isBefore(d.startDate)) {
       return const HoldingResult(
-          quantity: 0, averageCost: 0, price: null, value: 0, costBasis: 0, realised: 0, flows: []);
+        quantity: 0,
+        averageCost: 0,
+        price: null,
+        value: 0,
+        costBasis: 0,
+        realised: 0,
+        flows: [],
+      );
     }
     final days = math.min(daysBetween(d.startDate, today), d.termDays);
     final accrued = d.principal * d.ratePct / 100 * days / 365;
@@ -176,12 +183,10 @@ class PortfolioCalculator {
     Iterable<PortfolioTransaction> txs,
     double? Function(String instrumentId) priceOf,
     DateTime asOf,
-  ) =>
-      switch (h) {
-        DepositHolding() => evaluateDeposit(h, asOf),
-        MarketHolding() =>
-          evaluateMarket(txs, price: priceOf(h.instrumentId), asOf: asOf),
-      };
+  ) => switch (h) {
+    DepositHolding() => evaluateDeposit(h, asOf),
+    MarketHolding() => evaluateMarket(txs, price: priceOf(h.instrumentId), asOf: asOf),
+  };
 
   /// §8.3 — Σ amount × TÜFE(latest) / TÜFE(month of flow). Null if any flow
   /// predates the series.
@@ -202,10 +207,7 @@ class PortfolioCalculator {
   }
 
   /// Dashboard totals from already-evaluated holdings.
-  static PortfolioSummary summarize(
-    Map<Holding, HoldingResult> results,
-    TufeSeries tufe,
-  ) {
+  static PortfolioSummary summarize(Map<Holding, HoldingResult> results, TufeSeries tufe) {
     var total = 0.0, net = 0.0;
     final allFlows = <CashFlow>[];
     final allocation = <AssetType, double>{};

@@ -13,27 +13,26 @@ import 'package:flutter_test/flutter_test.dart';
 
 final today = DateTime.utc(2026, 10, 21);
 
-const prices = {
-  'ceyrek': 10480.0,
-  'gram': 6410.0,
-  'USD': 46.85,
-  'BTC': 5150000.0,
-  'TRY': 1.0,
-};
+const prices = {'ceyrek': 10480.0, 'gram': 6410.0, 'USD': 46.85, 'BTC': 5150000.0, 'TRY': 1.0};
 
 var _n = 0;
-PortfolioTransaction tx(String holding, String date, TxSide side, double qty, double price,
-        {double fee = 0}) =>
-    PortfolioTransaction(
-      id: 't${_n++}',
-      holdingId: holding,
-      date: parseDay(date),
-      side: side,
-      quantity: qty,
-      price: price,
-      fee: fee,
-      createdAt: DateTime.fromMillisecondsSinceEpoch(_n),
-    );
+PortfolioTransaction tx(
+  String holding,
+  String date,
+  TxSide side,
+  double qty,
+  double price, {
+  double fee = 0,
+}) => PortfolioTransaction(
+  id: 't${_n++}',
+  holdingId: holding,
+  date: parseDay(date),
+  side: side,
+  quantity: qty,
+  price: price,
+  fee: fee,
+  createdAt: DateTime.fromMillisecondsSinceEpoch(_n),
+);
 
 /// Port of the prototype's synthetic TÜFE series (genT): Jan 2024 – Sep 2026.
 TufeSeries prototypeTufe() {
@@ -74,15 +73,13 @@ void main() {
       startDate: parseDay('2026-08-15'),
       termDays: 92,
     ): const [],
-    const MarketHolding(id: 'h6', instrumentId: 'TRY'): [
-      tx('h6', '2026-07-01', buy, 25000, 1),
-    ],
+    const MarketHolding(id: 'h6', instrumentId: 'TRY'): [tx('h6', '2026-07-01', buy, 25000, 1)],
   };
 
   Map<Holding, HoldingResult> evaluateAll() => {
-        for (final e in holdings.entries)
-          e.key: PortfolioCalculator.evaluate(e.key, e.value, (id) => prices[id], today),
-      };
+    for (final e in holdings.entries)
+      e.key: PortfolioCalculator.evaluate(e.key, e.value, (id) => prices[id], today),
+  };
 
   test('per-holding values match the prototype', () {
     final r = evaluateAll().map((h, v) => MapEntry(h.id, v));
@@ -127,7 +124,11 @@ void main() {
     final r = {
       for (final e in holdings.entries)
         e.key: PortfolioCalculator.evaluate(
-            e.key, e.value, (id) => id == 'BTC' ? null : prices[id], today),
+          e.key,
+          e.value,
+          (id) => id == 'BTC' ? null : prices[id],
+          today,
+        ),
     };
     final s = PortfolioCalculator.summarize(r, prototypeTufe());
     expect(s.missingPrices, {'h4'});
@@ -135,21 +136,28 @@ void main() {
   });
 
   test('oversell detection', () {
-    final txs = [
-      tx('x', '2026-01-01', buy, 10, 1),
-      tx('x', '2026-02-01', sell, 10, 1),
-    ];
+    final txs = [tx('x', '2026-01-01', buy, 10, 1), tx('x', '2026-02-01', sell, 10, 1)];
     expect(PortfolioCalculator.quantityNeverNegative(txs), isTrue);
-    expect(PortfolioCalculator.quantityNeverNegative([...txs, tx('x', '2026-01-15', sell, 1, 1)]),
-        isFalse);
+    expect(
+      PortfolioCalculator.quantityNeverNegative([...txs, tx('x', '2026-01-15', sell, 1, 1)]),
+      isFalse,
+    );
     expect(PortfolioCalculator.quantityOn(txs, parseDay('2026-01-20')), 10);
   });
 
   test('unit conversion', () {
-    expect(PortfolioCalculator.convert(633669.38, DisplayUnit.usd, usdTry: 46.85, gramGoldTry: 6410),
-        closeTo(13525.49, 0.005));
     expect(
-        PortfolioCalculator.convert(633669.38, DisplayUnit.gramGold, usdTry: 46.85, gramGoldTry: 6410),
-        closeTo(98.86, 0.005));
+      PortfolioCalculator.convert(633669.38, DisplayUnit.usd, usdTry: 46.85, gramGoldTry: 6410),
+      closeTo(13525.49, 0.005),
+    );
+    expect(
+      PortfolioCalculator.convert(
+        633669.38,
+        DisplayUnit.gramGold,
+        usdTry: 46.85,
+        gramGoldTry: 6410,
+      ),
+      closeTo(98.86, 0.005),
+    );
   });
 }

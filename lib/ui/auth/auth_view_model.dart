@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../../data/repositories/auth_repository.dart';
+import '../../data/repositories/firebase_auth_repository.dart' show authErrorMessage;
 
 enum AuthMode { signIn, signUp, forgot }
 

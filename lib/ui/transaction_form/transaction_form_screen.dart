@@ -17,7 +17,12 @@ class TransactionFormScreen extends StatelessWidget {
     return PlaceholderScreen(
       title: 'S5 · ${vm.isEditing ? 'İşlemi düzenle' : vm.instrument.name}',
       stories: const ['US-5.1 … US-5.6 (EPIC 5)'],
-      screenshots: const ['12-S5-buy.png', '13-S5-sell.png', '37-state-oversell-error.png', '32-state-offline-pending-tx.png'],
+      screenshots: const [
+        '12-S5-buy.png',
+        '13-S5-sell.png',
+        '37-state-oversell-error.png',
+        '32-state-offline-pending-tx.png',
+      ],
     );
   }
 }

@@ -37,11 +37,13 @@ class DashboardScreen extends StatelessWidget {
             onTap: () => Navigator.pushNamed(context, Routes.holding, arguments: h.id),
           ),
         FilledButton(
-            onPressed: () => Navigator.pushNamed(context, Routes.addHolding),
-            child: const Text('+ Varlık ekle')),
+          onPressed: () => Navigator.pushNamed(context, Routes.addHolding),
+          child: const Text('+ Varlık ekle'),
+        ),
         TextButton(
-            onPressed: () => Navigator.pushNamed(context, Routes.settings),
-            child: const Text('Ayarlar')),
+          onPressed: () => Navigator.pushNamed(context, Routes.settings),
+          child: const Text('Ayarlar'),
+        ),
         TextButton(onPressed: vm.refreshPrices, child: const Text('↻ Fiyatları yenile')),
       ],
     );

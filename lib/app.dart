@@ -1,15 +1,23 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:provider/provider.dart';
 
+import 'core/app_config.dart';
 import 'core/routing/routes.dart';
 import 'core/theme/birikim_theme.dart';
 import 'data/local/app_database.dart';
 import 'data/repositories/auth_repository.dart';
+import 'data/repositories/firebase_auth_repository.dart';
+import 'data/repositories/firestore_inflation_repository.dart';
+import 'data/repositories/firestore_portfolio_repository.dart';
+import 'data/repositories/in_memory_portfolio_repository.dart';
 import 'data/repositories/inflation_repository.dart';
+import 'data/repositories/live_price_repository.dart';
 import 'data/repositories/portfolio_repository.dart';
 import 'data/repositories/price_repository.dart';
 import 'data/repositories/settings_repository.dart';
+import 'data/sample/sample_portfolio.dart';
 import 'domain/models/holding.dart';
 import 'ui/add_holding/add_holding_screen.dart';
 import 'ui/add_holding/add_holding_view_model.dart';
@@ -27,22 +35,49 @@ import 'ui/transaction_form/transaction_form_screen.dart';
 import 'ui/transaction_form/transaction_form_view_model.dart';
 
 /// Root widget: wires repositories and app-level ViewModels (Provider), theme,
-/// Turkish locale and routes. See docs/05-architecture.md.
+/// Turkish locale and routes. Which implementation backs each repository
+/// depends on the stage (AppConfig). See docs/05-architecture.md.
 class BirikimApp extends StatelessWidget {
-  const BirikimApp({super.key, required this.db, required this.settings});
+  const BirikimApp({super.key, required this.settings, this.db});
 
-  final AppDatabase db;
   final SettingsRepository settings;
+
+  /// sqflite, from stage 4 (or live prices with a cache).
+  final AppDatabase? db;
 
   @override
   Widget build(BuildContext context) {
+    final firebase = AppConfig.usesFirebase;
     return MultiProvider(
       providers: [
-        Provider.value(value: db),
-        Provider(create: (_) => AuthRepository()),
-        Provider(create: (_) => PortfolioRepository()),
-        Provider(create: (_) => InflationRepository()),
-        Provider(create: (c) => PriceRepository(db: c.read<AppDatabase>())),
+        Provider<AuthRepository>(
+          create: (_) => firebase ? FirebaseAuthRepository() : LocalAuthRepository(),
+        ),
+        Provider<PortfolioRepository>(
+          create: (_) => switch (AppConfig.backend) {
+            Backend.firebase => FirestorePortfolioRepository(),
+            // TODO(stage 4): SqlitePortfolioRepository(db!)
+            Backend.sqlite || Backend.memory =>
+              AppConfig.seedSample
+                  ? InMemoryPortfolioRepository(
+                      holdings: sampleHoldings,
+                      transactions: sampleTransactions,
+                    )
+                  : InMemoryPortfolioRepository(),
+          },
+        ),
+        Provider<InflationRepository>(
+          create: (_) => firebase ? FirestoreInflationRepository() : AssetInflationRepository(),
+        ),
+        Provider<PriceRepository>(
+          create: (_) => switch (AppConfig.prices) {
+            PriceMode.sample => SamplePriceRepository(),
+            PriceMode.live => LivePriceRepository(
+              db: db,
+              sharedCache: firebase ? FirebaseFirestore.instance : null,
+            ),
+          },
+        ),
         ChangeNotifierProvider(create: (_) => PreferencesViewModel(settings)),
         ChangeNotifierProvider(create: (c) => SessionViewModel(c.read<AuthRepository>())),
       ],
@@ -96,11 +131,11 @@ class _MaterialApp extends StatelessWidget {
       home: !initialised
           ? const Scaffold(body: SizedBox())
           : signedIn
-              ? const DashboardScreen()
-              : ChangeNotifierProvider(
-                  create: (c) => AuthViewModel(c.read<AuthRepository>()),
-                  child: const AuthScreen(),
-                ),
+          ? const DashboardScreen()
+          : ChangeNotifierProvider(
+              create: (c) => AuthViewModel(c.read<AuthRepository>()),
+              child: const AuthScreen(),
+            ),
       onGenerateRoute: (s) => MaterialPageRoute(settings: s, builder: (c) => _route(c, s)),
     );
   }
@@ -110,27 +145,32 @@ class _MaterialApp extends StatelessWidget {
     return switch (s.name) {
       Routes.holding => HoldingDetailScreen(holdingId: s.arguments as String),
       Routes.addHolding => ChangeNotifierProvider(
-          create: (_) => AddHoldingViewModel(), child: const AddHoldingScreen()),
+        create: (_) => AddHoldingViewModel(),
+        child: const AddHoldingScreen(),
+      ),
       Routes.depositForm => ChangeNotifierProvider(
-          create: (_) => DepositFormViewModel(
-              uid: uid,
-              repository: c.read<PortfolioRepository>(),
-              editing: s.arguments as DepositHolding?),
-          child: const DepositFormScreen()),
+        create: (_) => DepositFormViewModel(
+          uid: uid,
+          repository: c.read<PortfolioRepository>(),
+          editing: s.arguments as DepositHolding?,
+        ),
+        child: const DepositFormScreen(),
+      ),
       Routes.transaction => ChangeNotifierProvider(
-          create: (_) {
-            final args = s.arguments as TransactionFormArgs;
-            final portfolio = c.read<PortfolioViewModel>();
-            return TransactionFormViewModel(
-              uid: uid,
-              args: args,
-              repository: c.read<PortfolioRepository>(),
-              existing: args.holdingId == null ? const [] : portfolio.transactionsOf(args.holdingId!),
-              // TODO(US-5.2): use price history for past dates.
-              marketPriceOn: (id, day) => portfolio.priceSnapshot[id],
-            );
-          },
-          child: const TransactionFormScreen()),
+        create: (_) {
+          final args = s.arguments as TransactionFormArgs;
+          final portfolio = c.read<PortfolioViewModel>();
+          return TransactionFormViewModel(
+            uid: uid,
+            args: args,
+            repository: c.read<PortfolioRepository>(),
+            existing: args.holdingId == null ? const [] : portfolio.transactionsOf(args.holdingId!),
+            // TODO(US-5.2): use price history for past dates.
+            marketPriceOn: (id, day) => portfolio.priceSnapshot[id],
+          );
+        },
+        child: const TransactionFormScreen(),
+      ),
       Routes.settings => const SettingsScreen(),
       _ => const DashboardScreen(),
     };

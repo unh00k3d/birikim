@@ -5,6 +5,9 @@ acceptance criteria (AC), a priority, the technology it uses, and the
 design screenshots to build from (`docs/design/screens/`).
 
 **Priority:** **M** = must (MVP), **S** = should, **C** = could (stretch).
+**Stage** (`08-roadmap.md`): EPIC 2–4 and most of 5–6 → stage 1 (sample data);
+live-price parts → stage 2; persistence/offline → stage 4; EPIC 1 (auth),
+US-5.5 sync, US-6.5, US-6.6, US-7.1 → stage 5; charts US-2.6/3.2 → stage 6.
 **Status:** `VM` = ViewModel/logic already scaffolded, only UI left · `—` = not started.
 
 The single persona is **Elif**: she keeps savings in gold coins, dollars, a bank

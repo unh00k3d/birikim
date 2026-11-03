@@ -8,7 +8,7 @@ import '../../domain/models/holding.dart';
 /// S4 deposit form — create or edit a vadeli mevduat.
 class DepositFormViewModel extends ChangeNotifier {
   DepositFormViewModel({required this.uid, required PortfolioRepository repository, this.editing})
-      : _repo = repository {
+    : _repo = repository {
     final e = editing;
     if (e != null) {
       bank = e.bank;
@@ -54,7 +54,9 @@ class DepositFormViewModel extends ChangeNotifier {
     if (principal == null || principal! <= 0) return 'Anapara sıfırdan büyük olmalı.';
     if (rate == null || rate! <= 0) return 'Faiz oranı sıfırdan büyük olmalı.';
     if (termDays == null || termDays! <= 0) return 'Vade gün sayısını girin.';
-    if (startDate.isAfter(dayOnly(DateTime.now()))) return 'Başlangıç tarihi bugünden sonra olamaz.';
+    if (startDate.isAfter(dayOnly(DateTime.now()))) {
+      return 'Başlangıç tarihi bugünden sonra olamaz.';
+    }
     return null;
   }
 

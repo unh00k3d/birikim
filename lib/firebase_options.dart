@@ -6,6 +6,6 @@ class DefaultFirebaseOptions {
   static const bool isConfigured = false;
 
   static FirebaseOptions get currentPlatform => throw UnsupportedError(
-        'Firebase is not configured. Run `flutterfire configure` (see docs/09-setup.md).',
-      );
+    'Firebase is not configured. Run `flutterfire configure` (see docs/09-setup.md).',
+  );
 }

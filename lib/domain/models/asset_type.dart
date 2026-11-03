@@ -4,7 +4,12 @@ import '../../core/theme/birikim_theme.dart';
 
 /// Asset classes, in the order the dashboard groups them.
 enum AssetType {
-  gold('Altın ve madenler', 'Altın', 'Gram, çeyrek, yarım, tam, Cumhuriyet, bilezik, gümüş', AssetTypeColors.gold),
+  gold(
+    'Altın ve madenler',
+    'Altın',
+    'Gram, çeyrek, yarım, tam, Cumhuriyet, bilezik, gümüş',
+    AssetTypeColors.gold,
+  ),
   fx('Döviz', 'Döviz', 'USD, EUR, GBP', AssetTypeColors.fx),
   crypto('Kripto', 'Kripto', 'BTC, ETH, USDT, SOL ve diğerleri', AssetTypeColors.crypto),
   deposit('Vadeli mevduat', 'Mevduat', 'Banka, anapara, faiz ve vade ile', AssetTypeColors.deposit),

@@ -7,7 +7,10 @@ class PriceSnapshot {
     this.lastKnownAt = const {},
   });
 
-  static final empty = PriceSnapshot(prices: const {}, asOf: DateTime.fromMillisecondsSinceEpoch(0));
+  static final empty = PriceSnapshot(
+    prices: const {},
+    asOf: DateTime.fromMillisecondsSinceEpoch(0),
+  );
 
   /// instrumentId → price in ₺.
   final Map<String, double> prices;
@@ -21,8 +24,7 @@ class PriceSnapshot {
   /// For failed instruments: when their last known price was fetched.
   final Map<String, DateTime> lastKnownAt;
 
-  double? operator [](String instrumentId) =>
-      instrumentId == 'TRY' ? 1 : prices[instrumentId];
+  double? operator [](String instrumentId) => instrumentId == 'TRY' ? 1 : prices[instrumentId];
 
   bool isStale(DateTime now) => now.difference(asOf) > const Duration(hours: 24);
 }

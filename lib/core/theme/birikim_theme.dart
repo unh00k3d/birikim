@@ -155,36 +155,30 @@ class BirikimMotion {
 }
 
 /// Newsreader — numbers that matter, screen titles, wordmark.
-TextStyle display(double size, Color c, {double? height, double ls = 0}) =>
-    GoogleFonts.newsreader(
-      fontSize: size,
-      fontWeight: FontWeight.w400,
-      color: c,
-      height: height,
-      letterSpacing: size * ls,
-      fontFeatures: const [FontFeature.tabularFigures()],
-    );
+TextStyle display(double size, Color c, {double? height, double ls = 0}) => GoogleFonts.newsreader(
+  fontSize: size,
+  fontWeight: FontWeight.w400,
+  color: c,
+  height: height,
+  letterSpacing: size * ls,
+  fontFeatures: const [FontFeature.tabularFigures()],
+);
 
 /// Hanken Grotesk — all UI text.
-TextStyle ui(double size, FontWeight w, Color c, {double? height}) =>
-    GoogleFonts.hankenGrotesk(
-      fontSize: size,
-      fontWeight: w,
-      color: c,
-      height: height,
-      fontFeatures: const [FontFeature.tabularFigures()],
-    );
+TextStyle ui(double size, FontWeight w, Color c, {double? height}) => GoogleFonts.hankenGrotesk(
+  fontSize: size,
+  fontWeight: w,
+  color: c,
+  height: height,
+  fontFeatures: const [FontFeature.tabularFigures()],
+);
 
 ThemeData birikimTheme(Brightness b) {
   final c = b == Brightness.dark ? BirikimColors.dark : BirikimColors.light;
   return ThemeData(
     brightness: b,
     scaffoldBackgroundColor: c.bg,
-    colorScheme: ColorScheme.fromSeed(
-      seedColor: c.gold,
-      brightness: b,
-      surface: c.surface,
-    ),
+    colorScheme: ColorScheme.fromSeed(seedColor: c.gold, brightness: b, surface: c.surface),
     // google_fonts 9 ships TextTheme from `material_ui`, so set the family
     // directly instead of using hankenGroteskTextTheme().
     fontFamily: GoogleFonts.hankenGrotesk().fontFamily,

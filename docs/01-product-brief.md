@@ -57,4 +57,5 @@ funds and stocks, sharing (later: family portfolio).
 - `03-user-stories.md` — backlog with acceptance criteria
 - `04-storyboard.md` — user flows frame by frame
 - `05-architecture.md`, `06-data-model.md`, `07-external-apis.md` — technical design
+- `08-roadmap.md` — stages and tasks
 - `09-setup.md` — how to run

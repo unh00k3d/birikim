@@ -6,10 +6,10 @@ import '../../domain/models/display_unit.dart';
 /// Display unit, theme and chart options — persisted on the device.
 class PreferencesViewModel extends ChangeNotifier {
   PreferencesViewModel(this._repo)
-      : unit = _repo.unit,
-        themeMode = _repo.themeMode,
-        chartRange = _repo.chartRange,
-        chartReal = _repo.chartReal;
+    : unit = _repo.unit,
+      themeMode = _repo.themeMode,
+      chartRange = _repo.chartRange,
+      chartReal = _repo.chartReal;
 
   final SettingsRepository _repo;
 
