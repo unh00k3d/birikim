@@ -5,6 +5,10 @@ lists the stories it covers (`docs/03-user-stories.md`). The interactive version
 is `docs/design/prototype/Birikim.dc.html` (open in Chrome); the pan/zoom board
 of every screen is `Birikim Overview.dc.html`.
 
+**Visual version:** [`storyboard.html`](storyboard.html) (open in a browser), exported as
+`storyboard.png` and `storyboard.pdf` (A3). Edit the
+`FLOWS` / `STORIES` arrays at the bottom of the HTML to change it.
+
 ## Screen map
 
 ```mermaid

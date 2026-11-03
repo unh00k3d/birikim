@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Birikim — User Story Board</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #F6F3EC; --surface: #FFFDF8; --hl: #FBF6EA; --track: #ECE7DC; --border: #E2DCCF;
+    --ink: #1D1B17; --ink2: #3D3830; --muted: #5F594E; --faint: #8A8375;
+    --gold: #B0832F; --goldSoft: #E3CFA0; --goldTint: #F1E6CC; --goldInk: #7A5A1E;
+    --pos: #2F6E4A; --posBg: #E3EDE4; --neg: #A8432E; --negBg: #F5E3DC;
+    --serif: 'Newsreader', Georgia, serif; --sans: 'Hanken Grotesk', system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.45 var(--sans);
+         font-variant-numeric: tabular-nums; }
+  .page { max-width: 1680px; margin: 0 auto; padding: 48px 48px 72px; }
+  h1 { font: 400 54px/1 var(--serif); margin: 0; letter-spacing: -.01em; }
+  h2 { font: 400 30px/1.1 var(--serif); margin: 0; }
+  .over { font: 600 11px/1 var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--faint); }
+  .muted { color: var(--muted); }
+
+  /* Header */
+  header { display: grid; grid-template-columns: 1fr 420px; gap: 40px; align-items: end;
+           padding-bottom: 32px; border-bottom: 1px solid var(--border); }
+  .brand { display: flex; align-items: center; gap: 14px; margin-bottom: 18px; }
+  .mark { width: 44px; height: 44px; border-radius: 50%; background: var(--gold); color: var(--surface);
+          display: grid; place-items: center; font: 400 24px var(--serif); }
+  .lede { font-size: 17px; color: var(--muted); max-width: 760px; margin: 14px 0 0; }
+  .persona { background: var(--surface); border: 1px solid var(--border); border-radius: 18px; padding: 18px 20px; }
+  .persona .who { display: flex; gap: 12px; align-items: center; margin: 8px 0 10px; }
+  .avatar { width: 40px; height: 40px; border-radius: 50%; background: var(--goldTint); color: var(--goldInk);
+            display: grid; place-items: center; font: 600 15px var(--sans); }
+  .persona dl { margin: 0; display: grid; grid-template-columns: 74px 1fr; gap: 6px 10px; font-size: 13.5px; }
+  .persona dt { color: var(--faint); font-weight: 600; }
+  .persona dd { margin: 0; color: var(--ink2); }
+
+  /* Epics strip */
+  .epics { display: grid; grid-template-columns: repeat(7, 1fr); gap: 10px; margin: 28px 0 8px; }
+  .epic { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 12px 14px; }
+  .epic b { display: block; font: 600 14px var(--sans); margin-top: 6px; }
+  .epic span { font-size: 12.5px; color: var(--muted); }
+  .legend { display: flex; gap: 18px; align-items: center; font-size: 12.5px; color: var(--muted); margin-top: 14px; }
+
+  /* Lanes */
+  .lane { margin-top: 44px; }
+  .lane-head { display: flex; align-items: baseline; gap: 16px; margin-bottom: 6px; }
+  .lane-id { font: 400 30px var(--serif); color: var(--gold); }
+  .lane-goal { color: var(--muted); margin: 0 0 18px; max-width: 900px; }
+  .frames { display: flex; align-items: flex-start; gap: 0; overflow-x: auto; padding: 14px 0 6px 14px; }
+  .frame { flex: 0 0 190px; }
+  .arrow { flex: 0 0 26px; height: 400px; display: grid; place-items: center; color: var(--goldSoft); font-size: 22px; }
+  /* Screenshots already include the device bezel. */
+  .phone { position: relative; display: block; width: 190px; height: 400px; border-radius: 24px; overflow: hidden;
+           box-shadow: 0 10px 24px rgba(29,27,23,.14); }
+  .phone img { width: 100%; height: 100%; object-fit: cover; object-position: top; display: block; }
+  .step { position: absolute; top: 10px; left: 10px; z-index: 1; width: 30px; height: 30px; border-radius: 50%;
+          background: var(--gold); color: var(--surface); display: grid; place-items: center;
+          font: 600 14px var(--sans); box-shadow: 0 0 0 3px var(--bg); }
+  .tag { position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%); white-space: nowrap;
+         background: rgba(29,27,23,.82); color: #F6F3EC; font: 600 11px var(--sans); padding: 4px 9px; border-radius: 20px; }
+  .cap { margin-top: 12px; font-size: 13.5px; color: var(--ink2); min-height: 58px; }
+  .cap b { display: block; font-weight: 600; color: var(--ink); margin-bottom: 2px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+  .chip { font: 700 11px var(--sans); padding: 3px 7px; border-radius: 6px; border: 1px solid transparent; }
+  .chip.M { background: var(--goldTint); color: var(--goldInk); }
+  .chip.S { background: var(--posBg); color: var(--pos); }
+  .chip.C { background: var(--track); color: var(--muted); }
+
+  /* Coverage */
+  .coverage { margin-top: 64px; padding-top: 32px; border-top: 1px solid var(--border); }
+  table { border-collapse: separate; border-spacing: 0; width: 100%; margin-top: 18px; background: var(--surface);
+          border: 1px solid var(--border); border-radius: 18px; overflow: hidden; font-size: 13px; }
+  th, td { padding: 8px 10px; border-bottom: 1px solid #EFEAE0; text-align: center; }
+  th { font: 600 11px var(--sans); letter-spacing: .06em; text-transform: uppercase; color: var(--faint); background: var(--hl); }
+  td.l, th.l { text-align: left; }
+  td.epicrow { background: var(--hl); font: 600 12px var(--sans); color: var(--ink2); text-align: left; }
+  .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--gold); }
+  .none { color: var(--faint); font-size: 12px; }
+  tr:last-child td { border-bottom: 0; }
+  footer { margin-top: 36px; font-size: 12.5px; color: var(--faint); }
+
+  @media print {
+    @page { size: A3 landscape; margin: 10mm; }
+    body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .page { max-width: none; padding: 0; }
+    .lane { break-inside: avoid; }
+    .frames { overflow: visible; flex-wrap: wrap; row-gap: 20px; }
+    .coverage { break-before: page; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <header>
+    <div>
+      <div class="brand"><div class="mark">B</div></div>
+      <h1>Birikim — User Story Board</h1>
+      <p class="lede">How Elif uses Birikim, flow by flow. Each frame is a screen from the design
+        (<code>docs/design/screens/</code>), tagged with the user stories it delivers
+        (<code>docs/03-user-stories.md</code>).</p>
+    </div>
+    <aside class="persona">
+      <div class="over">Persona</div>
+      <div class="who"><div class="avatar">EY</div><div><b>Elif Yıldız</b><div class="muted" style="font-size:13px">Saves outside the bank app</div></div></div>
+      <dl>
+        <dt>Holds</dt><dd>Çeyrek &amp; gram gold, US dollars, a 92-day deposit, a little Bitcoin, TL cash</dd>
+        <dt>Pain</dt><dd>No single total; the bank shows +30 % but she suspects inflation ate it</dd>
+        <dt>Goal</dt><dd>One number in ₺, $ or gold — and whether it beat TÜFE</dd>
+      </dl>
+    </aside>
+  </header>
+
+  <div class="epics" id="epics"></div>
+  <div class="legend">
+    <span><span class="chip M">US-x.x</span> Must</span>
+    <span><span class="chip S">US-x.x</span> Should</span>
+    <span><span class="chip C">US-x.x</span> Could</span>
+  </div>
+
+  <div id="lanes"></div>
+
+  <section class="coverage">
+    <div class="over">Traceability</div>
+    <h2>Story coverage by flow</h2>
+    <table id="matrix"></table>
+  </section>
+
+  <footer>Birikim · design reference: docs/design/design-handoff.md · behaviour reference: docs/02-functional-spec.md</footer>
+</div>
+
+<script>
+// ── Data ──────────────────────────────────────────────────────────────────
+const EPICS = [
+  { id: 'E1', name: 'Authentication', screen: 'S1' },
+  { id: 'E2', name: 'Dashboard', screen: 'S2' },
+  { id: 'E3', name: 'Holding detail', screen: 'S3' },
+  { id: 'E4', name: 'Add holding', screen: 'S4' },
+  { id: 'E5', name: 'Transactions', screen: 'S5' },
+  { id: 'E6', name: 'Settings', screen: 'S6' },
+  { id: 'E7', name: 'Platform & quality', screen: '—' },
+];
+
+const STORIES = {
+  'US-1.1': ['Create an account', 'M'], 'US-1.2': ['Sign in', 'M'], 'US-1.3': ['Continue with Google', 'S'],
+  'US-1.4': ['Reset password', 'S'], 'US-1.5': ['Clear auth errors', 'M'], 'US-1.6': ['Stay signed in', 'M'],
+  'US-2.1': ['Total savings', 'M'], 'US-2.2': ['Switch unit ₺ / $ / gold', 'M'], 'US-2.3': ['Nominal vs real gain', 'M'],
+  'US-2.4': ['Price freshness', 'M'], 'US-2.5': ['Refresh prices', 'M'], 'US-2.6': ['Value-over-time chart', 'M'],
+  'US-2.7': ['Allocation', 'M'], 'US-2.8': ['Holdings by type', 'M'], 'US-2.9': ['Empty state', 'M'], 'US-2.10': ['Works offline', 'M'],
+  'US-3.1': ['Holding stats', 'M'], 'US-3.2': ['Price history + markers', 'S'], 'US-3.3': ['Transaction list', 'M'],
+  'US-3.4': ['Edit / delete transaction', 'M'], 'US-3.5': ['Deposit detail', 'M'], 'US-3.6': ['Edit deposit terms', 'S'],
+  'US-3.7': ['Delete holding', 'M'],
+  'US-4.1': ['Choose asset type', 'M'], 'US-4.2': ['Pick instrument', 'M'], 'US-4.3': ['Add deposit', 'M'], 'US-4.4': ['Add TL cash', 'M'],
+  'US-5.1': ['Record a buy', 'M'], 'US-5.2': ['Price pre-filled', 'S'], 'US-5.3': ['Record a sell', 'M'],
+  'US-5.4': ['Validation & oversell', 'M'], 'US-5.5': ['Save offline', 'M'], 'US-5.6': ['Edit / delete', 'M'],
+  'US-6.1': ['Default unit', 'M'], 'US-6.2': ['Dark theme', 'S'], 'US-6.3': ['Data section', 'S'],
+  'US-6.4': ['Change password', 'C'], 'US-6.5': ['Sign out / delete account', 'M'], 'US-6.6': ['TÜFE updates automatically', 'M'],
+  'US-7.1': ['Security rules', 'M'], 'US-7.2': ['Price history in sqflite', 'M'], 'US-7.3': ['Motion & haptics', 'S'],
+  'US-7.4': ['Unit-tested maths', 'M'], 'US-7.5': ['README, APK, video', 'M'], 'US-7.6': ['App icon & wordmark', 'C'],
+};
+
+// pos = which part of the tall screenshot to show in the phone frame.
+const FLOWS = [
+  { id: 'F0', title: 'Returning user', goal: 'Signing back in — with email, Google, or a password reset — and clear Turkish errors.', frames: [
+    { img: '01-S1-signin.png', tag: 'S1', t: 'Sign in', d: 'Email + password, “Google ile devam et”, “Şifremi unuttum”.', s: ['US-1.2', 'US-1.3', 'US-1.4'] },
+    { img: '03-S1-signin-error.png', tag: 'S1 · error', t: 'Wrong password', d: 'Error box with the exact cause and a way forward.', s: ['US-1.5'] },
+    { img: '04-S2-dashboard.png', tag: 'S2', t: 'Straight to the dashboard', d: 'Next launches skip S1 entirely.', s: ['US-1.6'] },
+  ]},
+  { id: 'F1', title: 'First use', goal: 'A new user signs up and adds her first holding — from empty state to a populated dashboard.', frames: [
+    { img: '02-S1-signup.png', tag: 'S1', t: 'Create account', d: 'Name, email, password; validated on submit.', s: ['US-1.1', 'US-1.5'] },
+    { img: '30-state-empty.png', tag: 'S2 · empty', t: 'Empty dashboard', d: 'Explains the app in three steps; no zero charts.', s: ['US-2.9'] },
+    { img: '08-S4-add-type.png', tag: 'S4 · 1/2', t: 'Choose asset type', d: 'Gold, FX, crypto, deposit or TL cash.', s: ['US-4.1'] },
+    { img: '09-S4-add-gold.png', tag: 'S4 · 2/2', t: 'Pick Çeyrek altın', d: 'Live price next to each instrument.', s: ['US-4.2'] },
+    { img: '40-F1-step5-first-buy.png', tag: 'S5', t: 'Record the purchase', d: '4 pieces on 12.03.2025; price pre-filled, jeweller price typed.', s: ['US-5.1', 'US-5.2'] },
+    { img: '41-F1-step6-first-detail.png', tag: 'S3', t: 'New holding', d: 'Value, average cost and unrealised gain.', s: ['US-3.1', 'US-3.3'] },
+    { img: '42-F1-step7-first-dashboard.png', tag: 'S2', t: 'Dashboard comes alive', d: 'Total, nominal and real gain, allocation.', s: ['US-2.1', 'US-2.3', 'US-2.7'] },
+  ]},
+  { id: 'F2', title: 'Daily check', goal: 'Opening the app shows the last values instantly, refreshes prices in the background and is honest about freshness.', frames: [
+    { img: '04-S2-dashboard.png', tag: 'S2', t: 'Open the app', d: 'Last values at once; chip says “Fiyatlar: 14:02 · canlı”.', s: ['US-1.6', 'US-2.1', 'US-2.4'] },
+    { img: '04-S2-dashboard.png', pos: 'center 9%', tag: 'S2 · unit', t: 'Switch to Gram altın', d: 'Every figure re-expressed; remembered next launch.', s: ['US-2.2', 'US-6.1'] },
+    { img: '04-S2-dashboard.png', pos: 'center 30%', tag: 'S2 · chart', t: 'Value over time', d: 'Value vs net invested, nominal or real, 1A–Tümü.', s: ['US-2.6', 'US-7.2'] },
+    { img: '33-state-stale-prices.png', tag: 'S2 · stale', t: 'Prices older than 24 h', d: 'Values stay, chip warns with the timestamp.', s: ['US-2.4', 'US-2.5'] },
+    { img: '34-state-price-failed-dashboard.png', pos: 'center 72%', tag: 'S2 · 1 failed', t: 'One source down', d: 'Only that holding is flagged with its last price.', s: ['US-2.4', 'US-2.8'] },
+  ]},
+  { id: 'F3', title: 'Sell part of a holding', goal: 'Selling some dollars shows the realised gain before saving and blocks overselling.', frames: [
+    { img: '06-S3-detail-usd.png', tag: 'S3', t: 'Open ABD doları', d: 'Stats incl. realised gain from a past sale.', s: ['US-3.1', 'US-3.2'] },
+    { img: '13-S5-sell.png', tag: 'S5 · sell', t: 'Sell 500 USD', d: '“O tarihte elde” and realised gain preview.', s: ['US-5.3'] },
+    { img: '37-state-oversell-error.png', tag: 'S5 · error', t: 'Too much? Blocked', d: '“Bu tarihte en fazla 4.500 USD satabilirsiniz.”', s: ['US-5.4'] },
+    { img: '06-S3-detail-usd.png', pos: 'bottom', tag: 'S3 · list', t: 'Fix a mistake', d: 'Tap a transaction to edit or delete it.', s: ['US-3.4', 'US-5.6'] },
+  ]},
+  { id: 'F4', title: 'Offline entry', goal: 'No signal: the app still works from cache, a new purchase is queued and syncs on reconnect.', frames: [
+    { img: '31-state-offline.png', tag: 'S2 · offline', t: 'No connection', d: 'Cached prices and portfolio; offline chip.', s: ['US-2.10'] },
+    { img: '32-state-offline-pending-tx.png', pos: 'center 62%', tag: 'S3 · pending', t: 'Add a buy offline', d: '“Senkronizasyon bekliyor” until back online; toast on sync.', s: ['US-5.5', 'US-3.3'] },
+  ]},
+  { id: 'F5', title: 'Deposits & cash', goal: 'Adding a time deposit and following it to maturity; TL cash goes straight to a simple amount form.', frames: [
+    { img: '08-S4-add-type.png', tag: 'S4', t: 'Choose Vadeli mevduat', d: 'Opens the deposit form. (TL nakit opens S5 as “Nakit ekle”.)', s: ['US-4.1', 'US-4.4'] },
+    { img: '11-S4-deposit-form.png', tag: 'S4 · deposit', t: 'Enter terms', d: 'Bank, principal, rate, start, 92 days; maturity value live.', s: ['US-4.3'] },
+    { img: '07-S3-detail-deposit.png', tag: 'S3 · deposit', t: 'Track progress', d: 'Accrued interest, days left, value at maturity.', s: ['US-3.5', 'US-3.6'] },
+  ]},
+  { id: 'F6', title: 'Second device', goal: 'Same account on another phone — Firestore keeps both in sync in real time.', frames: [
+    { img: '12-S5-buy.png', tag: 'Phone A · S5', t: 'Add a buy on phone A', d: 'Saved to Firestore.', s: ['US-5.1'] },
+    { img: '04-S2-dashboard.png', tag: 'Phone B · S2', t: 'Appears on phone B', d: 'Within seconds, no refresh needed.', s: ['US-1.2', 'US-2.8', 'US-7.1'] },
+  ]},
+  { id: 'F7', title: 'New inflation month', goal: 'Real returns depend on TÜFE coverage; a scheduled job adds each new month for everyone.', frames: [
+    { img: '36-state-real-unavailable.png', pos: 'center 14%', tag: 'S2', t: 'Real gain unavailable', d: '“Hesaplanamıyor” + reason — never a fake number.', s: ['US-2.3'] },
+    { img: '14-S6-settings.png', tag: 'S6 · Veri', t: 'Coverage updated', d: 'The monthly update added Ekim 2026; real returns recalculated for everyone.', s: ['US-6.3', 'US-6.6'] },
+  ]},
+  { id: 'F8', title: 'Clean-up & leaving', goal: 'Destructive actions are always confirmed.', frames: [
+    { img: '16-confirm-delete-holding.png', pos: 'bottom', tag: 'S3 · sheet', t: 'Delete a holding', d: 'Holding and all its transactions.', s: ['US-3.7'] },
+    { img: '14-S6-settings.png', pos: 'bottom', tag: 'S6 · Hesap', t: 'Account section', d: 'Change password, sign out, delete account.', s: ['US-6.4', 'US-6.5'] },
+    { img: '17-confirm-delete-account.png', pos: 'bottom', tag: 'S6 · sheet', t: 'Delete account', d: 'Type SİL to confirm; all data removed.', s: ['US-6.5'] },
+  ]},
+  { id: 'F9', title: 'Dark theme', goal: 'Every screen has a dark counterpart.', frames: [
+    { img: '20-dark-signup.png', tag: 'S1', t: 'Sign up', d: '', s: ['US-6.2'] },
+    { img: '21-dark-dashboard.png', tag: 'S2', t: 'Dashboard', d: '', s: ['US-6.2'] },
+    { img: '22-dark-detail.png', tag: 'S3', t: 'Holding detail', d: '', s: ['US-6.2'] },
+    { img: '24-dark-sell.png', tag: 'S5', t: 'Sell', d: '', s: ['US-6.2'] },
+    { img: '25-dark-settings.png', tag: 'S6', t: 'Settings', d: '', s: ['US-6.2'] },
+  ]},
+];
+
+// ── Render ────────────────────────────────────────────────────────────────
+const SCR = 'design/screens/';
+const chip = id => `<span class="chip ${STORIES[id][1]}" title="${STORIES[id][0]}">${id}</span>`;
+
+document.getElementById('epics').innerHTML = EPICS.map((e, i) => {
+  const n = Object.keys(STORIES).filter(k => k.startsWith(`US-${i + 1}.`)).length;
+  return `<div class="epic"><div class="over">${e.id} · ${e.screen}</div><b>${e.name}</b><span>${n} stories</span></div>`;
+}).join('');
+
+document.getElementById('lanes').innerHTML = FLOWS.map(f => `
+  <section class="lane">
+    <div class="lane-head"><span class="lane-id">${f.id}</span><h2>${f.title}</h2></div>
+    <p class="lane-goal">${f.goal}</p>
+    <div class="frames">${f.frames.map((fr, i) => `
+      ${i ? '<div class="arrow">→</div>' : ''}
+      <div class="frame">
+        <div class="phone">
+          <img src="${SCR}${fr.img}" style="object-position:${fr.pos || 'top'}" alt="${fr.t}" loading="lazy">
+          <span class="step">${i + 1}</span><span class="tag">${fr.tag}</span>
+        </div>
+        <div class="cap"><b>${fr.t}</b>${fr.d}</div>
+        <div class="chips">${fr.s.map(chip).join('')}</div>
+      </div>`).join('')}
+    </div>
+  </section>`).join('');
+
+// Coverage matrix: stories × flows.
+const covered = id => FLOWS.map(f => f.frames.some(fr => fr.s.includes(id)));
+let rows = `<tr><th class="l">Story</th><th class="l">Title</th><th>Pri</th>${FLOWS.map(f => `<th title="${f.title}">${f.id}</th>`).join('')}</tr>`;
+EPICS.forEach((e, i) => {
+  rows += `<tr><td class="epicrow" colspan="${3 + FLOWS.length}">${e.id} · ${e.name}</td></tr>`;
+  Object.keys(STORIES).filter(k => k.startsWith(`US-${i + 1}.`)).forEach(id => {
+    const c = covered(id);
+    rows += `<tr><td class="l">${chip(id)}</td><td class="l">${STORIES[id][0]}</td><td>${STORIES[id][1]}</td>${
+      c.some(Boolean) ? c.map(x => `<td>${x ? '<span class="dot"></span>' : ''}</td>`).join('')
+                      : `<td colspan="${FLOWS.length}" class="none">engineering story — no screen of its own</td>`}</tr>`;
+  });
+});
+document.getElementById('matrix').innerHTML = rows;
+</script>
+</body>
+</html>
