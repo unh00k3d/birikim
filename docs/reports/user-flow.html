@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Birikim — User flow</title>
+<!-- Source of user-flow.pdf. Render: see docs/reports/README.md -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,500&display=swap" rel="stylesheet">
+<style>
+  @page { size: A3 landscape; margin: 14mm; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: 'Hanken Grotesk', system-ui, sans-serif; color: #1D1B17; background: #fff; }
+  .page + .page { break-before: page; }
+  header { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 1px solid #E2DCCF; padding-bottom: 10px; margin-bottom: 14px; }
+  h1 { font-family: 'Newsreader', serif; font-weight: 400; font-size: 34px; margin: 0; }
+  h2 { font-family: 'Newsreader', serif; font-weight: 400; font-size: 24px; margin: 18px 0 8px; }
+  .meta { font-size: 12px; color: #8A8375; text-align: right; line-height: 1.5; }
+  .sub { font-size: 13px; color: #5F594E; margin: 4px 0 0; }
+  .cols3 { display: grid; grid-template-columns: 1.15fr 1.1fr 0.75fr; gap: 14px; height: 232mm; }
+  .cols3 > div { display: flex; flex-direction: column; min-height: 0; border: 1px solid #EFEAE0; border-radius: 12px; padding: 10px 12px; }
+  h3 { font-size: 13px; font-weight: 600; color: #8A6420; margin: 0 0 6px; text-transform: uppercase; letter-spacing: .04em; }
+  .cols3 pre { flex: 1; min-height: 0; margin: 0; }
+  .cols3 svg { width: 100% !important; height: 100% !important; max-width: none !important; }
+  .legend { display: flex; gap: 22px; font-size: 12px; color: #3D3830; margin: 4px 0 14px; flex-wrap: wrap; }
+  .legend span { display: inline-flex; align-items: center; gap: 7px; }
+  .sw { width: 26px; height: 16px; display: inline-block; }
+  .sw.screen { background: #FFFDF8; border: 2px solid #B0832F; border-radius: 6px; }
+  .sw.decision { width: 16px; height: 16px; background: #F1E6CC; border: 2px solid #8A6420; transform: rotate(45deg); margin: 0 5px; }
+  .sw.action { background: #F6F3EC; border: 1px solid #A39C8E; }
+  .sw.system { background: #E3EDE4; border: 1px solid #2F6E4A; }
+  .sw.error { background: #F5E3DC; border: 1px solid #A8432E; }
+  .sw.term { background: #1D1B17; border-radius: 8px; }
+  .cols { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 26px; }
+  ol { margin: 0; padding-left: 20px; font-size: 13px; line-height: 1.55; }
+  ol li { margin-bottom: 3px; }
+  table { border-collapse: collapse; font-size: 13px; width: 100%; }
+  td, th { text-align: left; padding: 6px 8px; border-bottom: 1px solid #EFEAE0; vertical-align: top; }
+  th { font-weight: 600; color: #5F594E; }
+  .k { font-weight: 600; white-space: nowrap; }
+  .note { font-size: 12px; color: #5F594E; line-height: 1.5; }
+  q { quotes: '“' '”'; }
+</style>
+</head>
+<body>
+
+<section class="page">
+  <header>
+    <div>
+      <h1>Birikim — User flow</h1>
+      <p class="sub">Main path through the app: from opening it to recording a purchase, checking real (inflation-adjusted) return and selling. Screen IDs S1–S6 match the Figma mockups.</p>
+    </div>
+    <div class="meta">Enes Bayram · November 2026</div>
+  </header>
+  <div class="legend">
+    <span><i class="sw screen"></i>Screen</span>
+    <span><i class="sw decision"></i>Decision</span>
+    <span><i class="sw action"></i>User action</span>
+    <span><i class="sw system"></i>App / system step</span>
+    <span><i class="sw error"></i>Error or blocked state</span>
+    <span><i class="sw term"></i>Start / end</span>
+    <span><i class="sw" style="border:1.5px dashed #B0832F"></i>Continues in the other column</span>
+  </div>
+  <div class="diagram">
+<div class="cols3">
+    <div><h3>1 · Entry and dashboard</h3><pre class="mermaid">
+flowchart TD
+  start([Open the app]):::term --> signed{Signed in?}:::decision
+  signed -- No --> S1[S1 · Sign in / Sign up]:::screen
+  S1 --> creds{Credentials valid?}:::decision
+  creds -- No --> authErr[Error under the form]:::error
+  authErr --> S1
+  creds -- Yes --> S2
+  signed -- Yes --> S2[S2 · Dashboard: last values at once, prices refresh in background]:::screen
+  S2 --> online{Online?}:::decision
+  online -- No --> offline[Offline chip, cached prices with time]:::error
+  online -- Yes --> empty{Portfolio empty?}:::decision
+  offline --> empty
+  empty -- Yes --> guide[Empty state: add your first holding]:::action
+  empty -- No --> what{Next action?}:::decision
+  guide --> toS4
+  what -- Add holding --> toS4[[→ S4 Add holding, middle column]]:::ref
+  what -- Tap a holding --> toS3[[→ S3 Holding detail, middle column]]:::ref
+  what -- "Switch ₺ / $ / gram gold" --> unit[All figures re-expressed, choice remembered]:::system
+  what -- Settings --> toS6[[→ S6 Settings, third column]]:::ref
+  classDef screen fill:#FFFDF8,stroke:#B0832F,stroke-width:2.5px,color:#1D1B17
+  classDef decision fill:#F1E6CC,stroke:#8A6420,stroke-width:1.5px,color:#3D2A0A
+  classDef action fill:#F6F3EC,stroke:#A39C8E,color:#3D3830
+  classDef system fill:#E3EDE4,stroke:#2F6E4A,color:#1F3F2B
+  classDef error fill:#F5E3DC,stroke:#A8432E,color:#6E2A1B
+  classDef term fill:#1D1B17,stroke:#1D1B17,color:#F6F3EC
+  classDef ref fill:#FFFFFF,stroke:#B0832F,stroke-dasharray:5 4,color:#8A6420
+</pre></div>
+    <div><h3>2 · Recording a holding and a transaction</h3><pre class="mermaid">
+flowchart TD
+  S4[S4 · Add holding: asset type]:::screen --> type{Asset type?}:::decision
+  type -- "Gold, FX, crypto, fund, stock" --> pick[S4 · Pick instrument, live price shown]:::screen
+  type -- TL cash --> S5
+  type -- Time deposit --> DF[S4 · Deposit form: bank, principal, rate, term]:::screen
+  pick --> S5[S5 · Transaction form: buy / sell, date, quantity, price]:::screen
+  S5 --> valid{"Valid? quantity &gt; 0, date not in future, sell ≤ held"}:::decision
+  valid -- No --> txErr[Error box, Save blocked]:::error
+  txErr --> S5
+  valid -- Yes --> save[Saved, average cost and gains recalculated]:::system
+  save --> S3[S3 · Holding detail]:::screen
+  DF --> S3
+  S3 -- Add sell --> S5
+  S3 --> tufe{Inflation data covers the period?}:::decision
+  tufe -- Yes --> real[Real gain after TÜFE shown]:::system
+  tufe -- No --> noReal[Real gain: not calculable]:::error
+  real --> back([Back to S2, totals updated]):::term
+  noReal --> back
+  classDef screen fill:#FFFDF8,stroke:#B0832F,stroke-width:2.5px,color:#1D1B17
+  classDef decision fill:#F1E6CC,stroke:#8A6420,stroke-width:1.5px,color:#3D2A0A
+  classDef action fill:#F6F3EC,stroke:#A39C8E,color:#3D3830
+  classDef system fill:#E3EDE4,stroke:#2F6E4A,color:#1F3F2B
+  classDef error fill:#F5E3DC,stroke:#A8432E,color:#6E2A1B
+  classDef term fill:#1D1B17,stroke:#1D1B17,color:#F6F3EC
+  classDef ref fill:#FFFFFF,stroke:#B0832F,stroke-dasharray:5 4,color:#8A6420
+</pre></div>
+    <div><h3>3 · Settings</h3><pre class="mermaid">
+flowchart TD
+  S6[S6 · Settings]:::screen --> opts[Default unit, theme, refresh prices, see TÜFE coverage]:::action
+  job[Monthly: GitHub Action adds the new TÜFE month for everyone]:::system -.-> cov[TÜFE coverage shown, e.g. Ekim 2026]:::system
+  opts --> cov
+  cov --> out{Sign out or delete account?}:::decision
+  out -- Delete --> confirm[Confirm sheet: type SİL]:::action
+  confirm --> done([Back to S1]):::term
+  out -- Sign out --> done
+  out -- No --> back([Back to S2]):::term
+  classDef screen fill:#FFFDF8,stroke:#B0832F,stroke-width:2.5px,color:#1D1B17
+  classDef decision fill:#F1E6CC,stroke:#8A6420,stroke-width:1.5px,color:#3D2A0A
+  classDef action fill:#F6F3EC,stroke:#A39C8E,color:#3D3830
+  classDef system fill:#E3EDE4,stroke:#2F6E4A,color:#1F3F2B
+  classDef error fill:#F5E3DC,stroke:#A8432E,color:#6E2A1B
+  classDef term fill:#1D1B17,stroke:#1D1B17,color:#F6F3EC
+  classDef ref fill:#FFFFFF,stroke:#B0832F,stroke-dasharray:5 4,color:#8A6420
+</pre>
+    </div>
+  </div>
+  </div>
+</section>
+
+<section class="page">
+  <header>
+    <div>
+      <h1>Key flows, step by step</h1>
+      <p class="sub">The diagram on page 1 combines these flows. Each step names the screen it happens on.</p>
+    </div>
+    <div class="meta">Birikim · User flow · page 2</div>
+  </header>
+
+  <div class="cols">
+    <div>
+      <h2>F1 · First use</h2>
+      <ol>
+        <li>Open the app, not signed in → <b>S1</b>, create an account (or continue with Google).</li>
+        <li><b>S2</b> shows the empty state and explains what the app does → <q>İlk varlığınızı ekleyin</q>.</li>
+        <li><b>S4</b>: pick <q>Altın ve madenler</q>, then <q>Çeyrek altın</q> (today's price shown).</li>
+        <li><b>S5</b>: buy 4 pieces on 12.03.2025; price is pre-filled, she enters the jeweller's price.</li>
+        <li>Validation passes → saved → <b>S3</b> shows cost, value, nominal and real gain.</li>
+        <li>Back to <b>S2</b>: total, gains and allocation are filled in.</li>
+      </ol>
+      <h2>F2 · Daily check</h2>
+      <ol>
+        <li>Open the app, already signed in → <b>S2</b> with last known values immediately.</li>
+        <li>Prices refresh in the background; the chip shows the time (<q>Fiyatlar: 14:02 · canlı</q>).</li>
+        <li>Offline or a source fails → only the affected values are flagged; cached prices stay.</li>
+      </ol>
+      <h2>F3 · Switch unit</h2>
+      <ol>
+        <li>On <b>S2</b> tap <q>Gram altın</q>: every figure is shown in grams of gold.</li>
+        <li>The choice is remembered on the next launch.</li>
+      </ol>
+    </div>
+    <div>
+      <h2>F4 · Sell part of a holding</h2>
+      <ol>
+        <li><b>S2</b> → tap <q>ABD doları</q> → <b>S3</b> → <q>Satış ekle</q>.</li>
+        <li><b>S5</b>: enter 500 USD; the form shows how much was held on that date and the realised gain.</li>
+        <li>Selling more than was held → error box, Save blocked.</li>
+        <li>Saved → <b>S3</b>: quantity, realised gain and totals update.</li>
+      </ol>
+      <h2>F5 · Add a time deposit</h2>
+      <ol>
+        <li><b>S4</b> → <q>Vadeli mevduat</q> → deposit form: bank, principal, annual rate, term (32/92/181/365 days or custom).</li>
+        <li>Maturity date and final value are calculated live.</li>
+        <li>Saved → <b>S3</b> deposit view: progress, accrued interest, days left.</li>
+      </ol>
+      <h2>F6 · A new inflation month arrives</h2>
+      <ol>
+        <li>TÜİK publishes October's TÜFE in early November.</li>
+        <li>A scheduled job (GitHub Action) fetches it from TCMB and adds <q>Ekim 2026</q> for every user. Nobody has to remember to do it.</li>
+        <li>Real returns now cover October; <b>S6</b> shows <q>TÜFE: Ekim 2026</q>.</li>
+        <li>Until a month exists, real figures for later purchases show <q>Hesaplanamıyor</q> instead of a wrong number.</li>
+      </ol>
+    </div>
+    <div>
+      <h2>Screens</h2>
+      <table>
+        <tr><th>ID</th><th>Screen</th><th>Purpose</th></tr>
+        <tr><td class="k">S1</td><td>Sign in / Sign up</td><td>Email and password or Google; password reset</td></tr>
+        <tr><td class="k">S2</td><td>Dashboard</td><td>Total savings, nominal vs real return, unit switch, allocation, holdings</td></tr>
+        <tr><td class="k">S3</td><td>Holding detail</td><td>Value, average cost, gains, price history, transactions; deposit variant</td></tr>
+        <tr><td class="k">S4</td><td>Add holding</td><td>Asset type → instrument, or deposit form</td></tr>
+        <tr><td class="k">S5</td><td>Transaction form</td><td>Buy or sell with date, quantity, unit price, fee</td></tr>
+        <tr><td class="k">S6</td><td>Settings</td><td>Default unit, theme, data (incl. TÜFE coverage), account</td></tr>
+      </table>
+      <h2>Key decisions</h2>
+      <p class="note"><b>Signed in?</b> Returning users skip sign-in. <b>Portfolio empty?</b> New users get guidance instead of zeros. <b>Asset type?</b> Market assets need an instrument and a transaction; deposits use their own form. <b>Valid?</b> Bad input never reaches the portfolio, and a sale can never exceed what was held. <b>Inflation data covers the period?</b> Real return is shown only when it can be calculated honestly.</p>
+    </div>
+  </div>
+</section>
+
+<script type="module">
+  import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+  mermaid.initialize({
+    startOnLoad: false,
+    theme: 'base',
+    flowchart: { curve: 'basis', nodeSpacing: 26, rankSpacing: 34, padding: 10, htmlLabels: true, wrappingWidth: 170 },
+    themeVariables: { fontFamily: 'Hanken Grotesk, system-ui, sans-serif', fontSize: '17px', lineColor: '#8A8375', edgeLabelBackground: '#FFFFFF' }
+  });
+  // Render one by one with fixed ids (auto ids can collide and break the layout).
+  const blocks = [...document.querySelectorAll('pre.mermaid')];
+  for (const [i, el] of blocks.entries()) {
+    const { svg } = await mermaid.render('flow' + (i + 1), el.textContent);
+    el.innerHTML = svg;
+  }
+  document.body.dataset.rendered = 'true';
+</script>
+</body>
+</html>
