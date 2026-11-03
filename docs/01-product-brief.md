@@ -26,7 +26,7 @@ Individuals who hold mixed savings and are not finance professionals.
 
 ## What it does
 
-1. One **total** for gold, FX, crypto, deposits and TL cash at live prices.
+1. One **total** for gold, FX, investment funds, stocks, crypto, deposits and TL cash at live prices.
 2. Shown in **₺, $ or grams of gold** — the whole app switches.
 3. **Nominal vs real** gain (after TÜFE), side by side.
 4. Buy/sell records with average cost, realised and unrealised gain.
@@ -36,14 +36,14 @@ Individuals who hold mixed savings and are not finance professionals.
 ## Not in scope
 
 Budgeting / expense tracking, taxes, notifications, multiple portfolios,
-funds and stocks, sharing (later: family portfolio).
+sharing (later: family portfolio).
 
 ## Technology → where it's used
 
 | Area | Birikim |
 |---|---|
 | Navigation | 6 screens, named routes (`docs/05-architecture.md`) |
-| API / JSON | Truncgil, CoinGecko, Frankfurter |
+| API / JSON | Truncgil, CoinGecko, Frankfurter, TEFAS, İş Yatırım |
 | Local DB | sqflite (prices, history) + SharedPreferences |
 | Firebase | Auth, Firestore (sync, offline, security rules, shared price cache, shared inflation data) |
 | Animation | unit switch, count-up numbers, chart transitions, toasts, sheets |

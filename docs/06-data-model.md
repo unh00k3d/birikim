@@ -137,7 +137,13 @@ CREATE TABLE price_history (
 | gumus | Gram gümüş | gold | gram | `GUMUS` |
 | USD / EUR / GBP | Döviz | fx | currency | `USD` / `EUR` / `GBP` |
 | BTC, ETH, USDT, SOL, XRP, AVAX | Kripto | crypto | coin (8 decimals) | CoinGecko `bitcoin`, `ethereum`, `tether`, `solana`, `ripple`, `avalanche-2` |
+| `fund:<CODE>` (e.g. `fund:KLU`) | any TEFAS fund | fund | pay (4 decimals) | TEFAS `fonKodu` |
+| `stock:<TICKER>` (e.g. `stock:ASELS`) | any BIST share | stock | adet (whole) | İş Yatırım `hisse` |
 | TRY | Türk lirası | cash | ₺ | fixed 1 |
 | deposit | (pseudo id for deposits) | deposit | — | computed |
 
-Ids are stored in Firestore — never rename one after release.
+Ids are stored in Firestore — never rename one after release. Funds and stocks
+are not in the fixed list: `instrumentById` builds them from the prefixed id,
+and their display name (fund title) is stored on the holding. The TEFAS fund
+list used for search is cached for a day (memory in stage 2, sqflite table
+`fund_catalog(code, name, category, fetched_at)` from stage 4).

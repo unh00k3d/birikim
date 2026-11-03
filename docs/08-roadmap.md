@@ -16,7 +16,7 @@ interfaces**; each stage swaps in a new implementation (see §3).
 |---|---|---|---|---|
 | **1 UI with sample data** | 2 → 22 Nov | Every screen built from the design, working on sample data; add/edit/delete in memory | `memory` | `sample` |
 | **2 Live prices** | 23 → 24 Nov | Real prices from Truncgil + CoinGecko, refresh, loading/error/failed states | `memory` | `live` |
-| **3 Design documents** | 1 → 27 Nov | Design and architecture documents, Figma wireframes and prototype; fixes | `memory` | `live` |
+| **3 Design documents, funds & stocks** | 1 → 27 Nov | Design and architecture documents, Figma wireframes and prototype; then funds (TEFAS) and stocks (BIST); fixes | `memory` | `live` |
 | **4 Local database** | 28 Nov → 3 Dec | Data survives restarts; price cache + history; fully offline | `sqlite` | `live` |
 | **5 Firebase** | 4 → 9 Dec | Email accounts (S1), cloud sync across devices, security rules, shared TÜFE updated monthly by a GitHub Action | `firebase` | `live` |
 | **6 Charts & motion** | 10 → 16 Dec | Value chart and core motion (price chart, haptics if time) | `firebase` | `live` |
@@ -71,13 +71,14 @@ dashboard (1.2–1.3, part of 1.4). The rest of this stage follows on 12–16 an
 | 2.3 | S4 instrument list and S5 prefill use live prices | US-4.2, 5.2 (today) |
 | 2.4 | Timeouts, retry once, never block the UI; unit tests with a fake `http.Client` | — |
 
-### Stage 3 — Design documents · Sun 1 Nov → Fri 27 Nov (≈ 18 h)
+### Stage 3 — Design documents, funds & stocks · Sun 1 Nov → Fri 27 Nov (≈ 18 h)
 
 | # | Task |
 |---|---|
 | 3.1 | **Design documents** in `docs/reports/`: design justification (palette, typography, layout, accessibility, target user); user flow diagram; architecture & protocols (MVVM + Provider, repository interfaces, HTTP/JSON APIs, Firebase, sqflite). |
 | 3.1b | **Figma:** wireframes, mockups (import from `docs/design/prototype/`) and a linked prototype with transitions; README with the Figma and document links. |
 | 3.2 | Bug fixes from phone testing |
+| 3.3 | **Funds & stocks** (from 12 Nov): fund/stock asset types; TEFAS and İş Yatırım price clients; fund search and ticker entry in S4 (US-4.5, 4.6, 7.7). Test TEFAS from a phone during stage 1 already. |
 
 ### Stage 4 — Local database · Sat 28 Nov → Thu 3 Dec (≈ 12 h)
 
@@ -87,6 +88,7 @@ dashboard (1.2–1.3, part of 1.4). The rest of this stage follows on 12–16 an
 | 4.2 | `SqlitePortfolioRepository implements PortfolioRepository` (same streams as in-memory) + tests | — |
 | 4.3 | `LivePriceRepository` gets the db → last-known prices survive restarts | US-2.10 |
 | 4.4 | `syncHistory()`: CoinGecko (crypto, PAXG→gold), Frankfurter (FX) into `price_history`; past-date prefill in S5 | US-7.2, 5.2 |
+| 4.4b | *If time:* fund and stock history (TEFAS, İş Yatırım) into `price_history`; fund list cached in sqflite | US-7.7 |
 | 4.5 | Offline states on S2/S5 ("Çevrimdışı", connectivity) | US-2.10 |
 | 4.6 | Default `BACKEND=sqlite` | — |
 
@@ -137,7 +139,7 @@ gantt
   section Stages
   1 UI + sample data       :s1, 2026-11-02, 21d
   2 Live prices            :s2, 2026-11-23, 2d
-  3 Design docs            :s3, 2026-11-01, 27d
+  3 Design docs + funds    :s3, 2026-11-01, 27d
   4 Local database         :s4, 2026-11-28, 6d
   5 Firebase               :s5, 2026-12-04, 6d
   6 Charts + motion        :s6, 2026-12-10, 7d
@@ -189,15 +191,17 @@ gantt
 | Firebase stage overruns | Implementations already exist; stage 6 has slack; charts can move into stage 4–5 |
 | Truncgil (unofficial) down | sqflite last-known + shared `prices/{day}` |
 | CoinGecko rate limit in history sync | One batched live call; history fetched once then appended |
+| TEFAS / İş Yatırım (unofficial) block phone requests | Test from a phone in stage 1; daily prices cached; Yahoo fallback for stocks; worst case keep funds/stocks with manually entered prices |
 | One developer: illness, other commitments | *If time* items absorb slips; push smaller batches rather than skip weeks |
 | Google sign-in fails (SHA-1) | Google is *if time*; email login is the main path |
 
 ## 10. Cut list (if behind, drop in this order)
 
 Already out: home widgets, family portfolio. Already *if time*: Google sign-in
-and password reset, S3 price chart, motion details and reduce-motion,
-local-data import. If still behind:
+and password reset, S3 price chart, motion details and reduce-motion, fund &
+stock history, local-data import. If still behind:
 
 1. US-5.2 past-date price prefill
-2. US-6.4 change password
-3. Motion beyond the unit switch
+2. Fund search (keep a fixed fund list)
+3. US-6.4 change password
+4. Motion beyond the unit switch

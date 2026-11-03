@@ -6,7 +6,7 @@ design screenshots to build from (`docs/design/screens/`).
 
 **Priority:** **M** = must (MVP), **S** = should, **C** = could (stretch).
 **Stage** (`08-roadmap.md`): EPIC 2–4 and most of 5–6 → stage 1 (sample data);
-live-price parts → stage 2; persistence/offline → stage 4; EPIC 1 (auth),
+live-price parts → stage 2; funds & stocks (US-4.5, 4.6, 7.7) → stage 3, 13–23 Nov; persistence/offline → stage 4; EPIC 1 (auth),
 US-5.5 sync, US-6.5, US-6.6, US-7.1 → stage 5; charts US-2.6/3.2 → stage 6.
 **Status:** `VM` = ViewModel/logic already scaffolded, only UI left · `—` = not started.
 
@@ -62,7 +62,7 @@ inflation. She is not a finance professional.
 - 2.5 ↻ spins and values pulse to 40 % while refreshing; toast "Fiyatlar güncellendi."; `RefreshIndicator` in gold, haptic at threshold.
 - 2.6 Value line (gold, area) + dashed net-invested line; each day converted at **that day's** USD/gram rate; Reel restates both lines; caption when TÜFE coverage is missing. Range + mode persist. Needs US-7.2 (price history).
 - 2.7 Stacked bar + rows (colour, name, amount, %). Asset-type colours from tokens.
-- 2.8 Group order gold → fx → crypto → deposit → cash; group header with total; row sub-lines per handoff (deposit: "%42,0 · 25 gün kaldı" / "Vadesi doldu"; qty 0: "Kalmadı · gerçekleşen +X"; failed price line).
+- 2.8 Group order gold → fx → fund → stock → crypto → deposit → cash; group header with total; row sub-lines per handoff (deposit: "%42,0 · 25 gün kaldı" / "Vadesi doldu"; qty 0: "Kalmadı · gerçekleşen +X"; failed price line).
 - 2.9 Headline, paragraph, 3 numbered steps, CTA "İlk varlığınızı ekleyin"; no zero-filled charts; FAB hidden.
 - 2.10 With no network the app opens with the last prices and portfolio; chip shows offline + timestamp; "Bağlantı geldi — bekleyen işlemler senkronize edildi." toast on reconnect.
 
@@ -102,6 +102,8 @@ inflation. She is not a finance professional.
 | US-4.2 | As Elif, I **pick an instrument** and see its live price; ones I already hold are marked and open the existing holding. | M | API/JSON | VM |
 | US-4.3 | As Elif, I **add a bank deposit** with bank, principal, rate, start date and term, and see maturity and final value live. | M | Forms + validation | VM |
 | US-4.4 | As Elif, I **add TL cash** directly. | M | Forms | VM |
+| US-4.5 | As Elif, I **add an investment fund** by searching its TEFAS code or name. | M | API/JSON, search | — |
+| US-4.6 | As Elif, I **add a stock** by its Borsa İstanbul ticker. | M | API/JSON | — |
 
 **AC**
 - 4.1 Step caption "1 / 2"; 5 cards (colour bar, name, description, ›). Deposit → deposit form; cash → S5 cash mode.
@@ -109,7 +111,10 @@ inflation. She is not a finance professional.
 - 4.3 Term presets 32 / 92 / 181 / 365 / Özel; summary card (Vade sonu, Vade sonu değeri, Brüt faiz getirisi); validation messages; "Mevduatı kaydet".
 - 4.4 Same S5 form with title "Nakit ekle", price fixed at 1.
 
-**Design:** `08-S4-add-type.png`, `09-S4-add-gold.png`, `10-S4-add-crypto.png`, `11-S4-deposit-form.png`
+- 4.5 S4 type list gains *Yatırım fonu*; step 2 searches the TEFAS fund list (code + name, cached daily), shows the latest price and its date; "Bulunamadı" when nothing matches. Unit *pay*.
+- 4.6 S4 type list gains *Hisse senedi*; step 2 takes a ticker (e.g. ASELS), fetches its last close to validate it, shows price and date. Unit *adet*, whole shares only.
+
+**Design:** `08-S4-add-type.png`, `09-S4-add-gold.png`, `10-S4-add-crypto.png`, `11-S4-deposit-form.png`. Funds and stocks have no frames — reuse the crypto search pattern (`10-S4-add-crypto.png`); two new asset-type colours are needed (suggestion: fund `#6E8B3D`, stock `#3E6E9E`).
 
 ---
 
@@ -167,6 +172,7 @@ inflation. She is not a finance professional.
 | US-7.4 | As the developer, the **calculations are unit-tested** against the prototype numbers. | M | Testing | Done (`test/`) |
 | US-7.5 | As the developer, the repo has **README with setup, screenshots, APK and 2-min video** for the final. | M | Delivery | — |
 | US-7.6 | As Elif, the app has a **real icon and wordmark**. | C | — | — (open question in handoff) |
+| US-7.7 | As the app, I get **fund prices from TEFAS** and **stock closes from İş Yatırım**, with daily history, and treat weekends/holidays as normal. | M | API/JSON, sqflite | — |
 
 ---
 
@@ -176,4 +182,3 @@ inflation. She is not a finance professional.
 |---|---|---|
 | US-8.1 | **Home-screen widgets** (4×2 summary, 2×2 total, 2×2 gold, 4×1 strip) with config screen — `50-home-widgets.png`, `home_widget` package. | C |
 | US-8.2 | **Family portfolio**: share a portfolio via invite code with owner / editor / viewer roles. | C |
-| US-8.3 | **Funds (TEFAS) and stocks (BIST)** as asset types. | C |

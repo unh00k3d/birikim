@@ -153,13 +153,13 @@ const STORIES = {
   'US-3.1': ['Holding stats', 'M'], 'US-3.2': ['Price history + markers', 'S'], 'US-3.3': ['Transaction list', 'M'],
   'US-3.4': ['Edit / delete transaction', 'M'], 'US-3.5': ['Deposit detail', 'M'], 'US-3.6': ['Edit deposit terms', 'S'],
   'US-3.7': ['Delete holding', 'M'],
-  'US-4.1': ['Choose asset type', 'M'], 'US-4.2': ['Pick instrument', 'M'], 'US-4.3': ['Add deposit', 'M'], 'US-4.4': ['Add TL cash', 'M'],
+  'US-4.1': ['Choose asset type', 'M'], 'US-4.2': ['Pick instrument', 'M'], 'US-4.3': ['Add deposit', 'M'], 'US-4.4': ['Add TL cash', 'M'], 'US-4.5': ['Add investment fund', 'M'], 'US-4.6': ['Add stock', 'M'],
   'US-5.1': ['Record a buy', 'M'], 'US-5.2': ['Price pre-filled', 'S'], 'US-5.3': ['Record a sell', 'M'],
   'US-5.4': ['Validation & oversell', 'M'], 'US-5.5': ['Save offline', 'M'], 'US-5.6': ['Edit / delete', 'M'],
   'US-6.1': ['Default unit', 'M'], 'US-6.2': ['Dark theme', 'S'], 'US-6.3': ['Data section', 'S'],
   'US-6.4': ['Change password', 'C'], 'US-6.5': ['Sign out / delete account', 'M'], 'US-6.6': ['TÜFE updates automatically', 'M'],
   'US-7.1': ['Security rules', 'M'], 'US-7.2': ['Price history in sqflite', 'M'], 'US-7.3': ['Motion & haptics', 'S'],
-  'US-7.4': ['Unit-tested maths', 'M'], 'US-7.5': ['README, APK, video', 'M'], 'US-7.6': ['App icon & wordmark', 'C'],
+  'US-7.4': ['Unit-tested maths', 'M'], 'US-7.5': ['README, APK, video', 'M'], 'US-7.6': ['App icon & wordmark', 'C'], 'US-7.7': ['Fund & stock prices', 'M'],
 };
 
 // pos = which part of the tall screenshot to show in the phone frame.
@@ -257,7 +257,7 @@ EPICS.forEach((e, i) => {
     const c = covered(id);
     rows += `<tr><td class="l">${chip(id)}</td><td class="l">${STORIES[id][0]}</td><td>${STORIES[id][1]}</td>${
       c.some(Boolean) ? c.map(x => `<td>${x ? '<span class="dot"></span>' : ''}</td>`).join('')
-                      : `<td colspan="${FLOWS.length}" class="none">engineering story — no screen of its own</td>`}</tr>`;
+                      : `<td colspan="${FLOWS.length}" class="none">no frame yet — engineering story, or no design screenshot (funds & stocks reuse the crypto search)</td>`}</tr>`;
   });
 });
 document.getElementById('matrix').innerHTML = rows;

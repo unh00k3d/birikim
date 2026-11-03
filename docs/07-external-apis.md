@@ -33,6 +33,33 @@ Client: `CoinGeckoApi`. Free public tier (rate-limited, ~5–15 calls/min; no ke
   gram gold; rescale so the last point equals Truncgil's `GRA`. Coins: gram
   history × (coin price / gram price) today.
 
+## TEFAS — investment funds
+
+Unofficial JSON endpoints of the official fund platform (client: `TefasApi`,
+to write — US-7.7). Send `Content-Type: application/json`, `Referer` and
+`Origin: https://www.tefas.gov.tr` and a `User-Agent` (verified 22.10.2026).
+
+- Prices: `POST https://www.tefas.gov.tr/api/funds/fonFiyatBilgiGetir`
+  body `{"fonKodu":"KLU","dil":"TR","periyod":1}` (periyod = months: 1, 3, 6, 12, 36, 60)
+  → `{"resultList":[{"fonKodu":"KLU","fonUnvan":"…","tarih":"2026-10-22","fiyat":5.139677}, …]}`.
+  One row per business day — the same call gives the latest price and the history.
+- Fund list (for search): `POST https://www.tefas.gov.tr/api/funds/fonGetiriBazliBilgiGetir`
+  body `{"dil":"TR","fonTipi":"YAT","islem":1, …}` → all ~1,000 funds with code,
+  name and category. Cache it for a day.
+- ⚠️ Today's row may have `fiyat: 0` until the fund publishes — skip it and use
+  the previous day. The site has bot protection on its pages; these endpoints
+  answered plain requests during testing, but test from a phone early.
+
+## İş Yatırım — Borsa İstanbul daily closes
+
+`GET https://www.isyatirim.com.tr/_layouts/15/Isyatirim.Website/Common/Data.aspx/HisseTekil?hisse=ASELS&startdate=13-10-2026&enddate=21-10-2026`
+(client: `StockApi`, to write — US-7.7) → `{"ok":true,"value":[{"HGDG_TARIH":"21-10-2026","HGDG_KAPANIS":345.75, …}]}`.
+
+- Daily **closing** prices (previous session, not intraday); max ~1,400 rows per
+  call, so fetch history in ≤ 2-year chunks.
+- No ticker list: validate a ticker by fetching its last close. Unofficial;
+  Yahoo Finance (`ASELS.IS`) is a fallback but rate-limits quickly.
+
 ## Frankfurter — FX history
 
 `GET https://api.frankfurter.dev/v1/2025-10-21..2026-10-21?base=USD&symbols=TRY`

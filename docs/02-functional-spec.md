@@ -62,17 +62,24 @@ needed and how the holding is valued.
 | **Gold & precious metals** | Gram altın, Çeyrek altın, Yarım altın, Tam altın, Cumhuriyet altını, 22 ayar bilezik (per gram), Gram gümüş | Live market price per unit |
 | **Foreign currency** | USD, EUR, GBP | Live exchange rate to ₺ |
 | **Crypto** | A curated list (e.g. BTC, ETH, USDT, SOL, …) | Live price in ₺ |
+| **Investment funds (yatırım fonu)** | Any TEFAS fund, found by code or name (e.g. KLU, AFT) | Daily fund price (NAV) from TEFAS, published once per business day |
+| **Stocks (hisse senedi)** | Any Borsa İstanbul share, by ticker (e.g. ASELS, THYAO) | Daily closing price (previous session) |
 | **Bank deposit (vadeli mevduat)** | One holding per deposit | Calculated from its terms (see §8.4) — no market price |
 | **Turkish lira cash** | ₺ | Always 1 ₺ per unit |
 
 - The **unit** of quantity differs by type and must always be visible next to a
   quantity: *adet* (pieces) for coins, *gram* for gram gold / bilezik / silver,
-  currency units for FX, coin units for crypto, ₺ for cash.
+  currency units for FX, coin units for crypto, *pay* (units) for funds,
+  *adet* (shares) for stocks, ₺ for cash.
+- Funds and stocks are not a fixed list: the user searches by code/ticker
+  and the instrument is identified as `fund:KLU` / `stock:ASELS`.
+- Fund and stock prices change **once per business day**. Their price is
+  only "stale" when it is older than the last business day (weekends and
+  holidays are normal), and the price date is shown next to the price.
 - A user can hold **at most one holding per instrument** (e.g. one "Çeyrek
   altın" holding that accumulates all çeyrek purchases). Bank deposits are the
   exception — each deposit is its own holding.
 
-**Future (not in this version):** investment funds (TEFAS), stocks (BIST).
 
 ---
 
@@ -218,8 +225,10 @@ devices.
 **Purpose:** create a new holding.
 
 **Flow:**
-1. **Pick asset type:** Gold & metals · Foreign currency · Crypto · Bank deposit · TL cash.
-2. **Pick instrument** from the type's list (searchable for crypto). Show the
+1. **Pick asset type:** Gold & metals · Foreign currency · Investment fund · Stock · Crypto · Bank deposit · TL cash.
+2. **Pick instrument** from the type's list (searchable for crypto; for funds
+   search the TEFAS fund list by code or name; for stocks type a BIST ticker,
+   validated by fetching its last close). Show the
    current price next to each option where available.
    - Instruments the user already holds are marked and, if chosen, lead to
      that holding's S5 instead of creating a duplicate.
@@ -392,7 +401,8 @@ last (§8.5).
 
 ### 8.6 Rounding & formatting
 - ₺ and $: 2 decimals. Gram gold: 2 decimals + "gr". Crypto quantities: up to
-  8 decimals. Percentages: 1 decimal with explicit sign (+5,2 % / −3,1 %).
+  8 decimals. Fund units: up to 4 decimals; stocks: whole shares. Fund prices:
+  up to 6 decimals (e.g. 5,139677 ₺). Percentages: 1 decimal with explicit sign (+5,2 % / −3,1 %).
 
 ---
 
@@ -409,12 +419,13 @@ last (§8.5).
 | Inflation data missing for the period | Real figures "unavailable" + reason |
 | Session expired / signed out elsewhere | Return to S1 with a message; local cache cleared on sign-out |
 | Sync conflict (edited on two devices offline) | Last write wins; no user prompt needed |
+| Fund has not published today's price yet (TEFAS shows 0) | Use the previous business day's price; never value at 0 |
+| Unknown fund code / stock ticker | "Bulunamadı" in the search; nothing is created |
 
 ---
 
 ## 10. Out of scope (this version)
 
-- Investment funds (TEFAS) and stocks (BIST).
 - Shared / family portfolios.
 - Income/expense or budget tracking.
 - Tax calculations, withholding (stopaj) on deposits.
@@ -426,7 +437,6 @@ last (§8.5).
 
 - **Family portfolio:** share a portfolio with family members via invite code,
   with owner / editor / viewer roles; live sync between their phones.
-- Funds and stocks as asset types.
 
 ---
 
