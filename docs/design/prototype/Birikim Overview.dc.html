@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<meta name="design_doc_mode" content="canvas">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,500&display=swap" rel="stylesheet">
+<style>body{margin:0;background:#E7E2D8;font-family:'Hanken Grotesk',system-ui,sans-serif;color:#1D1B17}a{color:#8A6420}a:hover{color:#5E4415}</style>
+</helmet>
+<div style="display:flex;flex-direction:column;width:max-content;min-width:100vw">
+<div style="padding:56px 64px 24px;display:flex;flex-direction:column;gap:10px">
+<div style="font:400 56px/1 'Newsreader',serif;letter-spacing:-.02em">Birikim — ekran haritası</div>
+<div style="font:400 17px/1.5 'Hanken Grotesk';color:#5F594E;max-width:760px">Ana akış, koyu tema, sorun durumları ve ilk kullanım. Her telefon canlı prototiptir; içine tıklayabilirsiniz.</div>
+</div>
+<sc-for list="{{ sections }}" as="sec" hint-placeholder-count="4">
+<section style="padding:40px 64px 56px;border-top:1px solid rgba(0,0,0,.08);background:{{ sec.bg }};display:flex;flex-direction:column;gap:28px">
+<div style="display:flex;align-items:baseline;gap:14px">
+<span style="font:600 11px ui-monospace,Menlo,monospace;padding:4px 8px;border-radius:5px;background:{{ sec.badgeBg }};color:{{ sec.badgeFg }}">{{ sec.code }}</span>
+<span style="font:400 34px/1 'Newsreader',serif;color:{{ sec.fg }}">{{ sec.title }}</span>
+<span style="font:400 15px 'Hanken Grotesk';color:{{ sec.muted }}">{{ sec.sub }}</span>
+</div>
+<div style="display:flex;gap:40px;align-items:flex-start">
+<sc-for list="{{ sec.cards }}" as="c" hint-placeholder-count="6">
+<div style="display:flex;flex-direction:column;gap:12px;width:412px;flex:none">
+<div style="display:flex;gap:10px;align-items:center">
+<span style="min-width:28px;height:28px;padding:0 8px;box-sizing:border-box;border-radius:14px;background:{{ c.tagBg }};color:{{ c.tagFg }};font:600 12px/28px 'Hanken Grotesk';text-align:center">{{ c.tag }}</span>
+<span style="font:600 16px 'Hanken Grotesk';color:{{ sec.fg }}">{{ c.title }}</span>
+</div>
+<div style="font:400 13px/1.45 'Hanken Grotesk';color:{{ sec.muted }};min-height:38px;text-wrap:pretty">{{ c.note }}</div>
+<dc-import name="Birikim" preset="{{ c.preset }}" theme="{{ c.theme }}" scenario="{{ c.scenario }}" bare="true" hint-size="412px,892px"></dc-import>
+</div>
+</sc-for>
+</div>
+</section>
+</sc-for>
+<section style="padding:40px 64px 56px;border-top:1px solid rgba(0,0,0,.08);display:flex;flex-direction:column;gap:28px">
+<div style="display:flex;align-items:baseline;gap:14px">
+<span style="font:600 11px ui-monospace,Menlo,monospace;padding:4px 8px;border-radius:5px;background:#1D1B17;color:#F6F3EC">E</span>
+<span style="font:400 34px/1 'Newsreader',serif">Ana ekran widget’ları</span>
+<span style="font:400 15px 'Hanken Grotesk';color:#5F594E">4×2 özet · 2×2 toplam · 2×2 altın · 4×1 şerit · durumlar · ayar ekranı</span>
+</div>
+<dc-import name="Birikim Widgets" hint-size="1764px,930px"></dc-import>
+</section>
+<section style="padding:40px 64px 72px;border-top:1px solid rgba(0,0,0,.08);display:flex;flex-direction:column;gap:28px">
+<div style="display:flex;align-items:baseline;gap:14px">
+<span style="font:600 11px ui-monospace,Menlo,monospace;padding:4px 8px;border-radius:5px;background:#1D1B17;color:#F6F3EC">F</span>
+<span style="font:400 34px/1 'Newsreader',serif">Hareket ve dokunsal geri bildirim</span>
+<span style="font:400 15px 'Hanken Grotesk';color:#5F594E">Prototipte canlı · Flutter karşılıkları</span>
+</div>
+<div style="width:1200px;display:grid;grid-template-columns:200px minmax(0,1fr) 170px 290px;border:1px solid #E2DCCF;border-radius:18px;background:#FFFDF8;overflow:hidden;font:400 14px/1.45 'Hanken Grotesk'">
+<div style="padding:12px 16px;background:#ECE7DC;font:600 12px 'Hanken Grotesk';letter-spacing:.06em;text-transform:uppercase;color:#5F594E">An</div>
+<div style="padding:12px 16px;background:#ECE7DC;font:600 12px 'Hanken Grotesk';letter-spacing:.06em;text-transform:uppercase;color:#5F594E">Hareket</div>
+<div style="padding:12px 16px;background:#ECE7DC;font:600 12px 'Hanken Grotesk';letter-spacing:.06em;text-transform:uppercase;color:#5F594E">Süre · eğri</div>
+<div style="padding:12px 16px;background:#ECE7DC;font:600 12px 'Hanken Grotesk';letter-spacing:.06em;text-transform:uppercase;color:#5F594E">Dokunsal</div>
+<sc-for list="{{ motion }}" as="m" hint-placeholder-count="8">
+<div style="padding:14px 16px;border-top:1px solid #EFEAE0;font-weight:600">{{ m.a }}</div>
+<div style="padding:14px 16px;border-top:1px solid #EFEAE0;color:#3D3830;text-wrap:pretty">{{ m.b }}</div>
+<div style="padding:14px 16px;border-top:1px solid #EFEAE0;font:500 13px/1.45 ui-monospace,Menlo,monospace;color:#5F594E">{{ m.c }}</div>
+<div style="padding:14px 16px;border-top:1px solid #EFEAE0;font:500 13px/1.45 ui-monospace,Menlo,monospace;color:#5F594E">{{ m.d }}</div>
+</sc-for>
+</div>
+<div style="width:1200px;font:400 14px/1.5 'Hanken Grotesk';color:#5F594E;text-wrap:pretty">İlke: hareket yalnızca bir değerin <b>değiştiğini</b> veya bir işlemin <b>tamamlandığını</b> söyler; süs yoktur. Dokunsal geri bildirim seçim için hafif, onay için çift vuruş, hata ve geri alınamaz işlemler için belirgindir. Sistemde “hareketi azalt” açıksa sayılar doğrudan yeni değere atlar, sayfalar yalnızca solarak açılır, nabız ve sallanma kapanır.</div>
+</section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+class Component extends DCLogic {
+  renderVals() {
+    const L = { bg: 'transparent', fg: '#1D1B17', muted: '#5F594E', badgeBg: '#1D1B17', badgeFg: '#F6F3EC' };
+    const D = { bg: '#0B0A08', fg: '#EDE8DC', muted: '#ADA597', badgeBg: '#EDE8DC', badgeFg: '#15140F' };
+    const card = (tag, title, note, preset, o) => ({ tag, title, note, preset, theme: 'Açık', scenario: 'Normal', tagBg: 'rgba(0,0,0,.08)', tagFg: '#1D1B17', ...(o || {}) });
+    const dk = (tag, title, note, preset) => card(tag, title, note, preset, { theme: 'Koyu', tagBg: '#2A2721', tagFg: '#EDE8DC' });
+    const step = (n, title, note, preset, scenario) => card(String(n), title, note, preset, { scenario: scenario || 'Normal', tagBg: '#B0832F', tagFg: '#FFFDF8' });
+    const pr = (title, note, preset, scenario) => card('!', title, note, preset, { scenario: scenario || 'Normal', tagBg: '#F5E3DC', tagFg: '#8A3523' });
+    const motion = [
+      { a: 'Birim değiştirme', b: 'Seçim hapı yeni birime kayar; toplam, hedefin %82’sinden yeni değere sayarak ulaşır. Liste ve grafik anında yeniden ifade edilir.', c: 'hap 280ms · sayı 450ms · easeOutCubic', d: 'HapticFeedback.selectionClick()' },
+      { a: 'Fiyat yenileme', b: '↻ döner; toplam ve varlık değerleri %40 opaklığa nabız atar (son bilinen değerler görünür kalır). Bitince eski değerden yeniye sayar, durum çipi yeşile döner.', c: 'dönüş 900ms/tur · nabız 1,1s · sayı 700ms', d: 'lightImpact() — tamamlanınca' },
+      { a: 'Aşağı çekip yenile', b: 'Lastik bant direnci; eşik geçildiğinde ↻ tam görünür ve bir tık hissedilir.', c: 'eşik 72dp · bırakınca spring', d: 'selectionClick() — eşikte' },
+      { a: 'İşlem kaydı', b: 'Detaya dönülür; yeni satır altın tonda parlayıp söner; bildirimde ✓ yaylanarak belirir.', c: 'parlama 1,6s · ✓ 320ms spring (overshoot 1,15)', d: 'mediumImpact() · Android CONFIRM' },
+      { a: 'Doğrulama hatası', b: 'Hata kutusu yatayda hafifçe sallanır; ilgili alanın kenarı kırmızıya döner. Kaydet engellenir.', c: 'sallanma 240ms · ±4px', d: 'heavyImpact() · Android REJECT' },
+      { a: 'Onay sayfası', b: 'Alttan kayar, arka plan kararır. Yıkıcı işlemde düğme kırmızı.', c: 'kayma 220ms · easeOut', d: 'lightImpact(); yıkıcıysa heavyImpact()' },
+      { a: 'Grafik aralığı / nominal–reel', b: 'Eğri yeni veriye çapraz geçişle döner; uç noktası işaretçisi yerine kayar.', c: '200ms · easeInOut', d: 'selectionClick()' },
+      { a: 'Çevrimdışı → çevrimiçi', b: 'Gösterge griden yeşile döner; bekleyen işaretler solar; “senkronize edildi” bildirimi.', c: 'renk 300ms · solma 200ms', d: 'yok (arka plan olayı)' }
+    ];
+    return {
+      motion,
+      sections: [
+        { ...L, code: 'A', title: 'Ana akış', sub: 'Açık tema · S1–S6', cards: [
+          card('S1', 'Giriş', 'E-posta, Google, hesap oluşturma ve şifre sıfırlama.', 'signin'),
+          card('S2', 'Ana ekran', 'Toplam, nominal ve reel getiri, grafik, dağılım ve varlıklar.', 'dash'),
+          card('S3', 'Varlık detayı · Çeyrek altın', 'Ortalama maliyet, getiriler, alış noktalı fiyat geçmişi, işlemler.', 'detail-ceyrek'),
+          card('S3', 'Varlık detayı · Dolar', 'Gerçekleşen kâr: geçmiş satış dahil.', 'detail-usd'),
+          card('S3', 'Mevduat varyantı', 'Vadeye ilerleme, birikmiş faiz, vade sonu değeri.', 'detail-deposit'),
+          card('S4', 'Varlık ekle · tür', 'Beş varlık türü.', 'add-type'),
+          card('S4', 'Varlık ekle · enstrüman', 'Canlı fiyatlar; portföyde olanlar işaretli.', 'add-gold'),
+          card('S4', 'Mevduat formu', 'Vade önayarları ve hesaplanan vade sonu.', 'deposit-form'),
+          card('S5', 'Alış ekle', 'Bugünün fiyatı önceden dolu; canlı toplam.', 'tx-buy'),
+          card('S5', 'Satış ekle', 'Gerçekleşecek kâr/zarar önizlemesi.', 'tx-sell'),
+          card('S6', 'Ayarlar', 'Görünüm, veri, hesap, yönetici.', 'settings'),
+          card('S6', 'TÜFE verisi · yönetici', 'Aylık endeks ekle/düzenle; tüm kullanıcılara yansır.', 'tufe')
+        ]},
+        { ...D, code: 'B', title: 'Koyu tema', sub: 'Aynı ekranlar, koyu zemin', cards: [
+          dk('S1', 'Giriş', 'Hesap oluşturma.', 'signup'),
+          dk('S2', 'Ana ekran', '', 'dash'),
+          dk('S3', 'Varlık detayı', '', 'detail-ceyrek'),
+          dk('S3', 'Mevduat', '', 'detail-deposit'),
+          dk('S5', 'Satış ekle', '', 'tx-sell'),
+          dk('S6', 'Ayarlar', '', 'settings')
+        ]},
+        { ...L, code: 'C', title: 'Sorun durumları', sub: 'Boş, çevrimdışı, eski veri, hatalar, onaylar', cards: [
+          pr('Boş portföy', 'Sıfırla dolu grafik yok; ne yapılacağı anlatılır.', 'dash', 'Boş portföy'),
+          pr('Çevrimdışı', 'Kayıtlı verilerle çalışır; kalıcı gösterge ve fiyat zamanı.', 'dash', 'Çevrimdışı'),
+          pr('Çevrimdışı işlem', 'Kaydedilen işlem “senkronizasyon bekliyor” olarak işaretli.', 'offline-pending', 'Çevrimdışı'),
+          pr('Fiyatlar eski', '24 saatten eski; değerler “itibarıyla” zamanıyla işaretli.', 'dash', 'Fiyatlar eski'),
+          pr('Tek fiyat hatası', 'Yalnızca etkilenen varlık işaretli; son bilinen fiyat kullanılır.', 'detail-btc', 'Tek fiyat hatası'),
+          pr('Reel getiri yok', 'TÜFE verisi dönemi kapsamıyor; nominal yerine “hesaplanamıyor”.', 'dash', 'Reel veri yok'),
+          pr('Eldekinden fazla satış', 'Engellenir ve açıklanır.', 'tx-sell-over'),
+          pr('Giriş hatası', 'Hatalı şifre mesajı.', 'signin-error'),
+          pr('Varlığı sil', 'Tüm işlemlerin silineceği açıklanır.', 'confirm-delete'),
+          pr('Hesabı sil', 'Güçlü onay: “SİL” yazılmalı.', 'confirm-account')
+        ]},
+        { ...L, bg: '#EFEAE0', code: 'D', title: 'İlk kullanım', sub: 'Kayıttan dolu ana ekrana · akış F1', cards: [
+          step(1, 'Hesap oluştur', 'Ad, e-posta ve şifre; ya da Google ile devam.', 'signup'),
+          step(2, 'Boş ana ekran', 'Uygulama ne yaptığını anlatır, ilk varlığa davet eder.', 'dash', 'Boş portföy'),
+          step(3, 'Tür seç', 'Altın ve madenler.', 'add-type', 'Boş portföy'),
+          step(4, 'Enstrüman seç', 'Çeyrek altın — güncel fiyatı yanında.', 'add-gold', 'Boş portföy'),
+          step(5, 'İlk alışı kaydet', '12.03.2025 tarihinde 4 adet, kuyumcu fiyatıyla.', 'tx-first'),
+          step(6, 'Varlık detayı', 'Maliyet, nominal ve reel getiri hemen hesaplanır.', 'first-detail'),
+          step(7, 'Dolu ana ekran', 'Toplam, getiri ve dağılım artık görünür.', 'first-dash')
+        ]}
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

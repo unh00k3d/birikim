@@ -1,0 +1,22 @@
+# Birikim — documentation
+
+| # | Document | What's in it |
+|---|---|---|
+| 01 | [Product brief](01-product-brief.md) | Title, Turkish description, problem, scope, technology map |
+| 02 | [Functional spec](02-functional-spec.md) | Screens, rules, states, **calculations (§8)** — behaviour source of truth |
+| — | [Design handoff](design/design-handoff.md) | Look, layout, copy, motion — visual source of truth (+ `screens/`, `prototype/`, `tokens.json`) |
+| 03 | [User stories](03-user-stories.md) | Backlog by epic with acceptance criteria, priority, status |
+| 04 | [Storyboard](04-storyboard.md) | Screen map and user flows frame by frame |
+| 05 | [Architecture](05-architecture.md) | MVVM + Provider, layers, ViewModels, navigation, offline, folders |
+| 06 | [Data model](06-data-model.md) | Firestore, security rules, sqflite, preferences, instrument catalogue |
+| 07 | [External APIs](07-external-apis.md) | Truncgil, CoinGecko, Frankfurter, TCMB EVDS |
+| 09 | [Setup](09-setup.md) | Flutter, Firebase configuration, TÜFE data, release |
+
+## Where to start coding
+
+1. Do the Firebase setup (`09-setup.md`) so the app runs.
+2. Build the shared widgets listed at the end of `05-architecture.md`.
+3. Pick a story from `03-user-stories.md`; each screen file has a `TODO(...)`
+   pointing to its stories and screenshots, and its ViewModel already holds
+   the logic. Replace the `PlaceholderScreen` with the real UI.
+4. Keep `flutter analyze` and `flutter test` green.

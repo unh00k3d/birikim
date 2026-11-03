@@ -1,0 +1,48 @@
+rules_version = '2';
+// Birikim — Firestore security rules. Explained in docs/06-data-model.md.
+// Deploy: firebase deploy --only firestore:rules
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function isOwner(uid) { return signedIn() && request.auth.uid == uid; }
+    function isDay(s) { return s is string && s.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$'); }
+
+    // Each user's own data — nobody else can read or write it.
+    match /users/{uid} {
+      allow read, write: if isOwner(uid);
+
+      match /holdings/{holdingId} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid)
+          && request.resource.data.kind in ['market', 'deposit']
+          && request.resource.data.instrumentId is string;
+      }
+
+      match /transactions/{txId} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid)
+          && request.resource.data.side in ['buy', 'sell']
+          && request.resource.data.quantity is number && request.resource.data.quantity > 0
+          && request.resource.data.price is number && request.resource.data.price > 0
+          && isDay(request.resource.data.date)
+          && exists(/databases/$(database)/documents/users/$(uid)/holdings/$(request.resource.data.holdingId));
+      }
+    }
+
+    // Shared daily price cache — any signed-in user reads and merges today's
+    // prices. Never deleted from the client.
+    match /prices/{day} {
+      allow read: if signedIn();
+      allow create, update: if signedIn() && isDay(day)
+        && request.resource.data.prices is map;
+    }
+
+    // TÜFE index — everyone reads; nobody writes from the app. The monthly
+    // GitHub Action writes it with a service account, which bypasses rules.
+    match /inflation/{doc} {
+      allow read: if signedIn();
+      allow write: if false;
+    }
+  }
+}

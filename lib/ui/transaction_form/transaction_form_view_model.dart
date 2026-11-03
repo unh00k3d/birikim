@@ -1,0 +1,202 @@
+import 'package:flutter/foundation.dart';
+
+import '../../core/format/tr_format.dart' as f;
+import '../../data/repositories/portfolio_repository.dart';
+import '../../domain/models/asset_type.dart';
+import '../../domain/models/day.dart';
+import '../../domain/models/instrument.dart';
+import '../../domain/models/portfolio_transaction.dart';
+import '../../domain/services/portfolio_calculator.dart';
+
+/// Arguments for the S5 route.
+class TransactionFormArgs {
+  const TransactionFormArgs({
+    required this.instrumentId,
+    this.holdingId,
+    this.side = TxSide.buy,
+    this.editing,
+  });
+
+  final String instrumentId;
+
+  /// Null when this is the first purchase of a new holding (S4 → S5).
+  final String? holdingId;
+  final TxSide side;
+
+  /// Set when editing an existing transaction.
+  final PortfolioTransaction? editing;
+}
+
+/// S5 — add / edit a buy or sell (spec §5 S5, handoff "S5").
+class TransactionFormViewModel extends ChangeNotifier {
+  TransactionFormViewModel({
+    required this.uid,
+    required this.args,
+    required PortfolioRepository repository,
+    required this.existing,
+    required this.marketPriceOn,
+  })  : _repo = repository,
+        side = args.editing?.side ?? args.side,
+        date = args.editing?.date ?? dayOnly(DateTime.now()) {
+    final e = args.editing;
+    if (e != null) {
+      quantityText = f.quantity(e.quantity, maxDecimals: instrument.maxDecimals);
+      priceText = f.n2(e.price);
+      feeText = e.fee == 0 ? '' : f.n2(e.fee);
+      note = e.note;
+      priceTouched = true;
+    } else {
+      _prefillPrice();
+    }
+  }
+
+  final String uid;
+  final TransactionFormArgs args;
+  final PortfolioRepository _repo;
+  final List<PortfolioTransaction> existing;
+
+  /// ₺ market price of an instrument on a day (today = live), or null.
+  final double? Function(String instrumentId, DateTime day) marketPriceOn;
+
+  TxSide side;
+  DateTime date;
+  String quantityText = '', priceText = '', feeText = '', note = '';
+  bool priceTouched = false;
+  bool saving = false;
+  String? error;
+
+  Instrument get instrument => instrumentById(args.instrumentId);
+  bool get isCash => instrument.type == AssetType.cash;
+  bool get isEditing => args.editing != null;
+
+  double? get quantity => f.parseNumber(quantityText);
+  double? get price => isCash ? 1 : f.parseNumber(priceText);
+  double get fee => f.parseNumber(feeText) ?? 0;
+
+  /// "Bu tarih 10 yıldan eski" warning.
+  bool get dateIsVeryOld =>
+      date.isBefore(dayOnly(DateTime.now()).subtract(const Duration(days: 3652)));
+
+  /// Transactions of the holding other than the one being edited.
+  List<PortfolioTransaction> get _others =>
+      existing.where((t) => t.id != args.editing?.id).toList();
+
+  /// "O tarihte elde" — quantity held on the chosen date.
+  double get heldOnDate => PortfolioCalculator.quantityOn(_others, date);
+
+  /// Live summary: Tutar (quantity × price).
+  double? get amount => quantity != null && price != null ? quantity! * price! : null;
+
+  /// Live summary: Toplam (fee added to buys, deducted from sells).
+  double? get total =>
+      amount == null ? null : (side == TxSide.buy ? amount! + fee : amount! - fee);
+
+  /// Live summary for sells: "Gerçekleşecek kâr/zarar".
+  double? get realisedPreview {
+    if (side != TxSide.sell || quantity == null || price == null) return null;
+    final before = PortfolioCalculator.evaluateMarket(_others, price: null, asOf: date);
+    if (quantity! > before.quantity + 1e-9) return null;
+    return quantity! * (price! - before.averageCost) - fee;
+  }
+
+  void setSide(TxSide s) {
+    side = s;
+    error = null;
+    notifyListeners();
+  }
+
+  void setDate(DateTime d) {
+    date = dayOnly(d);
+    if (!priceTouched) _prefillPrice();
+    notifyListeners();
+  }
+
+  void setQuantity(String v) => _set(() => quantityText = v);
+  void setPrice(String v) => _set(() {
+        priceText = v;
+        priceTouched = true;
+      });
+  void setFee(String v) => _set(() => feeText = v);
+  void setNote(String v) => _set(() => note = v.length > 60 ? v.substring(0, 60) : v);
+
+  void _set(VoidCallback change) {
+    change();
+    notifyListeners();
+  }
+
+  void _prefillPrice() {
+    final p = marketPriceOn(args.instrumentId, date);
+    if (p != null) priceText = f.n2(p);
+  }
+
+  PortfolioTransaction _draft(String holdingId) => PortfolioTransaction(
+        id: args.editing?.id ?? '_draft',
+        holdingId: holdingId,
+        date: date,
+        side: side,
+        quantity: quantity ?? 0,
+        price: price ?? 0,
+        fee: fee,
+        note: note.trim(),
+        createdAt: args.editing?.createdAt ?? DateTime.now(),
+      );
+
+  /// First validation error (shown in the error box), or null.
+  String? validate() {
+    final q = quantity, p = price;
+    if (q == null || q <= 0) return 'Miktar sıfırdan büyük olmalı.';
+    if (instrument.wholeUnits && q != q.roundToDouble()) {
+      return '${instrument.name} için miktar tam sayı olmalı.';
+    }
+    if (p == null || p <= 0) return 'Birim fiyat sıfırdan büyük olmalı.';
+    if (fee < 0) return 'Komisyon negatif olamaz.';
+    if (date.isAfter(dayOnly(DateTime.now()))) return 'Tarih bugünden sonra olamaz.';
+    if (side == TxSide.sell && q > heldOnDate + 1e-9) {
+      return 'Bu tarihte en fazla ${f.quantity(heldOnDate, maxDecimals: instrument.maxDecimals)} '
+          '${instrument.unit} satabilirsiniz.';
+    }
+    final all = [..._others, _draft(args.holdingId ?? '_new')];
+    if (!PortfolioCalculator.quantityNeverNegative(all)) {
+      return 'Bu değişiklik sonraki bir satışta eldeki miktarı negatife düşürür.';
+    }
+    return null;
+  }
+
+  /// Returns the holding id on success, null on validation failure.
+  Future<String?> save() async {
+    error = validate();
+    if (error != null) {
+      notifyListeners();
+      return null;
+    }
+    saving = true;
+    notifyListeners();
+    try {
+      final holdingId =
+          args.holdingId ?? await _repo.addMarketHolding(uid, args.instrumentId);
+      final tx = _draft(holdingId);
+      // Don't await server acknowledgement: offline writes resolve only on
+      // reconnect. The local cache updates immediately.
+      if (isEditing) {
+        _repo.updateTransaction(uid, tx);
+      } else {
+        _repo.addTransaction(uid, tx);
+      }
+      return holdingId;
+    } finally {
+      saving = false;
+      notifyListeners();
+    }
+  }
+
+  /// "İşlemi sil" (after the confirm sheet). Returns false if blocked.
+  Future<bool> delete() async {
+    if (!PortfolioCalculator.quantityNeverNegative(_others)) {
+      error = 'Bu alış silinemez: sonraki bir satış bu miktara dayanıyor. Önce satışı düzenleyin.';
+      notifyListeners();
+      return false;
+    }
+    _repo.deleteTransaction(uid, args.editing!.id);
+    return true;
+  }
+}

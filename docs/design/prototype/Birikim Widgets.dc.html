@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,500&display=swap" rel="stylesheet">
+<style>body{margin:0;background:#E7E2D8;font-family:'Hanken Grotesk',system-ui,sans-serif;color:#1D1B17}a{color:#8A6420}a:hover{color:#5E4415}</style>
+</helmet>
+<div style="display:flex;gap:40px;align-items:flex-start;width:max-content">
+
+<sc-for list="{{ homes }}" as="t" hint-placeholder-count="2">
+<div style="display:flex;flex-direction:column;gap:12px;width:412px">
+<div style="font:600 16px 'Hanken Grotesk';color:{{ t.label }}">{{ t.title }}</div>
+<div style="width:412px;height:892px;border-radius:44px;background:#14130F;padding:10px;box-sizing:border-box;box-shadow:0 30px 80px rgba(40,30,10,.25)">
+<div style="width:100%;height:100%;border-radius:35px;overflow:hidden;position:relative;background:{{ t.wall }};display:flex;flex-direction:column">
+<div style="position:absolute;inset:0;background:repeating-linear-gradient(135deg,rgba(255,255,255,.035) 0 10px,transparent 10px 20px)"></div>
+<div style="position:absolute;left:0;right:0;bottom:150px;text-align:center;font:500 11px ui-monospace,Menlo,monospace;color:rgba(255,255,255,.35)">duvar kâğıdı</div>
+<div style="position:relative;height:34px;display:flex;align-items:center;justify-content:space-between;padding:0 24px;font:600 13px 'Hanken Grotesk';color:#FFFDF8"><span>14:02</span><span style="font-size:11px">5G</span></div>
+<div style="position:relative;padding:28px 20px 0;display:flex;flex-direction:column;gap:2px;color:#FFFDF8">
+<div style="font:400 64px/1 'Hanken Grotesk';letter-spacing:-.02em">14:02</div>
+<div style="font:500 15px 'Hanken Grotesk';opacity:.85">Çarşamba, 21 Ekim</div>
+</div>
+
+<div style="position:relative;padding:24px 20px 0;display:grid;grid-template-columns:1fr 1fr;gap:16px">
+
+<div style="grid-column:1 / -1;height:184px;border-radius:28px;background:{{ t.surf }};padding:18px 20px;box-sizing:border-box;display:flex;flex-direction:column;gap:6px;box-shadow:0 8px 24px rgba(0,0,0,.18)">
+<div style="display:flex;align-items:center;gap:8px">
+<div style="width:22px;height:22px;border-radius:50%;background:{{ t.gold }};color:{{ t.surf }};font:500 13px/22px 'Newsreader',serif;text-align:center">B</div>
+<span style="flex:1;font:600 13px 'Hanken Grotesk';color:{{ t.ink }}">Birikim</span>
+<span style="font:500 12px 'Hanken Grotesk';color:{{ t.muted }}">Fiyatlar 14:02 ↻</span>
+</div>
+<div style="display:flex;align-items:baseline;gap:4px;font-variant-numeric:tabular-nums;color:{{ t.ink }};margin-top:4px"><span style="font:400 38px/1 'Newsreader',serif;letter-spacing:-.02em">633.669</span><span style="font:400 20px 'Newsreader',serif;color:{{ t.muted }}">,38 ₺</span></div>
+<div style="display:flex;gap:18px;font:600 14px 'Hanken Grotesk';font-variant-numeric:tabular-nums">
+<span style="color:{{ t.muted }};font-weight:500">Nominal <span style="color:{{ t.pos }};font-weight:600">+30,7 %</span></span>
+<span style="color:{{ t.muted }};font-weight:500">Reel <span style="color:{{ t.neg }};font-weight:600">−0,9 %</span></span>
+</div>
+<svg viewBox="0 0 332 40" width="100%" height="40" preserveAspectRatio="none" style="display:block;margin-top:auto"><path d="{{ spark }}" style="fill:none;stroke:{{ t.gold }};stroke-width:2;stroke-linejoin:round"></path><path d="{{ sparkNet }}" style="fill:none;stroke:{{ t.muted }};stroke-width:1.2;stroke-dasharray:3 3"></path></svg>
+</div>
+
+<div style="height:164px;border-radius:28px;background:{{ t.surf }};padding:16px;box-sizing:border-box;display:flex;flex-direction:column;gap:4px;box-shadow:0 8px 24px rgba(0,0,0,.18)">
+<div style="display:flex;align-items:center;gap:6px"><div style="width:18px;height:18px;border-radius:50%;background:{{ t.gold }};color:{{ t.surf }};font:500 11px/18px 'Newsreader',serif;text-align:center">B</div><span style="font:600 12px 'Hanken Grotesk';color:{{ t.muted }}">Toplam</span></div>
+<div style="font:400 30px/1.05 'Newsreader',serif;color:{{ t.ink }};margin-top:auto;font-variant-numeric:tabular-nums;letter-spacing:-.02em">633.669 ₺</div>
+<div style="display:flex;align-items:center;gap:6px;margin-top:6px"><span style="padding:3px 8px;border-radius:7px;background:{{ t.negBg }};color:{{ t.neg }};font:700 12px 'Hanken Grotesk'">Reel −0,9 %</span></div>
+<div style="font:500 11px 'Hanken Grotesk';color:{{ t.muted }};margin-top:4px">14:02</div>
+</div>
+
+<div style="height:164px;border-radius:28px;background:{{ t.goldSurf }};padding:16px;box-sizing:border-box;display:flex;flex-direction:column;gap:4px;box-shadow:0 8px 24px rgba(0,0,0,.18)">
+<div style="font:600 12px 'Hanken Grotesk';color:{{ t.goldInk }}">Altın cinsinden</div>
+<div style="font:400 36px/1.05 'Newsreader',serif;color:{{ t.goldInk }};margin-top:auto;font-variant-numeric:tabular-nums;letter-spacing:-.02em">98,86 gr</div>
+<div style="font:500 12px/1.35 'Hanken Grotesk';color:{{ t.goldInk }};opacity:.8;margin-top:6px">= 633.669 ₺ · gram 6.410 ₺</div>
+</div>
+
+<div style="grid-column:1 / -1;height:72px;border-radius:36px;background:{{ t.surf }};padding:0 10px 0 18px;box-sizing:border-box;display:flex;align-items:center;gap:12px;box-shadow:0 8px 24px rgba(0,0,0,.18);font-variant-numeric:tabular-nums">
+<div style="width:26px;height:26px;border-radius:50%;background:{{ t.gold }};color:{{ t.surf }};font:500 15px/26px 'Newsreader',serif;text-align:center;flex:none">B</div>
+<span style="font:400 24px 'Newsreader',serif;color:{{ t.ink }}">13.525,49 $</span>
+<span style="flex:1;font:600 13px 'Hanken Grotesk';color:{{ t.neg }}">Reel −0,9 %</span>
+<div style="width:52px;height:52px;border-radius:50%;background:{{ t.chip }};color:{{ t.ink }};font:500 20px/52px 'Hanken Grotesk';text-align:center">+</div>
+</div>
+</div>
+
+<div style="position:absolute;left:0;right:0;bottom:28px;display:flex;justify-content:center;gap:22px">
+<div style="width:56px;height:56px;border-radius:50%;background:rgba(255,255,255,.18)"></div>
+<div style="width:56px;height:56px;border-radius:50%;background:rgba(255,255,255,.18)"></div>
+<div style="width:56px;height:56px;border-radius:50%;background:#B0832F;color:#FFFDF8;font:500 28px/56px 'Newsreader',serif;text-align:center">B</div>
+<div style="width:56px;height:56px;border-radius:50%;background:rgba(255,255,255,.18)"></div>
+</div>
+</div>
+</div>
+</div>
+</sc-for>
+
+<div style="display:flex;flex-direction:column;gap:12px;width:412px">
+<div style="font:600 16px 'Hanken Grotesk'">Widget durumları</div>
+<div style="display:flex;flex-direction:column;gap:16px;padding:24px 20px;border-radius:32px;background:#3A3A33;position:relative;overflow:hidden">
+<div style="position:absolute;inset:0;background:repeating-linear-gradient(135deg,rgba(255,255,255,.035) 0 10px,transparent 10px 20px)"></div>
+<sc-for list="{{ states }}" as="s" hint-placeholder-count="5">
+<div style="position:relative;display:flex;flex-direction:column;gap:8px">
+<div style="font:600 12px 'Hanken Grotesk';color:rgba(255,255,255,.75)">{{ s.name }}</div>
+<div style="height:150px;border-radius:28px;background:#FFFDF8;padding:16px 20px;box-sizing:border-box;display:flex;flex-direction:column;gap:6px;box-shadow:0 8px 24px rgba(0,0,0,.18)">
+<div style="display:flex;align-items:center;gap:8px">
+<div style="width:22px;height:22px;border-radius:50%;background:#B0832F;color:#FFFDF8;font:500 13px/22px 'Newsreader',serif;text-align:center">B</div>
+<span style="flex:1;font:600 13px 'Hanken Grotesk'">Birikim</span>
+<span style="padding:3px 8px;border-radius:7px;background:{{ s.tagBg }};color:{{ s.tagFg }};font:700 11px 'Hanken Grotesk'">{{ s.tag }}</span>
+</div>
+<div style="display:flex;align-items:baseline;gap:4px;font-variant-numeric:tabular-nums;margin-top:6px;color:{{ s.valColor }}"><span style="font:400 34px/1 'Newsreader',serif;letter-spacing:-.02em">{{ s.value }}</span><span style="font:400 18px 'Newsreader',serif;color:#8A8375">{{ s.dec }}</span></div>
+<div style="font:500 13px/1.35 'Hanken Grotesk';color:#5F594E;margin-top:auto;text-wrap:pretty">{{ s.line }}</div>
+</div>
+</div>
+</sc-for>
+</div>
+</div>
+
+<div style="display:flex;flex-direction:column;gap:12px;width:412px">
+<div style="font:600 16px 'Hanken Grotesk'">Widget ayarı</div>
+<div style="width:412px;height:892px;border-radius:44px;background:#14130F;padding:10px;box-sizing:border-box;box-shadow:0 30px 80px rgba(40,30,10,.25)">
+<div style="width:100%;height:100%;border-radius:35px;overflow:hidden;background:#F6F3EC;display:flex;flex-direction:column">
+<div style="height:34px;display:flex;align-items:center;justify-content:space-between;padding:0 24px;font:600 13px 'Hanken Grotesk'"><span>14:02</span><span style="font-size:11px">5G</span></div>
+<div style="padding:12px 20px;display:flex;flex-direction:column;gap:18px;flex:1">
+<div style="font:400 30px/1.15 'Newsreader',serif">Widget’ı ayarla</div>
+<div style="border-radius:28px;background:#3A3A33;padding:20px;position:relative;overflow:hidden">
+<div style="position:absolute;inset:0;background:repeating-linear-gradient(135deg,rgba(255,255,255,.035) 0 10px,transparent 10px 20px)"></div>
+<div style="position:relative;height:120px;border-radius:24px;background:#FFFDF8;padding:14px 18px;box-sizing:border-box;display:flex;flex-direction:column;gap:6px">
+<div style="display:flex;align-items:center;gap:8px"><div style="width:20px;height:20px;border-radius:50%;background:#B0832F;color:#FFFDF8;font:500 12px/20px 'Newsreader',serif;text-align:center">B</div><span style="flex:1;font:600 12px 'Hanken Grotesk'">Birikim</span><span style="font:500 11px 'Hanken Grotesk';color:#8A8375">14:02</span></div>
+<div style="font:400 30px/1 'Newsreader',serif;margin-top:auto">{{ cfgValue }}</div>
+<div style="font:600 13px 'Hanken Grotesk';color:{{ cfgGainColor }}">{{ cfgGain }}</div>
+</div>
+</div>
+<div style="display:flex;flex-direction:column;gap:8px">
+<div style="font:600 13px 'Hanken Grotesk';color:#5F594E">Birim</div>
+<div style="display:flex;gap:3px;background:#ECE7DC;border-radius:12px;padding:3px">
+<sc-for list="{{ cfgUnits }}" as="b" hint-placeholder-count="3"><button onClick="{{ b.onClick }}" style="flex:1;height:38px;border:0;border-radius:9px;background:{{ b.bg }};color:#1D1B17;font:600 13px 'Hanken Grotesk';cursor:pointer">{{ b.label }}</button></sc-for>
+</div>
+</div>
+<div style="display:flex;flex-direction:column;gap:8px">
+<div style="font:600 13px 'Hanken Grotesk';color:#5F594E">Getiri</div>
+<div style="display:flex;gap:3px;background:#ECE7DC;border-radius:12px;padding:3px">
+<sc-for list="{{ cfgGains }}" as="b" hint-placeholder-count="2"><button onClick="{{ b.onClick }}" style="flex:1;height:38px;border:0;border-radius:9px;background:{{ b.bg }};color:#1D1B17;font:600 13px 'Hanken Grotesk';cursor:pointer">{{ b.label }}</button></sc-for>
+</div>
+</div>
+<button onClick="{{ togglePrivacy }}" style="display:flex;align-items:center;gap:12px;padding:14px 16px;border:1px solid #E2DCCF;border-radius:16px;background:#FFFDF8;text-align:left;cursor:pointer">
+<div style="flex:1;display:flex;flex-direction:column;gap:2px"><span style="font:600 15px 'Hanken Grotesk';color:#1D1B17">Tutarları gizle</span><span style="font:400 12px/1.35 'Hanken Grotesk';color:#8A8375">Ana ekranda yalnızca yüzdeler görünür</span></div>
+<div style="width:46px;height:28px;border-radius:14px;background:{{ privTrack }};position:relative;transition:background .2s"><div style="position:absolute;top:3px;left:{{ privKnob }};width:22px;height:22px;border-radius:50%;background:#FFFDF8;box-shadow:0 1px 3px rgba(0,0,0,.2);transition:left .2s cubic-bezier(.2,.8,.2,1)"></div></div>
+</button>
+<button style="margin-top:auto;height:54px;border:0;border-radius:14px;background:#1D1B17;color:#F6F3EC;font:600 16px 'Hanken Grotesk';cursor:pointer;margin-bottom:12px">Widget’ı ekle</button>
+</div>
+</div>
+</div>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+const SP=[0.30,0.33,0.31,0.36,0.40,0.38,0.45,0.52,0.50,0.58,0.62,0.60,0.70,0.74,0.80,0.78,0.86,0.92,0.95,1];
+const NT=[0.28,0.28,0.30,0.30,0.30,0.36,0.36,0.36,0.44,0.44,0.44,0.44,0.50,0.50,0.50,0.62,0.62,0.66,0.66,0.66];
+const line=a=>a.map((v,i)=>(i?'L':'M')+(i/(a.length-1)*332).toFixed(1)+' '+(38-v*34).toFixed(1)).join(' ');
+class Component extends DCLogic {
+  state = { unit: 'TRY', gain: 'real', priv: false };
+  renderVals() {
+    const s = this.state;
+    const V = { TRY: '633.669 ₺', USD: '13.525 $', XAU: '98,86 gr' };
+    const seg = (opts, cur, k) => opts.map(o => ({ label: o[1], bg: o[0] === cur ? '#FFFDF8' : 'transparent', onClick: () => this.setState({ [k]: o[0] }) }));
+    return {
+      spark: line(SP), sparkNet: line(NT),
+      homes: [
+        { title: 'Ana ekran · açık', label: '#1D1B17', wall: '#45473E', surf: '#FFFDF8', ink: '#1D1B17', muted: '#6E685D', gold: '#B0832F', pos: '#2F6E4A', neg: '#A8432E', negBg: '#F5E3DC', goldSurf: '#E9D6A8', goldInk: '#3B2B0E', chip: '#ECE7DC' },
+        { title: 'Ana ekran · koyu', label: '#1D1B17', wall: '#1E1F1B', surf: '#1F1D18', ink: '#EDE8DC', muted: '#ADA597', gold: '#C99A45', pos: '#74C394', neg: '#E8907A', negBg: '#3B231D', goldSurf: '#3A3020', goldInk: '#E6D2A4', chip: '#2A2721' }
+      ],
+      states: [
+        { name: 'Çevrimdışı / fiyatlar eski', tag: '20.10 18:40', tagBg: '#ECE7DC', tagFg: '#5F594E', value: '633.669', dec: ',38 ₺', valColor: '#1D1B17', line: 'Son bilinen fiyatlarla. Bağlanınca kendiliğinden güncellenir.' },
+        { name: 'Reel getiri hesaplanamıyor', tag: 'Nominal +30,7 %', tagBg: '#E3EDE4', tagFg: '#2B5E40', value: '633.669', dec: ',38 ₺', valColor: '#1D1B17', line: 'Reel: hesaplanamıyor — TÜFE verisi dönemi kapsamıyor.' },
+        { name: 'Tutarlar gizli', tag: 'Reel −0,9 %', tagBg: '#F5E3DC', tagFg: '#8A3523', value: '••••••', dec: ' ₺', valColor: '#1D1B17', line: 'Nominal +30,7 % · Görmek için dokunun' },
+        { name: 'Boş portföy', tag: 'Yeni', tagBg: '#F1E6CC', tagFg: '#7A5A1E', value: '—', dec: '', valColor: '#8A8375', line: 'İlk varlığınızı eklemek için dokunun.' },
+        { name: 'Oturum kapalı', tag: 'Giriş gerekli', tagBg: '#ECE7DC', tagFg: '#5F594E', value: '—', dec: '', valColor: '#8A8375', line: 'Birikiminizi görmek için giriş yapın.' }
+      ],
+      cfgUnits: seg([['TRY', '₺ Lira'], ['USD', '$ Dolar'], ['XAU', 'Gram altın']], s.unit, 'unit'),
+      cfgGains: seg([['real', 'Reel (TÜFE)'], ['nom', 'Nominal']], s.gain, 'gain'),
+      cfgValue: s.priv ? '•••••• ' + (s.unit === 'TRY' ? '₺' : s.unit === 'USD' ? '$' : 'gr') : V[s.unit],
+      cfgGain: s.gain === 'real' ? 'Reel −0,9 %' : 'Nominal +30,7 %',
+      cfgGainColor: s.gain === 'real' ? '#A8432E' : '#2F6E4A',
+      togglePrivacy: () => this.setState({ priv: !s.priv }),
+      privTrack: s.priv ? '#B0832F' : '#D6CFC1', privKnob: s.priv ? '21px' : '3px'
+    };
+  }
+}
+</script>
+</body>
+</html>

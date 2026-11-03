@@ -1,0 +1,155 @@
+// Cross-checks the calculator against the design prototype's sample portfolio
+// (docs/design/design-handoff.md, "Sample data in the prototype"):
+// total 633.669,38 ₺, nominal +148.659,38 ₺ (+30,7 %), real −5.442,58 ₺ (−0,9 %).
+import 'dart:math' as math;
+
+import 'package:birikim/domain/models/day.dart';
+import 'package:birikim/domain/models/display_unit.dart';
+import 'package:birikim/domain/models/holding.dart';
+import 'package:birikim/domain/models/portfolio_transaction.dart';
+import 'package:birikim/domain/models/tufe_series.dart';
+import 'package:birikim/domain/services/portfolio_calculator.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+final today = DateTime.utc(2026, 10, 21);
+
+const prices = {
+  'ceyrek': 10480.0,
+  'gram': 6410.0,
+  'USD': 46.85,
+  'BTC': 5150000.0,
+  'TRY': 1.0,
+};
+
+var _n = 0;
+PortfolioTransaction tx(String holding, String date, TxSide side, double qty, double price,
+        {double fee = 0}) =>
+    PortfolioTransaction(
+      id: 't${_n++}',
+      holdingId: holding,
+      date: parseDay(date),
+      side: side,
+      quantity: qty,
+      price: price,
+      fee: fee,
+      createdAt: DateTime.fromMillisecondsSinceEpoch(_n),
+    );
+
+/// Port of the prototype's synthetic TÜFE series (genT): Jan 2024 – Sep 2026.
+TufeSeries prototypeTufe() {
+  final m = <String, double>{};
+  var v = 2139.47;
+  for (var i = 0; i < 33; i++) {
+    final y = 2024 + i ~/ 12, mo = i % 12 + 1;
+    m['$y-${mo.toString().padLeft(2, '0')}'] = (v * 100).round() / 100;
+    v *= 1 + math.max(0.0135, 0.034 - i * 0.0007);
+  }
+  return TufeSeries(m);
+}
+
+void main() {
+  const buy = TxSide.buy, sell = TxSide.sell;
+  final holdings = <Holding, List<PortfolioTransaction>>{
+    const MarketHolding(id: 'h1', instrumentId: 'ceyrek'): [
+      tx('h1', '2025-03-12', buy, 4, 5650),
+      tx('h1', '2025-11-02', buy, 2, 9080),
+    ],
+    const MarketHolding(id: 'h2', instrumentId: 'gram'): [
+      tx('h2', '2024-09-15', buy, 10, 2950),
+      tx('h2', '2026-02-10', buy, 5, 5900),
+    ],
+    const MarketHolding(id: 'h3', instrumentId: 'USD'): [
+      tx('h3', '2024-06-01', buy, 3000, 32.3),
+      tx('h3', '2025-08-20', buy, 2000, 40.9),
+      tx('h3', '2026-05-14', sell, 500, 45.2),
+    ],
+    const MarketHolding(id: 'h4', instrumentId: 'BTC'): [
+      tx('h4', '2025-01-20', buy, 0.015, 3600000, fee: 150),
+    ],
+    DepositHolding(
+      id: 'h5',
+      bank: 'Akbank',
+      principal: 150000,
+      ratePct: 42,
+      startDate: parseDay('2026-08-15'),
+      termDays: 92,
+    ): const [],
+    const MarketHolding(id: 'h6', instrumentId: 'TRY'): [
+      tx('h6', '2026-07-01', buy, 25000, 1),
+    ],
+  };
+
+  Map<Holding, HoldingResult> evaluateAll() => {
+        for (final e in holdings.entries)
+          e.key: PortfolioCalculator.evaluate(e.key, e.value, (id) => prices[id], today),
+      };
+
+  test('per-holding values match the prototype', () {
+    final r = evaluateAll().map((h, v) => MapEntry(h.id, v));
+    expect(r['h1']!.value, closeTo(62880, 0.005));
+    expect(r['h1']!.averageCost, closeTo(6793.33, 0.005));
+    expect(r['h2']!.value, closeTo(96150, 0.005));
+    expect(r['h3']!.quantity, 4500);
+    expect(r['h3']!.value, closeTo(210825, 0.005));
+    expect(r['h4']!.averageCost, closeTo(3610000, 0.005));
+    expect(r['h5']!.value, closeTo(161564.38, 0.005));
+    expect(r['h5']!.deposit!.daysLeft, 25);
+    expect(r['h6']!.value, 25000);
+  });
+
+  test('portfolio totals match the prototype', () {
+    final s = PortfolioCalculator.summarize(evaluateAll(), prototypeTufe());
+    expect(s.totalValue, closeTo(633669.38, 0.005));
+    expect(s.netInvested, closeTo(485010, 0.005));
+    expect(s.nominalGain, closeTo(148659.38, 0.005));
+    expect(s.nominalPct, closeTo(0.3065, 0.0005));
+    expect(s.realGain, closeTo(-5442.58, 0.01));
+    expect(s.realPct, closeTo(-0.0085, 0.0005));
+    expect(s.missingPrices, isEmpty);
+  });
+
+  test('sell realises gain against average cost', () {
+    final usd = holdings.entries.firstWhere((e) => e.key.id == 'h3').value;
+    final r = PortfolioCalculator.evaluateMarket(usd, price: 46.85);
+    // avg after two buys = (96900 + 81800) / 5000 = 35.74
+    expect(r.averageCost, closeTo(35.74, 1e-9));
+    expect(r.realised, closeTo(500 * (45.2 - 35.74), 1e-6));
+  });
+
+  test('real return unavailable when a flow predates TÜFE coverage', () {
+    final late = TufeSeries({'2025-01': 100, '2025-02': 102});
+    final s = PortfolioCalculator.summarize(evaluateAll(), late);
+    expect(s.realNetInvested, isNull);
+    expect(s.realGain, isNull);
+  });
+
+  test('missing price excludes the holding and is reported', () {
+    final r = {
+      for (final e in holdings.entries)
+        e.key: PortfolioCalculator.evaluate(
+            e.key, e.value, (id) => id == 'BTC' ? null : prices[id], today),
+    };
+    final s = PortfolioCalculator.summarize(r, prototypeTufe());
+    expect(s.missingPrices, {'h4'});
+    expect(s.totalValue, closeTo(633669.38 - 77250, 0.005));
+  });
+
+  test('oversell detection', () {
+    final txs = [
+      tx('x', '2026-01-01', buy, 10, 1),
+      tx('x', '2026-02-01', sell, 10, 1),
+    ];
+    expect(PortfolioCalculator.quantityNeverNegative(txs), isTrue);
+    expect(PortfolioCalculator.quantityNeverNegative([...txs, tx('x', '2026-01-15', sell, 1, 1)]),
+        isFalse);
+    expect(PortfolioCalculator.quantityOn(txs, parseDay('2026-01-20')), 10);
+  });
+
+  test('unit conversion', () {
+    expect(PortfolioCalculator.convert(633669.38, DisplayUnit.usd, usdTry: 46.85, gramGoldTry: 6410),
+        closeTo(13525.49, 0.005));
+    expect(
+        PortfolioCalculator.convert(633669.38, DisplayUnit.gramGold, usdTry: 46.85, gramGoldTry: 6410),
+        closeTo(98.86, 0.005));
+  });
+}

@@ -1,0 +1,772 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,500&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:var(--cE7E2D8,#E7E2D8);font-family:'Hanken Grotesk',system-ui,sans-serif;color:var(--c1D1B17,#1D1B17);-webkit-font-smoothing:antialiased}
+a{color:var(--c8A6420,#8A6420)}a:hover{color:var(--c5E4415,#5E4415)}
+input,button{font-family:inherit}
+input::placeholder{color:var(--cA39C8E,#A39C8E)}
+*::-webkit-scrollbar{width:0;height:0}
+[data-theme="dark"]{--cF6F3EC:#15140F;--cFFFDF8:#1F1D18;--c1D1B17:#EDE8DC;--cECE7DC:#2A2721;--cE2DCCF:#34302A;--cDDD6C8:#3D3931;--cEFEAE0:#2A2722;--cE9E3D7:#2A2722;--c5F594E:#ADA597;--c8A8375:#8A8274;--c3D3830:#D2CBBD;--cFBF6EA:#262219;--cEADFC6:#3D3424;--cFBF7EE:#26231D;--cF5E3DC:#3B231D;--c8A3523:#EE9E89;--cE3EDE4:#1D3326;--c2B5E40:#93CBA6;--cF1E6CC:#3A3020;--c5E4415:#E6D2A4;--c7A5A1E:#E6D2A4;--c8A6420:#D9AE5C;--cE3CFA0:#6E5733;--cB0832F:#C99A45;--c2F6E4A:#74C394;--cA8432E:#E8907A;--cE7E2D8:#0B0A08;--cD6CFC1:#3D3931;--cA39C8E:#6E675B}
+@keyframes bkspin{to{transform:rotate(360deg)}}
+@keyframes bkpulse{50%{opacity:.4}}
+@keyframes bkflash{0%,30%{background:rgba(201,154,69,.28)}100%{background:transparent}}
+@keyframes bkpop{0%{transform:scale(.3);opacity:0}60%{transform:scale(1.15);opacity:1}100%{transform:scale(1)}}
+@keyframes bkshake{0%,100%{transform:none}25%{transform:translateX(-4px)}50%{transform:translateX(4px)}75%{transform:translateX(-2px)}}
+@media (prefers-reduced-motion:reduce){*{animation-duration:1ms!important;transition-duration:1ms!important}}
+@keyframes bkup{from{transform:translateY(16px);opacity:0}to{transform:none;opacity:1}}
+</style>
+</helmet>
+<div data-theme="{{ theme }}" style="color:var(--c1D1B17,#1D1B17);min-height:{{ wrapMinH }};background:{{ wrapBg }};display:flex;align-items:center;justify-content:center;padding:{{ wrapPad }};box-sizing:border-box">
+<div data-screen-label="Phone" style="width:412px;height:892px;flex:none;border-radius:44px;background:#14130F;padding:10px;box-sizing:border-box;box-shadow:0 30px 80px rgba(40,30,10,.25)">
+<div style="width:100%;height:100%;border-radius:35px;overflow:hidden;background:var(--cF6F3EC,#F6F3EC);display:flex;flex-direction:column;position:relative">
+<div style="height:34px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 24px;font:600 13px 'Hanken Grotesk';color:var(--c1D1B17,#1D1B17)">
+<span>{{ clock }}</span>
+<div style="width:10px;height:10px;border-radius:50%;background:#14130F"></div>
+<div style="display:flex;gap:6px;align-items:center"><span style="font-size:11px">{{ netLbl }}</span><div style="width:20px;height:10px;border:1.5px solid var(--c1D1B17,#1D1B17);border-radius:3px;padding:1px;box-sizing:border-box"><div style="width:70%;height:100%;background:var(--c1D1B17,#1D1B17);border-radius:1px"></div></div></div>
+</div>
+<div style="flex:1;position:relative;overflow:hidden">
+
+<sc-if value="{{ isSignin }}" hint-placeholder-val="{{ false }}">
+<div data-screen-label="S1 Giriş" style="position:absolute;inset:0;overflow:auto;padding:40px 28px 32px;display:flex;flex-direction:column;gap:28px">
+<div style="display:flex;flex-direction:column;gap:14px;margin-top:24px">
+<div style="width:44px;height:44px;border-radius:50%;background:var(--cB0832F,#B0832F);display:flex;align-items:center;justify-content:center;font:500 24px 'Newsreader',serif;color:var(--cFFFDF8,#FFFDF8)">B</div>
+<div style="font:400 44px/1 'Newsreader',serif;letter-spacing:-.02em">Birikim</div>
+<div style="font:400 16px/1.45 'Hanken Grotesk';color:var(--c5F594E,#5F594E);text-wrap:pretty">Altın, döviz, kripto ve mevduatınız tek bir toplamda. Ve asıl soru: birikiminiz enflasyonu yendi mi?</div>
+</div>
+<div style="display:flex;gap:4px;background:var(--cECE7DC,#ECE7DC);border-radius:12px;padding:4px">
+<sc-for list="{{ authTabs }}" as="t" hint-placeholder-count="2"><button onClick="{{ t.onClick }}" style="flex:1;height:40px;border:0;border-radius:9px;background:{{ t.bg }};color:var(--c1D1B17,#1D1B17);font:600 14px 'Hanken Grotesk';cursor:pointer;box-shadow:{{ t.sh }}">{{ t.label }}</button></sc-for>
+</div>
+<div style="display:flex;flex-direction:column;gap:12px">
+<sc-if value="{{ authIsUp }}" hint-placeholder-val="{{ false }}"><label style="display:flex;flex-direction:column;gap:6px;min-width:0;font:500 13px 'Hanken Grotesk';color:var(--c5F594E,#5F594E)">Ad soyad<input value="{{ auth.name }}" onChange="{{ onAuthName }}" placeholder="Elif Yıldız" style="height:52px;padding:0 14px;border:1px solid var(--cDDD6C8,#DDD6C8);border-radius:12px;background:var(--cFFFDF8,#FFFDF8);font:500 16px 'Hanken Grotesk';color:var(--c1D1B17,#1D1B17);outline:none" style-focus="border-color:var(--cB0832F,#B0832F)"></label></sc-if>
+<label style="display:flex;flex-direction:column;gap:6px;min-width:0;font:500 13px 'Hanken Grotesk';color:var(--c5F594E,#5F594E)">E-posta<input value="{{ auth.email }}" onChange="{{ onAuthEmail }}" placeholder="ornek@eposta.com" style="height:52px;padding:0 14px;border:1px solid var(--cDDD6C8,#DDD6C8);border-radius:12px;background:var(--cFFFDF8,#FFFDF8);font:500 16px 'Hanken Grotesk';color:var(--c1D1B17,#1D1B17);outline:none" style-focus="border-color:var(--cB0832F,#B0832F)"></label>
+<sc-if value="{{ authNotForgot }}" hint-placeholder-val="{{ true }}"><label style="display:flex;flex-direction:column;gap:6px;min-width:0;font:500 13px 'Hanken Grotesk';color:var(--c5F594E,#5F594E)">Şifre<input type="password" value="{{ auth.pw }}" onChange="{{ onAuthPw }}" placeholder="En az 6 karakter" style="height:52px;padding:0 14px;border:1px solid var(--cDDD6C8,#DDD6C8);border-radius:12px;background:var(--cFFFDF8,#FFFDF8);font:500 16px 'Hanken Grotesk';color:var(--c1D1B17,#1D1B17);outline:none" style-focus="border-color:var(--cB0832F,#B0832F)"></label></sc-if>
+<sc-if value="{{ authIsUp }}" hint-placeholder-val="{{ false }}"><label style="display:flex;flex-direction:column;gap:6px;min-width:0;font:500 13px 'Hanken Grotesk';color:var(--c5F594E,#5F594E)">Şifre tekrar<input type="password" value="{{ auth.pw2 }}" onChange="{{ onAuthPw2 }}" style="height:52px;padding:0 14px;border:1px solid var(--cDDD6C8,#DDD6C8);border-radius:12px;background:var(--cFFFDF8,#FFFDF8);font:500 16px 'Hanken Grotesk';color:var(--c1D1B17,#1D1B17);outline:none" style-focus="border-color:var(--cB0832F,#B0832F)"></label></sc-if>
+<sc-if value="{{ authHasErr }}" hint-placeholder-val="{{ false }}"><div style="padding:12px 14px;border-radius:12px;background:var(--cF5E3DC,#F5E3DC);color:var(--c8A3523,#8A3523);font:500 14px/1.4 'Hanken Grotesk'">{{ auth.err }}</div></sc-if>
+<sc-if value="{{ authHasInfo }}" hint-placeholder-val="{{ false }}"><div style="padding:12px 14px;border-radius:12px;background:var(--cE3EDE4,#E3EDE4);color:var(--c2B5E40,#2B5E40);font:500 14px/1.4 'Hanken Grotesk'">{{ auth.info }}</div></sc-if>
+<button onClick="{{ authSubmit }}" style="height:54px;border:0;border-radius:14px;background:var(--c1D1B17,#1D1B17);color:var(--cF6F3EC,#F6F3EC);font:600 16px 'Hanken Grotesk';cursor:pointer;margin-top:4px" style-active="transform:scale(.98)">{{ authCta }}</button>
+<sc-if value="{{ authNotForgot }}" hint-placeholder-val="{{ true }}">
+<button onClick="{{ authGoogle }}" style="height:54px;border:1px solid var(--cDDD6C8,#DDD6C8);border-radius:14px;background:var(--cFFFDF8,#FFFDF8);color:var(--c1D1B17,#1D1B17);font:600 16px 'Hanken Grotesk';cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px"><span style="width:22px;height:22px;border-radius:50%;border:1.5px solid var(--c1D1B17,#1D1B17);font:700 12px/19px 'Hanken Grotesk';text-align:center;box-sizing:border-box">G</span>Google ile devam et</button>
+</sc-if>
+<button onClick="{{ authForgotToggle }}" style="border:0;background:none;color:var(--c8A6420,#8A6420);font:600 14px 'Hanken Grotesk';cursor:pointer;padding:8px">{{ authForgotLbl }}</button>
+</div>
+<div style="margin-top:auto;font:400 12px/1.4 'Hanken Grotesk';color:var(--c8A8375,#8A8375);text-align:center">Deneme: şifre “yanlis1” → hatalı şifre · “yok@ornek.com” → hesap yok</div>
+</div>
+</sc-if>
+
+<sc-if value="{{ isDash }}" hint-placeholder-val="{{ true }}">
+<div data-screen-label="S2 Ana ekran" style="position:absolute;inset:0;display:flex;flex-direction:column">
+<div style="flex:1;overflow:auto;padding:8px 20px 150px;display:grid;grid-template-columns:minmax(0,1fr);grid-auto-rows:max-content;align-content:start;gap:18px">
+<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:6px">
+<div style="font:400 28px/1 'Newsreader',serif;letter-spacing:-.01em">Birikim</div>
+<div style="display:flex;gap:8px">
+<button onClick="{{ refresh }}" title="Fiyatları yenile" style="width:40px;height:40px;border-radius:50%;border:1px solid var(--cDDD6C8,#DDD6C8);background:var(--cFFFDF8,#FFFDF8);font:500 18px 'Hanken Grotesk';color:var(--c1D1B17,#1D1B17);cursor:pointer;display:flex;align-items:center;justify-content:center"><span style="display:inline-block;line-height:1;animation:{{ spinAnim }}">↻</span></button>
+<button onClick="{{ goSettings }}" style="height:40px;padding:0 14px;border-radius:20px;border:1px solid var(--cDDD6C8,#DDD6C8);background:var(--cFFFDF8,#FFFDF8);font:600 13px 'Hanken Grotesk';color:var(--c1D1B17,#1D1B17);cursor:pointer">Ayarlar</button>
+</div>
+</div>
+<div style="display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:10px;background:{{ status.bg }};color:{{ status.fg }};font:500 13px/1.3 'Hanken Grotesk'">
+<div style="width:7px;height:7px;border-radius:50%;flex:none;background:{{ status.dot }}"></div><span style="flex:1">{{ status.text }}</span>
+</div>
+<div style="position:relative;display:flex;background:var(--cECE7DC,#ECE7DC);border-radius:12px;padding:3px">
+<div style="position:absolute;top:3px;bottom:3px;left:{{ unitPill }};width:calc((100% - 6px) / 3);border-radius:9px;background:var(--cFFFDF8,#FFFDF8);box-shadow:0 1px 3px rgba(0,0,0,.1);transition:left .28s cubic-bezier(.2,.8,.2,1)"></div>
+<sc-for list="{{ unitBtns }}" as="b" hint-placeholder-count="3"><button onClick="{{ b.onClick }}" style="position:relative;flex:1;height:36px;border:0;border-radius:9px;background:transparent;color:var(--c1D1B17,#1D1B17);font:600 13px 'Hanken Grotesk';cursor:pointer;box-shadow:{{ b.sh }}">{{ b.label }}</button></sc-for>
+</div>
+
+<sc-if value="{{ isEmpty }}" hint-placeholder-val="{{ false }}">
+<div style="display:flex;flex-direction:column;gap:18px;padding:28px 4px 0">
+<div style="font:400 34px/1.1 'Newsreader',serif;letter-spacing:-.01em;text-wrap:pretty">Tüm birikiminiz, tek bir toplamda.</div>
+<div style="font:400 16px/1.5 'Hanken Grotesk';color:var(--c5F594E,#5F594E);text-wrap:pretty">Çeyrek altınınızı, dolarınızı, mevduatınızı ekleyin. Birikim canlı fiyatlarla toplamı hesaplar ve kazancınızın enflasyondan sonra gerçekten ne kadar olduğunu gösterir.</div>
+<div style="display:flex;flex-direction:column;border-top:1px solid var(--cE2DCCF,#E2DCCF)">
+<div style="display:flex;gap:14px;padding:14px 0;border-bottom:1px solid var(--cE2DCCF,#E2DCCF);font:500 15px 'Hanken Grotesk'"><span style="font:400 18px 'Newsreader',serif;color:var(--cB0832F,#B0832F);width:18px">1</span>Bir varlık türü seçin</div>
+<div style="display:flex;gap:14px;padding:14px 0;border-bottom:1px solid var(--cE2DCCF,#E2DCCF);font:500 15px 'Hanken Grotesk'"><span style="font:400 18px 'Newsreader',serif;color:var(--cB0832F,#B0832F);width:18px">2</span>İlk alışınızı kaydedin</div>
+<div style="display:flex;gap:14px;padding:14px 0;border-bottom:1px solid var(--cE2DCCF,#E2DCCF);font:500 15px 'Hanken Grotesk'"><span style="font:400 18px 'Newsreader',serif;color:var(--cB0832F,#B0832F);width:18px">3</span>Nominal ve reel getirinizi görün</div>
+</div>
+<button onClick="{{ goAdd }}" style="height:54px;border:0;border-radius:14px;background:var(--c1D1B17,#1D1B17);color:var(--cF6F3EC,#F6F3EC);font:600 16px 'Hanken Grotesk';cursor:pointer">İlk varlığınızı ekleyin</button>
+</div>
+</sc-if>
+
+<sc-if value="{{ hasHoldings }}" hint-placeholder-val="{{ true }}">
+<div style="display:flex;flex-direction:column;gap:4px;padding-top:4px">
+<div style="font:500 13px 'Hanken Grotesk';color:var(--c5F594E,#5F594E);letter-spacing:.02em">Toplam birikim</div>
+{{ headNode }}
+</div>
+<div style="display:grid;grid-template-columns:1fr 1fr;background:var(--cFFFDF8,#FFFDF8);border:1px solid var(--cE2DCCF,#E2DCCF);border-radius:18px;overflow:hidden">
+<div style="padding:14px 16px;display:flex;flex-direction:column;gap:6px;border-right:1px solid var(--cE2DCCF,#E2DCCF)">
+<div style="font:500 12px 'Hanken Grotesk';color:var(--c5F594E,#5F594E)">Nominal getiri</div>
+<div style="font:600 22px/1 'Hanken Grotesk';color:{{ gain.nomColor }};font-variant-numeric:tabular-nums">{{ gain.nomPct }}</div>
+<div style="font:500 13px 'Hanken Grotesk';color:var(--c5F594E,#5F594E);font-variant-numeric:tabular-nums">{{ gain.nomAmt }}</div>
+</div>
+<div style="padding:14px 16px;display:flex;flex-direction:column;gap:6px;background:var(--cFBF6EA,#FBF6EA)">
+<div style="font:500 12px 'Hanken Grotesk';color:var(--c5F594E,#5F594E)">Reel getiri · TÜFE sonrası</div>
+<sc-if value="{{ gain.realAvail }}" hint-placeholder-val="{{ true }}">
+<div style="font:600 22px/1 'Hanken Grotesk';color:{{ gain.realColor }};font-variant-numeric:tabular-nums">{{ gain.realPct }}</div>
+<div style="font:500 13px 'Hanken Grotesk';color:var(--c5F594E,#5F594E);font-variant-numeric:tabular-nums">{{ gain.realAmt }}</div>
+</sc-if>
+<sc-if value="{{ gain.realNA }}" hint-placeholder-val="{{ false }}">
+<div style="font:600 16px/1.1 'Hanken Grotesk';color:var(--c8A8375,#8A8375)">Hesaplanamıyor</div>
+<div style="font:400 12px/1.35 'Hanken Grotesk';color:var(--c5F594E,#5F594E)">{{ gain.reason }}</div>
+</sc-if>
+</div>
+<sc-if value="{{ gain.realAvail }}" hint-placeholder-val="{{ true }}">
+<div style="grid-column:1 / -1;border-top:1px solid var(--cE2DCCF,#E2DCCF);padding:12px 16px;display:flex;flex-direction:column;gap:8px">
+<div style="position:relative;height:8px;border-radius:4px;background:var(--cECE7DC,#ECE7DC);overflow:hidden">
+<div style="position:absolute;left:0;top:0;bottom:0;width:{{ gain.nomW }};background:var(--cE3CFA0,#E3CFA0)"></div>
+<div style="position:absolute;left:0;top:0;bottom:0;width:{{ gain.realW }};background:var(--cB0832F,#B0832F)"></div>
+</div>
+<div style="font:500 13px/1.4 'Hanken Grotesk';color:var(--c3D3830,#3D3830);text-wrap:pretty">{{ gain.gapText }}</div>
+</div>
+</sc-if>
+</div>
+
+<div style="background:var(--cFFFDF8,#FFFDF8);border:1px solid var(--cE2DCCF,#E2DCCF);border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:12px">
+<div style="display:flex;justify-content:space-between;align-items:center">
+<div style="font:600 15px 'Hanken Grotesk'">Zaman içinde değer</div>
+<div style="display:flex;gap:2px;background:var(--cECE7DC,#ECE7DC);border-radius:8px;padding:2px">
+<sc-for list="{{ chartModes }}" as="m" hint-placeholder-count="2"><button onClick="{{ m.onClick }}" style="height:26px;padding:0 10px;border:0;border-radius:6px;background:{{ m.bg }};color:{{ m.fg }};font:600 12px 'Hanken Grotesk';cursor:pointer">{{ m.label }}</button></sc-for>
+</div>
+</div>
+<div style="display:flex;gap:14px;font:500 12px 'Hanken Grotesk';color:var(--c5F594E,#5F594E)">
+<span style="display:flex;align-items:center;gap:6px"><span style="width:14px;height:2px;background:var(--cB0832F,#B0832F)"></span>Değer</span>
+<span style="display:flex;align-items:center;gap:6px"><span style="width:14px;height:0;border-top:2px dashed var(--c8A8375,#8A8375)"></span>Net yatırılan</span>
+</div>
+<div style="position:relative">
+<svg viewBox="0 0 320 150" width="100%" style="display:block;overflow:visible">
+<line x1="0" y1="10" x2="320" y2="10" style="stroke:var(--cEFEAE0,#EFEAE0);stroke-width:1"></line>
+<line x1="0" y1="140" x2="320" y2="140" style="stroke:var(--cEFEAE0,#EFEAE0);stroke-width:1"></line>
+<path d="{{ chart.area }}" style="fill:var(--cB0832F,#B0832F);fill-opacity:0.1;stroke:none"></path>
+<path d="{{ chart.net }}" style="fill:none;stroke:var(--c8A8375,#8A8375);stroke-width:1.5;stroke-dasharray:4 4"></path>
+<path d="{{ chart.val }}" style="fill:none;stroke:var(--cB0832F,#B0832F);stroke-width:2.2;stroke-linejoin:round"></path>
+<circle cx="{{ chart.ex }}" cy="{{ chart.ey }}" r="4" style="fill:var(--cB0832F,#B0832F);stroke:var(--cFFFDF8,#FFFDF8);stroke-width:2"></circle>
+</svg>
+<div style="position:absolute;right:0;top:-6px;font:500 11px 'Hanken Grotesk';color:var(--c8A8375,#8A8375);background:var(--cFFFDF8,#FFFDF8);padding-left:4px">{{ chart.maxL }}</div>
+<div style="position:absolute;right:0;bottom:2px;font:500 11px 'Hanken Grotesk';color:var(--c8A8375,#8A8375);background:var(--cFFFDF8,#FFFDF8);padding-left:4px">{{ chart.minL }}</div>
+</div>
+<div style="display:flex;justify-content:space-between;font:500 11px 'Hanken Grotesk';color:var(--c8A8375,#8A8375)"><span>{{ chart.startL }}</span><span>Bugün</span></div>
+<div style="display:flex;gap:4px">
+<sc-for list="{{ rangeBtns }}" as="r" hint-placeholder-count="5"><button onClick="{{ r.onClick }}" style="flex:1;height:32px;border:0;border-radius:8px;background:{{ r.bg }};color:{{ r.fg }};font:600 12px 'Hanken Grotesk';cursor:pointer">{{ r.label }}</button></sc-for>
+</div>
+<sc-if value="{{ chart.realNA }}" hint-placeholder-val="{{ false }}"><div style="font:400 12px 'Hanken Grotesk';color:var(--c8A8375,#8A8375)">Reel grafik için enflasyon verisi eksik; nominal gösteriliyor.</div></sc-if>
+</div>
+
+<div style="display:flex;flex-direction:column;gap:12px">
+<div style="font:600 15px 'Hanken Grotesk'">Dağılım</div>
+<div style="display:flex;height:14px;border-radius:7px;overflow:hidden;gap:2px">
+<sc-for list="{{ alloc }}" as="a" hint-placeholder-count="5"><div style="width:{{ a.w }};background:{{ a.color }}"></div></sc-for>
+</div>
+<div style="display:flex;flex-direction:column">
+<sc-for list="{{ alloc }}" as="a" hint-placeholder-count="5">
+<div style="display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--cE9E3D7,#E9E3D7);font:500 14px 'Hanken Grotesk';font-variant-numeric:tabular-nums">
+<div style="width:10px;height:10px;border-radius:3px;background:{{ a.color }}"></div>
+<span style="flex:1">{{ a.name }}</span><span style="color:var(--c5F594E,#5F594E)">{{ a.amt }}</span><span style="width:52px;text-align:right;font-weight:600">{{ a.pct }}</span>
+</div>
+</sc-for>
+</div>
+</div>
+
+<div style="display:flex;flex-direction:column;gap:6px">
+<div style="font:600 15px 'Hanken Grotesk'">Varlıklar</div>
+<sc-for list="{{ groups }}" as="g" hint-placeholder-count="4">
+<div style="display:flex;flex-direction:column">
+<div style="display:flex;justify-content:space-between;padding:14px 0 6px;font:600 11px 'Hanken Grotesk';letter-spacing:.08em;text-transform:uppercase;color:var(--c8A8375,#8A8375)"><span>{{ g.name }}</span><span>{{ g.total }}</span></div>
+<div style="background:var(--cFFFDF8,#FFFDF8);border:1px solid var(--cE2DCCF,#E2DCCF);border-radius:16px;overflow:hidden">
+<sc-for list="{{ g.items }}" as="it" hint-placeholder-count="2">
+<button onClick="{{ it.onClick }}" style="width:100%;display:flex;align-items:center;gap:12px;padding:14px 16px;border:0;border-bottom:1px solid var(--cEFEAE0,#EFEAE0);background:transparent;text-align:left;cursor:pointer;font-variant-numeric:tabular-nums" style-hover="background:var(--cFBF7EE,#FBF7EE)">
+<div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:3px">
+<span style="font:600 15px 'Hanken Grotesk';color:var(--c1D1B17,#1D1B17)">{{ it.name }}</span>
+<span style="font:500 13px 'Hanken Grotesk';color:var(--c5F594E,#5F594E)">{{ it.sub }}</span>
+<sc-if value="{{ it.flag }}" hint-placeholder-val="{{ false }}"><span style="font:600 12px 'Hanken Grotesk';color:var(--cA8432E,#A8432E)">{{ it.flagText }}</span></sc-if>
+</div>
+<div style="display:flex;flex-direction:column;align-items:flex-end;gap:3px">
+<span style="font:600 15px 'Hanken Grotesk';color:var(--c1D1B17,#1D1B17);animation:{{ pulse }}">{{ it.value }}</span>
+<span style="font:600 13px 'Hanken Grotesk';color:{{ it.gColor }}">{{ it.gain }}</span>
+</div>
+</button>
+</sc-for>
+</div>
+</div>
+</sc-for>
+</div>
+<div style="font:400 12px/1.4 'Hanken Grotesk';color:var(--c8A8375,#8A8375);text-align:center;padding-top:6px">Aşağı çekin veya ↻ ile fiyatları yenileyin · Yatırım tavsiyesi değildir</div>
+</sc-if>
+</div>
+<sc-if value="{{ hasHoldings }}" hint-placeholder-val="{{ true }}">
+<button onClick="{{ goAdd }}" style="position:absolute;right:20px;bottom:24px;height:56px;padding:0 22px 0 18px;border:0;border-radius:28px;background:var(--c1D1B17,#1D1B17);color:var(--cF6F3EC,#F6F3EC);font:600 15px 'Hanken Grotesk';cursor:pointer;display:flex;align-items:center;gap:10px;box-shadow:0 10px 24px rgba(29,27,23,.28)" style-active="transform:scale(.97)"><span style="font:400 24px/1 'Hanken Grotesk';color:var(--cE3CFA0,#E3CFA0)">+</span>Varlık ekle</button>
+</sc-if>
+</div>
+</sc-if>
+
+<sc-if value="{{ isDetail }}" hint-placeholder-val="{{ false }}">
+<div data-screen-label="S3 Varlık detayı" style="position:absolute;inset:0;display:flex;flex-direction:column">
+<div style="display:flex;align-items:center;gap:8px;padding:6px 12px">
+<button onClick="{{ goDash }}" style="width:44px;height:44px;border:0;background:none;font:400 22px 'Hanken Grotesk';color:var(--c1D1B17,#1D1B17);cursor:pointer">←</button>
+<div style="flex:1;font:600 15px 'Hanken Grotesk'">{{ d.typeName }}</div>
+<div style="font:600 12px 'Hanken Grotesk';color:var(--c5F594E,#5F594E);padding-right:12px">{{ unitShort }}</div>
+</div>
+<div style="flex:1;overflow:auto;padding:4px 20px 110px;display:grid;grid-template-columns:minmax(0,1fr);grid-auto-rows:max-content;align-content:start;gap:18px">
+<div style="display:flex;flex-direction:column;gap:6px">
+<div style="font:400 30px/1.1 'Newsreader',serif">{{ d.name }}</div>
+<div style="font:500 14px 'Hanken Grotesk';color:var(--c5F594E,#5F594E)">{{ d.qty }}</div>
+<div style="font:400 40px/1.1 'Newsreader',serif;letter-spacing:-.02em;font-variant-numeric:tabular-nums;margin-top:6px">{{ d.value }}</div>
+<div style="font:600 14px 'Hanken Grotesk';color:{{ d.uColor }}">{{ d.uLine }}</div>
+<sc-if value="{{ d.flag }}" hint-placeholder-val="{{ false }}"><div style="padding:10px 12px;border-radius:10px;background:var(--cF5E3DC,#F5E3DC);color:var(--c8A3523,#8A3523);font:500 13px 'Hanken Grotesk'">{{ d.flagText }}</div></sc-if>
+</div>
+
+<sc-if value="{{ d.isDeposit }}" hint-placeholder-val="{{ false }}">
+<div style="background:var(--cFFFDF8,#FFFDF8);border:1px solid var(--cE2DCCF,#E2DCCF);border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:10px">
+<div style="display:flex;justify-content:space-between;font:600 14px 'Hanken Grotesk'"><span>Vadeye ilerleme</span><span style="color:{{ d.dep.leftColor }}">{{ d.dep.left }}</span></div>
+<div style="height:10px;border-radius:5px;background:var(--cECE7DC,#ECE7DC);overflow:hidden"><div style="height:100%;width:{{ d.dep.prog }};background:var(--cB0832F,#B0832F);border-radius:5px"></div></div>
+<div style="display:flex;justify-content:space-between;font:500 12px 'Hanken Grotesk';color:var(--c5F594E,#5F594E)"><span>{{ d.dep.start }}</span><span>{{ d.dep.mat }}</span></div>
+</div>
+</sc-if>
+
+<div style="display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--cE2DCCF,#E2DCCF);border-radius:18px;background:var(--cFFFDF8,#FFFDF8);overflow:hidden">
+<sc-for list="{{ d.stats }}" as="s" hint-placeholder-count="6">
+<div style="padding:12px 14px;display:flex;flex-direction:column;gap:4px;border-bottom:1px solid var(--cEFEAE0,#EFEAE0);border-right:1px solid var(--cEFEAE0,#EFEAE0);background:{{ s.bg }}">
+<span style="font:500 12px 'Hanken Grotesk';color:var(--c5F594E,#5F594E)">{{ s.k }}</span>
+<span style="font:600 15px 'Hanken Grotesk';color:{{ s.c }};font-variant-numeric:tabular-nums">{{ s.v }}</span>
+<sc-if value="{{ s.hasNote }}" hint-placeholder-val="{{ false }}"><span style="font:400 11px/1.3 'Hanken Grotesk';color:var(--c8A8375,#8A8375)">{{ s.note }}</span></sc-if>
+</div>
+</sc-for>
+</div>
+
+<sc-if value="{{ d.hasChart }}" hint-placeholder-val="{{ true }}">
+<div style="background:var(--cFFFDF8,#FFFDF8);border:1px solid var(--cE2DCCF,#E2DCCF);border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:12px">
+<div style="display:flex;justify-content:space-between;align-items:baseline"><div style="font:600 15px 'Hanken Grotesk'">Fiyat geçmişi</div><div style="font:500 12px 'Hanken Grotesk';color:var(--c5F594E,#5F594E)">birim fiyat, ₺</div></div>
+<div style="display:flex;gap:14px;font:500 12px 'Hanken Grotesk';color:var(--c5F594E,#5F594E)">
+<span style="display:flex;align-items:center;gap:6px"><span style="width:9px;height:9px;border-radius:50%;background:var(--c2F6E4A,#2F6E4A)"></span>Alış</span>
+<span style="display:flex;align-items:center;gap:6px"><span style="width:9px;height:9px;border-radius:50%;background:var(--cA8432E,#A8432E)"></span>Satış</span>
+</div>
+<div style="position:relative">
+<svg viewBox="0 0 320 130" width="100%" style="display:block;overflow:visible">
+<path d="{{ d.chart.area }}" style="fill:var(--c1D1B17,#1D1B17);fill-opacity:0.06;stroke:none"></path>
+<path d="{{ d.chart.val }}" style="fill:none;stroke:var(--c1D1B17,#1D1B17);stroke-width:1.8;stroke-linejoin:round"></path>
+<sc-for list="{{ d.chart.marks }}" as="mk" hint-placeholder-count="0"><circle cx="{{ mk.x }}" cy="{{ mk.y }}" r="5" style="fill:{{ mk.c }};stroke:var(--cFFFDF8,#FFFDF8);stroke-width:2"></circle></sc-for>
+</svg>
+<div style="position:absolute;right:0;top:-6px;font:500 11px 'Hanken Grotesk';color:var(--c8A8375,#8A8375);background:var(--cFFFDF8,#FFFDF8);padding-left:4px">{{ d.chart.maxL }}</div>
+<div style="position:absolute;right:0;bottom:2px;font:500 11px 'Hanken Grotesk';color:var(--c8A8375,#8A8375);background:var(--cFFFDF8,#FFFDF8);padding-left:4px">{{ d.chart.minL }}</div>
+</div>
+<div style="display:flex;gap:4px">
+<sc-for list="{{ dRangeBtns }}" as="r" hint-placeholder-count="5"><button onClick="{{ r.onClick }}" style="flex:1;height:32px;border:0;border-radius:8px;background:{{ r.bg }};color:{{ r.fg }};font:600 12px 'Hanken Grotesk';cursor:pointer">{{ r.label }}</button></sc-for>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{ d.hasTx }}" hint-placeholder-val="{{ true }}">
+<div style="display:flex;flex-direction:column;gap:8px">
+<div style="display:flex;justify-content:space-between;align-items:center"><div style="font:600 15px 'Hanken Grotesk'">İşlemler</div><div style="font:500 12px 'Hanken Grotesk';color:var(--c8A8375,#8A8375)">Düzenlemek için dokunun</div></div>
+<div style="background:var(--cFFFDF8,#FFFDF8);border:1px solid var(--cE2DCCF,#E2DCCF);border-radius:16px;overflow:hidden">
+<sc-for list="{{ d.txs }}" as="t" hint-placeholder-count="3">
+<button onClick="{{ t.onClick }}" style="animation:{{ t.anim }};width:100%;display:flex;gap:12px;padding:13px 16px;border:0;border-bottom:1px solid var(--cEFEAE0,#EFEAE0);background:transparent;text-align:left;cursor:pointer;font-variant-numeric:tabular-nums" style-hover="background:var(--cFBF7EE,#FBF7EE)">
+<div style="width:46px;flex:none;padding-top:2px"><span style="display:inline-block;padding:3px 7px;border-radius:6px;background:{{ t.bg }};color:{{ t.fg }};font:700 11px 'Hanken Grotesk'">{{ t.side }}</span></div>
+<div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:3px">
+<span style="font:600 14px 'Hanken Grotesk';color:var(--c1D1B17,#1D1B17)">{{ t.qty }} × {{ t.price }}</span>
+<span style="font:500 12px 'Hanken Grotesk';color:var(--c5F594E,#5F594E)">{{ t.meta }}</span>
+<sc-if value="{{ t.pending }}" hint-placeholder-val="{{ false }}"><span style="font:600 12px 'Hanken Grotesk';color:var(--c8A6420,#8A6420)">Senkronizasyon bekliyor</span></sc-if>
+</div>
+<span style="font:600 14px 'Hanken Grotesk';color:var(--c1D1B17,#1D1B17)">{{ t.total }}</span>
+</button>
+</sc-for>
+</div>
+</div>
+</sc-if>
+<div style="display:flex;flex-direction:column;gap:10px">
+<sc-if value="{{ d.isDeposit }}" hint-placeholder-val="{{ false }}"><button onClick="{{ editDeposit }}" style="height:50px;border:1px solid var(--cDDD6C8,#DDD6C8);border-radius:14px;background:var(--cFFFDF8,#FFFDF8);color:var(--c1D1B17,#1D1B17);font:600 15px 'Hanken Grotesk';cursor:pointer">Mevduat koşullarını düzenle</button></sc-if>
+<button onClick="{{ askDeleteHolding }}" style="height:50px;border:0;border-radius:14px;background:transparent;color:var(--cA8432E,#A8432E);font:600 15px 'Hanken Grotesk';cursor:pointer">Varlığı sil</button>
+</div>
+</div>
+<sc-if value="{{ d.hasTxActions }}" hint-placeholder-val="{{ true }}">
+<div style="position:absolute;left:0;right:0;bottom:0;padding:12px 20px 20px;background:linear-gradient(transparent,var(--cF6F3EC,#F6F3EC) 30%);display:flex;gap:10px">
+<button onClick="{{ addBuy }}" style="flex:1;height:54px;border:0;border-radius:14px;background:var(--c1D1B17,#1D1B17);color:var(--cF6F3EC,#F6F3EC);font:600 15px 'Hanken Grotesk';cursor:pointer">Alış ekle</button>
+<button onClick="{{ addSell }}" style="flex:1;height:54px;border:1px solid var(--c1D1B17,#1D1B17);border-radius:14px;background:var(--cF6F3EC,#F6F3EC);color:var(--c1D1B17,#1D1B17);font:600 15px 'Hanken Grotesk';cursor:pointer">Satış ekle</button>
+</div>
+</sc-if>
+</div>
+</sc-if>
+
+<sc-if value="{{ isAdd }}" hint-placeholder-val="{{ false }}">
+<div data-screen-label="S4 Varlık ekle" style="position:absolute;inset:0;display:flex;flex-direction:column">
+<div style="display:flex;align-items:center;gap:8px;padding:6px 12px">
+<button onClick="{{ addBack }}" style="width:44px;height:44px;border:0;background:none;font:400 22px 'Hanken Grotesk';color:var(--c1D1B17,#1D1B17);cursor:pointer">←</button>
+<div style="flex:1;font:600 15px 'Hanken Grotesk'">Varlık ekle</div>
+<div style="font:600 12px 'Hanken Grotesk';color:var(--c8A8375,#8A8375);padding-right:12px">{{ addStepLbl }}</div>
+</div>
+<div style="flex:1;overflow:auto;padding:4px 20px 40px;display:grid;grid-template-columns:minmax(0,1fr);grid-auto-rows:max-content;align-content:start;gap:16px">
+<sc-if value="{{ addIsType }}" hint-placeholder-val="{{ true }}">
+<div style="font:400 30px/1.15 'Newsreader',serif">Ne eklemek istersiniz?</div>
+<div style="display:flex;flex-direction:column;gap:10px">
+<sc-for list="{{ typeList }}" as="t" hint-placeholder-count="5">
+<button onClick="{{ t.onClick }}" style="display:flex;align-items:center;gap:14px;padding:16px;border:1px solid var(--cE2DCCF,#E2DCCF);border-radius:16px;background:var(--cFFFDF8,#FFFDF8);text-align:left;cursor:pointer" style-hover="border-color:var(--cB0832F,#B0832F)">
+<div style="width:12px;height:40px;border-radius:4px;background:{{ t.color }};flex:none"></div>
+<div style="flex:1;display:flex;flex-direction:column;gap:3px"><span style="font:600 16px 'Hanken Grotesk';color:var(--c1D1B17,#1D1B17)">{{ t.name }}</span><span style="font:400 13px/1.35 'Hanken Grotesk';color:var(--c5F594E,#5F594E)">{{ t.desc }}</span></div>
+<span style="font:400 20px 'Hanken Grotesk';color:var(--c8A8375,#8A8375)">›</span>
+</button>
+</sc-for>
+</div>
+</sc-if>
+<sc-if value="{{ addIsInst }}" hint-placeholder-val="{{ false }}">
+<div style="font:400 30px/1.15 'Newsreader',serif">{{ addTypeName }}</div>
+<sc-if value="{{ addIsCrypto }}" hint-placeholder-val="{{ false }}"><input value="{{ addQuery }}" onChange="{{ onAddQuery }}" placeholder="Ara: BTC, Ethereum…" style="height:48px;padding:0 14px;border:1px solid var(--cDDD6C8,#DDD6C8);border-radius:12px;background:var(--cFFFDF8,#FFFDF8);font:500 16px 'Hanken Grotesk';color:var(--c1D1B17,#1D1B17);outline:none" style-focus="border-color:var(--cB0832F,#B0832F)"></sc-if>
+<div style="background:var(--cFFFDF8,#FFFDF8);border:1px solid var(--cE2DCCF,#E2DCCF);border-radius:16px;overflow:hidden">
+<sc-for list="{{ instList }}" as="i" hint-placeholder-count="5">
+<button onClick="{{ i.onClick }}" style="width:100%;display:flex;align-items:center;gap:12px;padding:15px 16px;border:0;border-bottom:1px solid var(--cEFEAE0,#EFEAE0);background:transparent;text-align:left;cursor:pointer;font-variant-numeric:tabular-nums" style-hover="background:var(--cFBF7EE,#FBF7EE)">
+<div style="flex:1;display:flex;flex-direction:column;gap:3px"><span style="font:600 15px 'Hanken Grotesk';color:var(--c1D1B17,#1D1B17)">{{ i.name }}</span><span style="font:500 12px 'Hanken Grotesk';color:var(--c5F594E,#5F594E)">{{ i.sub }}</span></div>
+<sc-if value="{{ i.held }}" hint-placeholder-val="{{ false }}"><span style="padding:3px 8px;border-radius:6px;background:var(--cF1E6CC,#F1E6CC);color:var(--c7A5A1E,#7A5A1E);font:700 11px 'Hanken Grotesk'">Portföyde</span></sc-if>
+<span style="font:600 14px 'Hanken Grotesk';color:var(--c1D1B17,#1D1B17)">{{ i.price }}</span>
+</button>
+</sc-for>
+</div>
+<sc-if value="{{ instEmpty }}" hint-placeholder-val="{{ false }}"><div style="font:500 14px 'Hanken Grotesk';color:var(--c8A8375,#8A8375);text-align:center;padding:20px">Sonuç yok</div></sc-if>
+<div style="font:400 12px 'Hanken Grotesk';color:var(--c8A8375,#8A8375)">Fiyatlar {{ priceTime }} itibarıyla. Portföyde olanı seçerseniz mevcut varlığa işlem eklenir.</div>
+</sc-if>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{ isDeposit }}" hint-placeholder-val="{{ false }}">
+<div data-screen-label="S4 Mevduat formu" style="position:absolute;inset:0;display:flex;flex-direction:column">
+<div style="display:flex;align-items:center;gap:8px;padding:6px 12px">
+<button onClick="{{ depBack }}" style="width:44px;height:44px;border:0;background:none;font:400 22px 'Hanken Grotesk';color:var(--c1D1B17,#1D1B17);cursor:pointer">←</button>
+<div style="flex:1;font:600 15px 'Hanken Grotesk'">{{ dep.title }}</div>
+</div>
+<div style="flex:1;overflow:auto;padding:4px 20px 120px;display:grid;grid-template-columns:minmax(0,1fr);grid-auto-rows:max-content;align-content:start;gap:14px">
+<label style="display:flex;flex-direction:column;gap:6px;min-width:0;font:500 13px 'Hanken Grotesk';color:var(--c5F594E,#5F594E)">Banka<input value="{{ dep.bank }}" onChange="{{ dep.onBank }}" placeholder="ör. Akbank" style="height:52px;padding:0 14px;border:1px solid var(--cDDD6C8,#DDD6C8);border-radius:12px;background:var(--cFFFDF8,#FFFDF8);font:500 16px 'Hanken Grotesk';color:var(--c1D1B17,#1D1B17);outline:none" style-focus="border-color:var(--cB0832F,#B0832F)"></label>
+<div style="display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:10px">
+<label style="display:flex;flex-direction:column;gap:6px;min-width:0;font:500 13px 'Hanken Grotesk';color:var(--c5F594E,#5F594E)">Anapara (₺)<input inputMode="decimal" value="{{ dep.principal }}" onChange="{{ dep.onPrincipal }}" placeholder="150.000" style="height:52px;padding:0 14px;border:1px solid var(--cDDD6C8,#DDD6C8);border-radius:12px;background:var(--cFFFDF8,#FFFDF8);font:500 16px 'Hanken Grotesk';color:var(--c1D1B17,#1D1B17);outline:none;min-width:0" style-focus="border-color:var(--cB0832F,#B0832F)"></label>
+<label style="display:flex;flex-direction:column;gap:6px;min-width:0;font:500 13px 'Hanken Grotesk';color:var(--c5F594E,#5F594E)">Yıllık brüt faiz (%)<input inputMode="decimal" value="{{ dep.rate }}" onChange="{{ dep.onRate }}" placeholder="42" style="height:52px;padding:0 14px;border:1px solid var(--cDDD6C8,#DDD6C8);border-radius:12px;background:var(--cFFFDF8,#FFFDF8);font:500 16px 'Hanken Grotesk';color:var(--c1D1B17,#1D1B17);outline:none;min-width:0" style-focus="border-color:var(--cB0832F,#B0832F)"></label>
+</div>
+<label style="display:flex;flex-direction:column;gap:6px;min-width:0;font:500 13px 'Hanken Grotesk';color:var(--c5F594E,#5F594E)">Başlangıç tarihi<input type="date" max="2026-10-21" value="{{ dep.start }}" onChange="{{ dep.onStart }}" style="height:52px;padding:0 14px;border:1px solid var(--cDDD6C8,#DDD6C8);border-radius:12px;background:var(--cFFFDF8,#FFFDF8);font:500 16px 'Hanken Grotesk';color:var(--c1D1B17,#1D1B17);outline:none" style-focus="border-color:var(--cB0832F,#B0832F)"></label>
+<div style="display:flex;flex-direction:column;gap:6px;font:500 13px 'Hanken Grotesk';color:var(--c5F594E,#5F594E)">Vade (gün)
+<div style="display:flex;gap:6px">
+<sc-for list="{{ dep.terms }}" as="t" hint-placeholder-count="5"><button onClick="{{ t.onClick }}" style="flex:1;height:44px;border:1px solid {{ t.bd }};border-radius:10px;background:{{ t.bg }};color:{{ t.fg }};font:600 14px 'Hanken Grotesk';cursor:pointer">{{ t.label }}</button></sc-for>
+</div>
+<sc-if value="{{ dep.isCustom }}" hint-placeholder-val="{{ false }}"><input inputMode="numeric" value="{{ dep.custom }}" onChange="{{ dep.onCustom }}" placeholder="Gün sayısı" style="height:48px;padding:0 14px;border:1px solid var(--cDDD6C8,#DDD6C8);border-radius:12px;background:var(--cFFFDF8,#FFFDF8);font:500 16px 'Hanken Grotesk';color:var(--c1D1B17,#1D1B17);outline:none" style-focus="border-color:var(--cB0832F,#B0832F)"></sc-if>
+</div>
+<label style="display:flex;flex-direction:column;gap:6px;min-width:0;font:500 13px 'Hanken Grotesk';color:var(--c5F594E,#5F594E)">Not (isteğe bağlı)<input value="{{ dep.note }}" onChange="{{ dep.onNote }}" style="height:52px;padding:0 14px;border:1px solid var(--cDDD6C8,#DDD6C8);border-radius:12px;background:var(--cFFFDF8,#FFFDF8);font:500 16px 'Hanken Grotesk';color:var(--c1D1B17,#1D1B17);outline:none" style-focus="border-color:var(--cB0832F,#B0832F)"></label>
+<div style="background:var(--cFBF6EA,#FBF6EA);border:1px solid var(--cEADFC6,#EADFC6);border-radius:16px;padding:14px 16px;display:flex;flex-direction:column;gap:8px;font:500 14px 'Hanken Grotesk';font-variant-numeric:tabular-nums">
+<div style="display:flex;justify-content:space-between"><span style="color:var(--c5F594E,#5F594E)">Vade sonu</span><span style="font-weight:600">{{ dep.maturity }}</span></div>
+<div style="display:flex;justify-content:space-between"><span style="color:var(--c5F594E,#5F594E)">Vade sonu değeri</span><span style="font-weight:600">{{ dep.atMat }}</span></div>
+<div style="display:flex;justify-content:space-between"><span style="color:var(--c5F594E,#5F594E)">Brüt faiz getirisi</span><span style="font-weight:600;color:var(--c2F6E4A,#2F6E4A)">{{ dep.interest }}</span></div>
+</div>
+<sc-if value="{{ dep.hasErr }}" hint-placeholder-val="{{ false }}"><div style="padding:12px 14px;border-radius:12px;background:var(--cF5E3DC,#F5E3DC);color:var(--c8A3523,#8A3523);font:500 14px 'Hanken Grotesk'">{{ dep.err }}</div></sc-if>
+</div>
+<div style="position:absolute;left:0;right:0;bottom:0;padding:12px 20px 20px;background:var(--cF6F3EC,#F6F3EC);border-top:1px solid var(--cE2DCCF,#E2DCCF)"><button onClick="{{ dep.save }}" style="width:100%;height:54px;border:0;border-radius:14px;background:var(--c1D1B17,#1D1B17);color:var(--cF6F3EC,#F6F3EC);font:600 16px 'Hanken Grotesk';cursor:pointer">Mevduatı kaydet</button></div>
+</div>
+</sc-if>
+
+<sc-if value="{{ isTx }}" hint-placeholder-val="{{ false }}">
+<div data-screen-label="S5 İşlem" style="position:absolute;inset:0;display:flex;flex-direction:column">
+<div style="display:flex;align-items:center;gap:8px;padding:6px 12px">
+<button onClick="{{ f.cancel }}" style="height:44px;padding:0 10px;border:0;background:none;font:600 15px 'Hanken Grotesk';color:var(--c5F594E,#5F594E);cursor:pointer">Vazgeç</button>
+<div style="flex:1;text-align:center;font:600 15px 'Hanken Grotesk'">{{ f.title }}</div>
+<div style="width:70px"></div>
+</div>
+<div style="flex:1;overflow:auto;padding:4px 20px 130px;display:grid;grid-template-columns:minmax(0,1fr);grid-auto-rows:max-content;align-content:start;gap:14px">
+<sc-if value="{{ f.isCash }}" hint-placeholder-val="{{ false }}">
+<div style="font:400 28px/1.15 'Newsreader',serif">TL nakit</div>
+</sc-if>
+<sc-if value="{{ f.notCash }}" hint-placeholder-val="{{ true }}">
+<div style="display:flex;gap:3px;background:var(--cECE7DC,#ECE7DC);border-radius:12px;padding:3px">
+<sc-for list="{{ f.sides }}" as="s" hint-placeholder-count="2"><button onClick="{{ s.onClick }}" style="flex:1;height:42px;border:0;border-radius:9px;background:{{ s.bg }};color:{{ s.fg }};font:600 15px 'Hanken Grotesk';cursor:pointer">{{ s.label }}</button></sc-for>
+</div>
+<div style="display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border-radius:12px;background:var(--cECE7DC,#ECE7DC);font:500 14px 'Hanken Grotesk'"><span style="color:var(--c5F594E,#5F594E)">Enstrüman</span><span style="font-weight:600">{{ f.instName }}</span></div>
+</sc-if>
+<label style="display:flex;flex-direction:column;gap:6px;min-width:0;font:500 13px 'Hanken Grotesk';color:var(--c5F594E,#5F594E)">Tarih<input type="date" max="2026-10-21" value="{{ f.date }}" onChange="{{ f.onDate }}" style="height:52px;padding:0 14px;border:1px solid {{ f.dateBd }};border-radius:12px;background:var(--cFFFDF8,#FFFDF8);font:500 16px 'Hanken Grotesk';color:var(--c1D1B17,#1D1B17);outline:none"></label>
+<sc-if value="{{ f.hasWarn }}" hint-placeholder-val="{{ false }}"><div style="font:500 13px 'Hanken Grotesk';color:var(--c8A6420,#8A6420)">{{ f.warn }}</div></sc-if>
+<div style="display:grid;grid-template-columns:{{ f.cols }};gap:10px">
+<label style="display:flex;flex-direction:column;gap:6px;min-width:0;font:500 13px 'Hanken Grotesk';color:var(--c5F594E,#5F594E)">{{ f.qtyLbl }}<input inputMode="decimal" value="{{ f.qty }}" onChange="{{ f.onQty }}" placeholder="0" style="height:52px;padding:0 14px;border:1px solid {{ f.qtyBd }};border-radius:12px;background:var(--cFFFDF8,#FFFDF8);font:600 18px 'Hanken Grotesk';color:var(--c1D1B17,#1D1B17);outline:none;min-width:0;font-variant-numeric:tabular-nums"></label>
+<sc-if value="{{ f.notCash }}" hint-placeholder-val="{{ true }}"><label style="display:flex;flex-direction:column;gap:6px;min-width:0;font:500 13px 'Hanken Grotesk';color:var(--c5F594E,#5F594E)">Birim fiyat (₺)<input inputMode="decimal" value="{{ f.price }}" onChange="{{ f.onPrice }}" style="height:52px;padding:0 14px;border:1px solid {{ f.priceBd }};border-radius:12px;background:var(--cFFFDF8,#FFFDF8);font:600 18px 'Hanken Grotesk';color:var(--c1D1B17,#1D1B17);outline:none;min-width:0;font-variant-numeric:tabular-nums"></label></sc-if>
+</div>
+<sc-if value="{{ f.notCash }}" hint-placeholder-val="{{ true }}"><div style="font:400 12px/1.4 'Hanken Grotesk';color:var(--c8A8375,#8A8375);margin-top:-6px">{{ f.priceHint }}</div></sc-if>
+<sc-if value="{{ f.notCash }}" hint-placeholder-val="{{ true }}">
+<div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:10px">
+<label style="display:flex;flex-direction:column;gap:6px;min-width:0;font:500 13px 'Hanken Grotesk';color:var(--c5F594E,#5F594E)">Komisyon (₺)<input inputMode="decimal" value="{{ f.fee }}" onChange="{{ f.onFee }}" placeholder="0" style="height:52px;padding:0 14px;border:1px solid var(--cDDD6C8,#DDD6C8);border-radius:12px;background:var(--cFFFDF8,#FFFDF8);font:500 16px 'Hanken Grotesk';color:var(--c1D1B17,#1D1B17);outline:none;min-width:0"></label>
+<label style="display:flex;flex-direction:column;gap:6px;min-width:0;font:500 13px 'Hanken Grotesk';color:var(--c5F594E,#5F594E)">Not<input value="{{ f.note }}" onChange="{{ f.onNote }}" maxLength="60" placeholder="ör. Kuyumcu" style="height:52px;padding:0 14px;border:1px solid var(--cDDD6C8,#DDD6C8);border-radius:12px;background:var(--cFFFDF8,#FFFDF8);font:500 16px 'Hanken Grotesk';color:var(--c1D1B17,#1D1B17);outline:none;min-width:0"></label>
+</div>
+</sc-if>
+<div style="background:var(--cFFFDF8,#FFFDF8);border:1px solid var(--cE2DCCF,#E2DCCF);border-radius:16px;padding:14px 16px;display:flex;flex-direction:column;gap:10px;font:500 14px 'Hanken Grotesk';font-variant-numeric:tabular-nums">
+<sc-for list="{{ f.summary }}" as="r" hint-placeholder-count="2"><div style="display:flex;justify-content:space-between;gap:12px"><span style="color:var(--c5F594E,#5F594E)">{{ r.k }}</span><span style="font-weight:600;color:{{ r.c }}">{{ r.v }}</span></div></sc-for>
+<div style="border-top:1px solid var(--cEFEAE0,#EFEAE0);padding-top:10px;display:flex;justify-content:space-between;align-items:baseline"><span style="font-weight:600">Toplam</span><span style="font:400 26px 'Newsreader',serif">{{ f.total }}</span></div>
+</div>
+<sc-if value="{{ f.hasErr }}" hint-placeholder-val="{{ false }}"><div style="animation:bkshake .24s ease-out;padding:12px 14px;border-radius:12px;background:var(--cF5E3DC,#F5E3DC);color:var(--c8A3523,#8A3523);font:500 14px/1.4 'Hanken Grotesk'">{{ f.err }}</div></sc-if>
+<sc-if value="{{ isOffline }}" hint-placeholder-val="{{ false }}"><div style="font:500 13px/1.4 'Hanken Grotesk';color:var(--c5F594E,#5F594E)">Çevrimdışısınız. İşlem kaydedilir ve bağlantı gelince otomatik senkronize edilir.</div></sc-if>
+<sc-if value="{{ f.isEdit }}" hint-placeholder-val="{{ false }}"><button onClick="{{ f.askDelete }}" style="height:48px;border:0;background:none;color:var(--cA8432E,#A8432E);font:600 15px 'Hanken Grotesk';cursor:pointer">İşlemi sil</button></sc-if>
+</div>
+<div style="position:absolute;left:0;right:0;bottom:0;padding:12px 20px 20px;background:var(--cF6F3EC,#F6F3EC);border-top:1px solid var(--cE2DCCF,#E2DCCF)"><button onClick="{{ f.save }}" style="width:100%;height:54px;border:0;border-radius:14px;background:{{ f.saveBg }};color:var(--cF6F3EC,#F6F3EC);font:600 16px 'Hanken Grotesk';cursor:pointer">Kaydet</button></div>
+</div>
+</sc-if>
+
+<sc-if value="{{ isSettings }}" hint-placeholder-val="{{ false }}">
+<div data-screen-label="S6 Ayarlar" style="position:absolute;inset:0;display:flex;flex-direction:column">
+<div style="display:flex;align-items:center;gap:8px;padding:6px 12px">
+<button onClick="{{ settingsBack }}" style="width:44px;height:44px;border:0;background:none;font:400 22px 'Hanken Grotesk';color:var(--c1D1B17,#1D1B17);cursor:pointer">←</button>
+<div style="flex:1;font:600 15px 'Hanken Grotesk'">{{ settingsTitle }}</div>
+</div>
+<div style="flex:1;overflow:auto;padding:4px 20px 40px;display:grid;grid-template-columns:minmax(0,1fr);grid-auto-rows:max-content;align-content:start;gap:8px">
+<sc-if value="{{ tufeOpen }}" hint-placeholder-val="{{ false }}">
+<div style="font:400 15px/1.45 'Hanken Grotesk';color:var(--c5F594E,#5F594E);text-wrap:pretty">Aylık TÜFE endeks değerleri tüm kullanıcılarla paylaşılır ve reel getiri hesabında kullanılır.</div>
+<div style="background:var(--cFBF6EA,#FBF6EA);border:1px solid var(--cEADFC6,#EADFC6);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:10px;margin-top:6px">
+<div style="font:600 14px 'Hanken Grotesk'">Ay ekle / düzenle</div>
+<div style="display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:8px">
+<input type="month" value="{{ tufeForm.month }}" onChange="{{ onTufeMonth }}" style="height:48px;padding:0 12px;border:1px solid var(--cDDD6C8,#DDD6C8);border-radius:12px;background:var(--cFFFDF8,#FFFDF8);font:500 15px 'Hanken Grotesk';color:var(--c1D1B17,#1D1B17);outline:none;min-width:0">
+<input inputMode="decimal" value="{{ tufeForm.val }}" onChange="{{ onTufeVal }}" placeholder="Endeks" style="height:48px;padding:0 12px;border:1px solid var(--cDDD6C8,#DDD6C8);border-radius:12px;background:var(--cFFFDF8,#FFFDF8);font:500 15px 'Hanken Grotesk';color:var(--c1D1B17,#1D1B17);outline:none;min-width:0">
+</div>
+<sc-if value="{{ tufeHasErr }}" hint-placeholder-val="{{ false }}"><div style="font:500 13px 'Hanken Grotesk';color:var(--cA8432E,#A8432E)">{{ tufeForm.err }}</div></sc-if>
+<button onClick="{{ saveTufe }}" style="height:46px;border:0;border-radius:12px;background:var(--c1D1B17,#1D1B17);color:var(--cF6F3EC,#F6F3EC);font:600 15px 'Hanken Grotesk';cursor:pointer">Kaydet</button>
+</div>
+<div style="background:var(--cFFFDF8,#FFFDF8);border:1px solid var(--cE2DCCF,#E2DCCF);border-radius:16px;overflow:hidden;margin-top:8px">
+<sc-for list="{{ tufeRows }}" as="r" hint-placeholder-count="8">
+<button onClick="{{ r.onClick }}" style="width:100%;display:flex;justify-content:space-between;padding:13px 16px;border:0;border-bottom:1px solid var(--cEFEAE0,#EFEAE0);background:transparent;cursor:pointer;font:500 14px 'Hanken Grotesk';color:var(--c1D1B17,#1D1B17);font-variant-numeric:tabular-nums"><span>{{ r.m }}</span><span style="display:flex;gap:14px"><span style="color:var(--c8A8375,#8A8375)">{{ r.ch }}</span><span style="font-weight:600;width:78px;text-align:right">{{ r.v }}</span></span></button>
+</sc-for>
+</div>
+</sc-if>
+<sc-if value="{{ tufeClosed }}" hint-placeholder-val="{{ true }}">
+<sc-for list="{{ settingsSections }}" as="sec" hint-placeholder-count="4">
+<div style="display:flex;flex-direction:column;gap:6px;margin-top:10px">
+<div style="font:600 11px 'Hanken Grotesk';letter-spacing:.08em;text-transform:uppercase;color:var(--c8A8375,#8A8375);padding:0 4px">{{ sec.title }}</div>
+<div style="background:var(--cFFFDF8,#FFFDF8);border:1px solid var(--cE2DCCF,#E2DCCF);border-radius:16px;overflow:hidden">
+<sc-for list="{{ sec.rows }}" as="r" hint-placeholder-count="2">
+<button onClick="{{ r.onClick }}" style="width:100%;display:flex;align-items:center;gap:12px;padding:14px 16px;border:0;border-bottom:1px solid var(--cEFEAE0,#EFEAE0);background:transparent;text-align:left;cursor:{{ r.cur }}">
+<div style="flex:1;display:flex;flex-direction:column;gap:2px;min-width:0"><span style="font:600 15px 'Hanken Grotesk';color:{{ r.c }}">{{ r.k }}</span><sc-if value="{{ r.hasSub }}" hint-placeholder-val="{{ false }}"><span style="font:400 12px/1.35 'Hanken Grotesk';color:var(--c8A8375,#8A8375)">{{ r.sub }}</span></sc-if></div>
+<span style="font:500 14px 'Hanken Grotesk';color:var(--c5F594E,#5F594E);text-align:right">{{ r.v }}</span>
+</button>
+</sc-for>
+</div>
+</div>
+</sc-for>
+<div style="font:400 12px/1.45 'Hanken Grotesk';color:var(--c8A8375,#8A8375);padding:16px 4px;text-wrap:pretty">Birikim 1.0.0 · Kişisel birikim ve enflasyon takip uygulaması. Gösterilen değerler bilgi amaçlıdır, yatırım tavsiyesi değildir.</div>
+</sc-if>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{ hasConfirm }}" hint-placeholder-val="{{ false }}">
+<div style="position:absolute;inset:0;background:rgba(20,19,15,.42);display:flex;align-items:flex-end">
+<div style="width:100%;background:var(--cF6F3EC,#F6F3EC);border-radius:24px 24px 0 0;padding:22px 22px 26px;display:flex;flex-direction:column;gap:14px;animation:bkup .22s ease-out;box-sizing:border-box">
+<div style="width:40px;height:4px;border-radius:2px;background:var(--cD6CFC1,#D6CFC1);align-self:center"></div>
+<div style="font:400 26px/1.15 'Newsreader',serif">{{ confirm.title }}</div>
+<div style="font:400 15px/1.45 'Hanken Grotesk';color:var(--c5F594E,#5F594E);text-wrap:pretty">{{ confirm.body }}</div>
+<sc-if value="{{ confirmNeedsWord }}" hint-placeholder-val="{{ false }}"><input value="{{ confirm.typed }}" onChange="{{ onConfirmType }}" placeholder="{{ confirm.word }}" style="height:50px;padding:0 14px;border:1px solid var(--cDDD6C8,#DDD6C8);border-radius:12px;background:var(--cFFFDF8,#FFFDF8);font:600 16px 'Hanken Grotesk';color:var(--c1D1B17,#1D1B17);outline:none"></sc-if>
+<div style="display:flex;gap:10px">
+<button onClick="{{ closeConfirm }}" style="flex:1;height:52px;border:1px solid var(--cDDD6C8,#DDD6C8);border-radius:14px;background:var(--cFFFDF8,#FFFDF8);color:var(--c1D1B17,#1D1B17);font:600 15px 'Hanken Grotesk';cursor:pointer">Vazgeç</button>
+<button onClick="{{ doConfirm }}" style="flex:1;height:52px;border:0;border-radius:14px;background:{{ confirmBg }};color:var(--cFFFDF8,#FFFDF8);font:600 15px 'Hanken Grotesk';cursor:pointer">{{ confirm.label }}</button>
+</div>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{ hasToast }}" hint-placeholder-val="{{ false }}">
+<div style="position:absolute;left:20px;right:20px;bottom:96px;padding:13px 16px;border-radius:14px;background:var(--c1D1B17,#1D1B17);color:var(--cF6F3EC,#F6F3EC);font:500 14px/1.4 'Hanken Grotesk';animation:bkup .2s ease-out;box-shadow:0 10px 24px rgba(0,0,0,.2);display:flex;align-items:center;gap:12px"><sc-if value="{{ toastOk }}" hint-placeholder-val="{{ false }}"><span style="width:24px;height:24px;flex:none;border-radius:50%;background:var(--cB0832F,#B0832F);color:#FFFDF8;font:700 13px/24px 'Hanken Grotesk';text-align:center;animation:bkpop .32s cubic-bezier(.3,1.4,.5,1) .08s both">✓</span></sc-if><span style="flex:1">{{ toast }}</span></div>
+</sc-if>
+</div>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;theme&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;Açık&quot;,&quot;Koyu&quot;],&quot;default&quot;:&quot;Açık&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;Görünüm&quot;},&quot;scenario&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;Normal&quot;,&quot;Boş portföy&quot;,&quot;Çevrimdışı&quot;,&quot;Fiyatlar eski&quot;,&quot;Tek fiyat hatası&quot;,&quot;Reel veri yok&quot;],&quot;default&quot;:&quot;Normal&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;Durum&quot;},&quot;startScreen&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;Ana ekran&quot;,&quot;Giriş&quot;],&quot;default&quot;:&quot;Ana ekran&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;Durum&quot;},&quot;isAdmin&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;Hesap&quot;}}">
+const TODAY='2026-10-21';
+const EP=Date.UTC(2024,0,1);
+const dayOf=s=>{const a=s.split('-').map(Number);return Math.round((Date.UTC(a[0],a[1]-1,a[2]||1)-EP)/864e5)};
+const dateOf=n=>new Date(EP+n*864e5).toISOString().slice(0,10);
+const TD=dayOf(TODAY);
+const trD=s=>s?s.split('-').reverse().join('.'):'';
+const MON=['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
+const monName=k=>MON[+k.slice(5,7)-1]+' '+k.slice(0,4);
+const mkNF=(a,b)=>new Intl.NumberFormat('tr-TR',{minimumFractionDigits:a,maximumFractionDigits:b});
+const N2=mkNF(2,2),N1=mkNF(1,1),N0=mkNF(0,0),N8=mkNF(0,8),N4=mkNF(0,4);
+const MINUS='−';
+const POS='var(--c2F6E4A,#2F6E4A)',NEG='var(--cA8432E,#A8432E)',INK='var(--c1D1B17,#1D1B17)';
+const gc=v=>v==null?'var(--c8A8375,#8A8375)':v<0?NEG:POS;
+function money(v,u,r){if(v==null||!isFinite(v))return '—';if(u==='USD')return N2.format(v/r.usd)+' $';if(u==='XAU')return N2.format(v/r.gold)+' gr';return N2.format(v)+' ₺';}
+const tl=v=>v==null||!isFinite(v)?'—':N2.format(v)+' ₺';
+const sm=(v,u,r)=>v==null?'—':(v<0?MINUS:'+')+money(Math.abs(v),u,r);
+const pct=p=>(p==null||!isFinite(p))?'—':(p<0?MINUS:'+')+N1.format(Math.abs(p*100))+' %';
+function pn(s){if(s==null)return NaN;s=String(s).trim().replace(/\s/g,'');if(!s)return NaN;if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');else if(/^\d{1,3}(\.\d{3})+$/.test(s))s=s.replace(/\./g,'');return Number(s);}
+
+const TYPES={gold:{n:'Altın ve madenler',s:'Altın',c:'oklch(0.68 0.11 80)',d:'Gram, çeyrek, yarım, tam, Cumhuriyet, bilezik, gümüş'},fx:{n:'Döviz',s:'Döviz',c:'oklch(0.55 0.07 165)',d:'USD, EUR, GBP'},crypto:{n:'Kripto',s:'Kripto',c:'oklch(0.52 0.08 270)',d:'BTC, ETH, USDT, SOL ve diğerleri'},deposit:{n:'Vadeli mevduat',s:'Mevduat',c:'oklch(0.6 0.09 35)',d:'Banka, anapara, faiz ve vade ile'},cash:{n:'TL nakit',s:'Nakit',c:'oklch(0.75 0.02 80)',d:'Elinizdeki Türk lirası'}};
+const TORDER=['gold','fx','crypto','deposit','cash'];
+const INST={
+gram:{n:'Gram altın',t:'gold',u:'gram',p:6410,b:'gram',r:1},
+ceyrek:{n:'Çeyrek altın',t:'gold',u:'adet',whole:1,p:10480,b:'gram',r:10480/6410},
+yarim:{n:'Yarım altın',t:'gold',u:'adet',whole:1,p:20960,b:'gram',r:20960/6410},
+tam:{n:'Tam altın',t:'gold',u:'adet',whole:1,p:41750,b:'gram',r:41750/6410},
+cumhuriyet:{n:'Cumhuriyet altını',t:'gold',u:'adet',whole:1,p:43100,b:'gram',r:43100/6410},
+bilezik:{n:'22 ayar bilezik',t:'gold',u:'gram',p:5890,b:'gram',r:5890/6410},
+gumus:{n:'Gram gümüş',t:'gold',u:'gram',p:78.4,b:'gram',r:78.4/6410},
+USD:{n:'ABD doları',t:'fx',u:'USD',p:46.85,b:'usd',r:1},
+EUR:{n:'Euro',t:'fx',u:'EUR',p:54.2,b:'usd',r:54.2/46.85},
+GBP:{n:'İngiliz sterlini',t:'fx',u:'GBP',p:62.4,b:'usd',r:62.4/46.85},
+BTC:{n:'Bitcoin',t:'crypto',u:'BTC',dec:1,p:5150000,b:'btc',r:1},
+ETH:{n:'Ethereum',t:'crypto',u:'ETH',dec:1,p:184000,b:'btc',r:184000/5150000},
+USDT:{n:'Tether',t:'crypto',u:'USDT',dec:1,p:46.9,b:'usd',r:46.9/46.85},
+SOL:{n:'Solana',t:'crypto',u:'SOL',dec:1,p:8650,b:'btc',r:8650/5150000},
+XRP:{n:'XRP',t:'crypto',u:'XRP',dec:1,p:118,b:'btc',r:118/5150000},
+AVAX:{n:'Avalanche',t:'crypto',u:'AVAX',dec:1,p:1320,b:'btc',r:1320/5150000},
+TRY:{n:'Türk lirası',t:'cash',u:'₺',p:1,b:'one',r:1}};
+const qf=(q,id)=>{const i=INST[id];return (i.whole?N0.format(q):i.dec?N8.format(q):i.t==='cash'?N2.format(q):N4.format(q))+' '+i.u};
+const ANC={gram:[['2024-01-01',2050],['2024-09-15',2950],['2025-03-12',3480],['2025-11-02',5560],['2026-02-10',5900],['2026-06-01',6050],[TODAY,6410]],
+usd:[['2024-01-01',29.6],['2024-06-01',32.3],['2025-08-20',40.9],['2026-05-14',45.2],[TODAY,46.85]],
+btc:[['2024-01-01',1250000],['2024-06-01',2200000],['2025-01-20',3600000],['2025-10-05',4900000],['2026-03-01',4200000],[TODAY,5150000]]};
+const AMP={gram:.014,usd:.004,btc:.05};
+const ANCD={};Object.keys(ANC).forEach(k=>ANCD[k]=ANC[k].map(a=>[dayOf(a[0]),a[1]]));
+function baseAt(b,d){const a=ANCD[b];let v;if(d<=a[0][0])v=a[0][1];else{v=a[a.length-1][1];for(let i=1;i<a.length;i++)if(d<=a[i][0]){const t=(d-a[i-1][0])/(a[i][0]-a[i-1][0]);v=Math.exp(Math.log(a[i-1][1])+t*(Math.log(a[i][1])-Math.log(a[i-1][1])));break;}}
+const s=b.length;const n=(Math.sin(d/6.3+s)*.6+Math.sin(d/17.7+s*3)*.4)*AMP[b]*(1-Math.exp(-Math.max(0,TD-d)/12));return v*(1+n);}
+function priceAt(id,d){const i=INST[id];if(i.b==='one')return 1;if(d>=TD)return i.p;return baseAt(i.b,d)*i.r;}
+function genT(){const T={};let v=2139.47;for(let i=0;i<33;i++){const y=2024+Math.floor(i/12),m=i%12+1;T[y+'-'+String(m).padStart(2,'0')]=Math.round(v*100)/100;v*=1+Math.max(0.0135,0.034-i*0.0007);}return T;}
+function tKeys(T){return Object.keys(T).sort();}
+function defl(T,date){const ks=tKeys(T);if(!ks.length)return null;let m=date.slice(0,7);if(m<ks[0])return null;const l=ks[ks.length-1];if(m>l)m=l;if(T[m]==null)m=ks.filter(k=>k<=m).pop();return T[l]/T[m];}
+function restate(flows,T){let s=0;for(const f of flows){const k=defl(T,f.date);if(k==null)return null;s+=f.amt*k;}return s;}
+const sortTx=txs=>txs.map((t,i)=>({...t,_i:i})).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:a._i-b._i);
+function qtyValid(txs){let q=0;for(const t of sortTx(txs)){q+=t.side==='buy'?t.qty:-t.qty;if(q<-1e-9)return false;}return true;}
+function calc(h,d,cp){
+ if(h.type==='deposit'){const s=dayOf(h.start),m=s+h.term;if(d<s)return {qty:0,value:0,cost:0,unreal:0,realised:0,net:0,flows:[]};
+  const days=Math.min(d,m)-s,acc=h.principal*h.rate/100*days/365;
+  return {qty:h.principal,value:h.principal+acc,accrued:acc,cost:h.principal,unreal:acc,realised:0,net:h.principal,flows:[{date:h.start,amt:h.principal}],matured:d>=m,daysLeft:m-d,maturity:dateOf(m),atMat:h.principal*(1+h.rate/100*h.term/365),prog:days/h.term};}
+ let q=0,avg=0,rl=0;const flows=[];
+ for(const t of sortTx(h.txs)){if(dayOf(t.date)>d)continue;if(t.side==='buy'){avg=(q*avg+t.qty*t.price+(t.fee||0))/(q+t.qty);q+=t.qty;flows.push({date:t.date,amt:t.qty*t.price+(t.fee||0)});}else{q-=t.qty;rl+=t.qty*(t.price-avg)-(t.fee||0);flows.push({date:t.date,amt:-(t.qty*t.price-(t.fee||0))});}}
+ const p=cp(h.inst,d),value=q*p,cost=q*avg;
+ return {qty:q,avg,price:p,value,cost,unreal:value-cost,realised:rl,net:flows.reduce((a,f)=>a+f.amt,0),flows};}
+const ease=t=>1-Math.pow(1-t,3);
+const HAP={select:8,light:12,confirm:[12,60,18],reject:[30,40,30,40,30],heavy:28};
+const hap=k=>{try{navigator.vibrate&&navigator.vibrate(HAP[k])}catch(e){}};
+class CountUp extends React.Component{constructor(p){super(p);this.state={v:p.value};}
+ componentDidUpdate(pp){if(pp.value===this.props.value&&pp.unit===this.props.unit)return;const from=pp.unit!==this.props.unit?this.props.value*0.82:this.state.v,to=this.props.value,t0=performance.now(),D=pp.unit!==this.props.unit?450:700;cancelAnimationFrame(this.raf);
+  const tick=n=>{const k=Math.min(1,(n-t0)/D);this.setState({v:from+(to-from)*ease(k)});if(k<1)this.raf=requestAnimationFrame(tick);};this.raf=requestAnimationFrame(tick);}
+ componentWillUnmount(){cancelAnimationFrame(this.raf);}
+ render(){const s=N2.format(this.state.v).split(',');const e=React.createElement;const f2="400 26px 'Newsreader',serif";
+  return e('div',{style:{display:'flex',alignItems:'baseline',gap:6,fontVariantNumeric:'tabular-nums',animation:this.props.busy?'bkpulse 1.1s ease-in-out infinite':'none'}},e('span',{style:{font:"400 50px/1.05 'Newsreader',serif",letterSpacing:'-.025em'}},s[0]),e('span',{style:{font:f2,color:'var(--c8A8375,#8A8375)'}},','+s[1]),e('span',{style:{font:f2,color:'var(--c8A8375,#8A8375)'}},this.props.sym));}}
+let _id=100;const uid=()=>'x'+(++_id);
+const SEED=[
+{id:'h1',inst:'ceyrek',txs:[{id:'t1',date:'2025-03-12',side:'buy',qty:4,price:5650,fee:0,note:'Kuyumcu'},{id:'t2',date:'2025-11-02',side:'buy',qty:2,price:9080,fee:0,note:''}]},
+{id:'h2',inst:'gram',txs:[{id:'t3',date:'2024-09-15',side:'buy',qty:10,price:2950,fee:0,note:'Banka'},{id:'t4',date:'2026-02-10',side:'buy',qty:5,price:5900,fee:0,note:''}]},
+{id:'h3',inst:'USD',txs:[{id:'t5',date:'2024-06-01',side:'buy',qty:3000,price:32.3,fee:0,note:''},{id:'t6',date:'2025-08-20',side:'buy',qty:2000,price:40.9,fee:0,note:''},{id:'t7',date:'2026-05-14',side:'sell',qty:500,price:45.2,fee:0,note:'Tatil'}]},
+{id:'h4',inst:'BTC',txs:[{id:'t8',date:'2025-01-20',side:'buy',qty:0.015,price:3600000,fee:150,note:'Borsa'}]},
+{id:'h5',type:'deposit',inst:'deposit',bank:'Akbank',principal:150000,rate:42,start:'2026-08-15',term:92,note:''},
+{id:'h6',inst:'TRY',txs:[{id:'t9',date:'2026-07-01',side:'buy',qty:25000,price:1,fee:0,note:'Kenarda'}]}];
+const RANGES=[['1A',30],['3A',90],['6A',180],['1Y',365],['Tümü',0]];
+function paths(a,b,W,H){const all=a.concat(b||[]).filter(v=>v!=null&&isFinite(v));let mn=Math.min(...all),mx=Math.max(...all);if(mx-mn<1e-9){mx+=1;mn-=1;}const pad=(mx-mn)*.06;mn-=pad;mx+=pad;
+ const n=a.length,X=i=>(n<2?W:i/(n-1)*W),Y=v=>10+(1-(v-mn)/(mx-mn))*(H-20);
+ const ln=arr=>arr.map((v,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Y(v).toFixed(1)).join(' ');
+ const val=ln(a);return {val,area:val+' L'+W+' '+H+' L0 '+H+' Z',net:b?ln(b):'',ex:X(n-1).toFixed(1),ey:Y(a[n-1]).toFixed(1),mn,mx,X,Y};}
+const seg=(opts,cur,set,act)=>opts.map(o=>({label:o[1],onClick:()=>set(o[0]),bg:o[0]===cur?(act||'var(--cFFFDF8,#FFFDF8)'):'transparent',fg:o[0]===cur&&act?'var(--cFFFDF8,#FFFDF8)':INK,sh:o[0]===cur&&!act?'0 1px 2px rgba(0,0,0,.08)':'none'}));
+
+class Component extends DCLogic {
+ state={screen:'dash',unit:(()=>{try{return localStorage.getItem('birikim.unit')||'TRY'}catch(e){return 'TRY'}})(),range:'1Y',dRange:'1Y',chartReal:false,holdings:JSON.parse(JSON.stringify(SEED)),T:genT(),selId:null,refreshing:false,priceTime:'14:02',toast:null,confirm:null,add:{step:'type',type:null,q:''},f:null,dep:null,tufeOpen:false,tufeForm:{month:'2026-10',val:'',err:''},auth:{mode:'in',email:'',pw:'',pw2:'',name:'',err:'',info:''},user:{name:'Elif Yıldız',email:'elif.yildiz@gmail.com'}};
+ componentDidMount(){window.__bk=this;if(this.props.startScreen==='Giriş')this.setState({screen:'signin'});this.applyScenario(null);this.applyPreset(this.props.preset);}
+ applyPreset(p){if(!p)return;const S=(o,cb)=>this.setState(o,cb);const fq=q=>this.setState(s=>({f:{...s.f,qty:q}}));
+ const first=[{id:'h1',inst:'ceyrek',txs:[{id:'t1',date:'2025-03-12',side:'buy',qty:4,price:5650,fee:0,note:'Kuyumcu'}]}];
+ const det=id=>S({screen:'detail',selId:id});
+ switch(p){
+ case 'signin':S({screen:'signin'});break;
+ case 'signup':S({screen:'signin',auth:{mode:'up',name:'Elif Yıldız',email:'elif.yildiz@gmail.com',pw:'birikim',pw2:'birikim',err:'',info:''}});break;
+ case 'signin-error':S({screen:'signin',auth:{mode:'in',email:'elif.yildiz@gmail.com',pw:'yanlis1',pw2:'',name:'',err:'Şifre hatalı. Tekrar deneyin veya şifrenizi sıfırlayın.',info:''}});break;
+ case 'dash':S({screen:'dash'});break;
+ case 'detail-ceyrek':det('h1');break;case 'detail-usd':det('h3');break;case 'detail-btc':det('h4');break;case 'detail-deposit':det('h5');break;
+ case 'add-type':S({screen:'add',add:{step:'type',type:null,q:''}});break;
+ case 'add-gold':S({screen:'add',add:{step:'inst',type:'gold',q:''}});break;
+ case 'add-crypto':S({screen:'add',add:{step:'inst',type:'crypto',q:''}});break;
+ case 'tx-buy':this.openTx('h1',null,'buy');fq('2');break;
+ case 'tx-sell':this.openTx('h3',null,'sell');fq('500');break;
+ case 'tx-sell-over':this.openTx('h3',null,'sell');this.setState(s=>({f:{...s.f,qty:'6000'}}),()=>this.saveTx());break;
+ case 'tx-first':S({holdings:[],screen:'tx',f:{hid:null,inst:'ceyrek',txId:null,side:'buy',date:'2025-03-12',qty:'4',price:'5.650,00',fee:'',note:'Kuyumcu',err:'',touchedPrice:true}});break;
+ case 'deposit-form':this.openDeposit(null);this.setState(s=>({dep:{...s.dep,bank:'Akbank',principal:'150.000',rate:'42'}}));break;
+ case 'settings':S({screen:'settings',tufeOpen:false});break;
+ case 'tufe':S({screen:'settings',tufeOpen:true});break;
+ case 'confirm-delete':S({screen:'detail',selId:'h1',confirm:{act:'delH',title:'Varlık silinsin mi?',body:'“Çeyrek altın” ve ona ait 2 işlemin tamamı silinir. Bu işlem geri alınamaz.',label:'Varlığı sil',danger:true,typed:''}});break;
+ case 'confirm-account':S({screen:'settings',tufeOpen:false,confirm:{act:'delAcc',title:'Hesap kalıcı olarak silinsin mi?',body:'Tüm varlıklarınız, işlemleriniz ve tercihleriniz tüm cihazlardan silinir. Bu işlem geri alınamaz. Onaylamak için SİL yazın.',label:'Hesabı sil',danger:true,word:'SİL',typed:''}});break;
+ case 'first-detail':S({holdings:first,screen:'detail',selId:'h1'});break;
+ case 'first-dash':S({holdings:first,screen:'dash'});break;
+ case 'offline-pending':this.setState(s=>({screen:'detail',selId:'h1',holdings:s.holdings.map(x=>x.id==='h1'?{...x,txs:x.txs.concat([{id:'tp',date:TODAY,side:'buy',qty:1,price:10480,fee:0,note:'Kuyumcu',pending:true}])}:x)}));break;
+ }}
+ componentDidUpdate(pp){if(pp.scenario!==this.props.scenario)this.applyScenario(pp.scenario);if(pp.theme!==this.props.theme)this.setState({theme:null});if(pp.preset!==this.props.preset){if(pp.scenario===this.props.scenario)this.applyScenario(null);this.applyPreset(this.props.preset);return;}if(pp.startScreen!==this.props.startScreen&&!this.props.preset)this.setState({screen:this.props.startScreen==='Giriş'?'signin':'dash'});}
+ applyScenario(prev){const s=this.props.scenario||'Normal';
+  if(s==='Boş portföy')this.setState({holdings:[],screen:this.state.screen==='signin'?'signin':'dash'});
+  else if(prev==='Boş portföy')this.setState({holdings:JSON.parse(JSON.stringify(SEED))});
+  if(prev==='Çevrimdışı'&&s!=='Çevrimdışı'){const had=this.state.holdings.some(h=>(h.txs||[]).some(t=>t.pending));this.setState(st=>({holdings:st.holdings.map(h=>h.txs?{...h,txs:h.txs.map(t=>({...t,pending:false}))}:h)}));if(had)this.flash('Bağlantı geldi — bekleyen işlemler senkronize edildi.');}}
+ flash(m){clearTimeout(this._t);const ok=/kaydedildi|güncellendi|eklendi|silindi|Kaydedildi/.test(m);this.setState({toast:m,toastOk:ok});this._t=setTimeout(()=>this.setState({toast:null}),2600);}
+ setUnit(u){if(u!==this.state.unit)hap('select');try{localStorage.setItem('birikim.unit',u)}catch(e){}this.setState({unit:u});}
+ go(screen,x){this.setState({screen,confirm:null,...(x||{})});const el=document.querySelector('[data-screen-label="'+screen+'"]');}
+ get sc(){return this.state.scOverride||this.props.scenario||'Normal';}
+ shot(preset,scenario,theme){clearTimeout(this._t);this.setState({holdings:JSON.parse(JSON.stringify(scenario==='Boş portföy'?[]:SEED)),scOverride:scenario||'Normal',theme:theme||'light',confirm:null,toast:null,f:null,dep:null,tufeOpen:false,refreshing:false,lastTx:null,auth:{mode:'in',email:'',pw:'',pw2:'',name:'',err:'',info:''}},()=>this.applyPreset(preset));}
+ cp=(id,d)=>{if(id==='BTC'&&this.sc==='Tek fiyat hatası'&&d>=TD)return priceAt('BTC',TD-1)*0.992;return priceAt(id,d);};
+ T(){const T=this.state.T;if(this.sc!=='Reel veri yok')return T;const o={};Object.keys(T).forEach(k=>{if(k>='2025-01')o[k]=T[k]});return o;}
+ holding(id){return this.state.holdings.find(h=>h.id===id);}
+ refresh=()=>{if(this.state.refreshing)return;if(this.sc==='Çevrimdışı'){this.flash('Çevrimdışısınız — kayıtlı fiyatlar gösteriliyor.');return;}this.setState({refreshing:true});setTimeout(()=>{const n=new Date();hap('light');this.setState({refreshing:false,priceTime:String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0')});this.flash('Fiyatlar güncellendi.');},1300);};
+
+ openTx(hid,inst,side,txId){const h=hid&&this.holding(hid);const id=h?h.inst:inst;let f;
+  if(txId){const t=h.txs.find(x=>x.id===txId);f={hid,inst:id,txId,side:t.side,date:t.date,qty:String(t.qty).replace('.',','),price:N2.format(t.price),fee:t.fee?N2.format(t.fee):'',note:t.note||'',err:'',touchedPrice:true};}
+  else f={hid:h?h.id:null,inst:id,txId:null,side:side||'buy',date:TODAY,qty:'',price:N2.format(this.cp(id,TD)),fee:'',note:'',err:'',touchedPrice:false};
+  this.setState({screen:'tx',f,from:this.state.screen});}
+ setF(p){this.setState(s=>({f:{...s.f,...p,err:''}}));}
+ txEval(){const f=this.state.f;const h=f.hid&&this.holding(f.hid);const inst=INST[f.inst];const isCash=inst.t==='cash';
+  const qty=pn(f.qty),price=isCash?1:pn(f.price),fee=isCash?0:(pn(f.fee)||0);
+  const others=h?h.txs.filter(t=>t.id!==f.txId):[];
+  let q=0,avg=0;for(const t of sortTx(others)){if(t.date>f.date)continue;if(t.side==='buy'){avg=(q*avg+t.qty*t.price+(t.fee||0))/(q+t.qty);q+=t.qty}else q-=t.qty;}
+  const errs=[];
+  if(!f.date)errs.push('Tarih gerekli.');else if(f.date>TODAY)errs.push('Tarih bugünden sonra olamaz.');
+  if(!(qty>0))errs.push(isCash?'Tutar sıfırdan büyük olmalı.':'Miktar sıfırdan büyük olmalı.');
+  else if(inst.whole&&Math.round(qty)!==qty)errs.push(inst.n+' için miktar tam sayı olmalı.');
+  if(!isCash&&!(price>0))errs.push('Birim fiyat sıfırdan büyük olmalı.');
+  if(!(fee>=0))errs.push('Komisyon negatif olamaz.');
+  if(f.side==='sell'&&qty>0&&qty>q+1e-9)errs.push('Bu tarihte en fazla '+qf(q,f.inst)+' satabilirsiniz.');
+  if(!errs.length&&qty>0){const nt=others.concat([{id:'_',date:f.date,side:f.side,qty,price,fee}]);if(!qtyValid(nt))errs.push('Bu değişiklik sonraki bir satışta eldeki miktarı negatife düşürür.');}
+  const gross=qty>0&&price>0?qty*price:null;const total=gross==null?null:f.side==='buy'?gross+fee:gross-fee;
+  const realised=f.side==='sell'&&gross!=null&&q>0&&qty<=q+1e-9?qty*(price-avg)-fee:null;
+  return {qty,price,fee,q,avg,errs,total,realised,isCash,inst};}
+ saveTx=()=>{const f=this.state.f,e=this.txEval();if(e.errs.length){hap('reject');this.setState(s=>({f:{...s.f,err:null}}),()=>this.setState(s=>({f:{...s.f,err:e.errs[0]}})));return;}
+  const pending=this.sc==='Çevrimdışı';const tx={id:f.txId||uid(),date:f.date,side:e.isCash?'buy':f.side,qty:e.qty,price:e.price,fee:e.fee,note:f.note,pending};
+  let hid=f.hid;let hs=this.state.holdings.slice();
+  if(!hid){const ex=hs.find(h=>h.inst===f.inst);if(ex)hid=ex.id;else{hid=uid();hs.push({id:hid,inst:f.inst,txs:[]});}}
+  hs=hs.map(h=>h.id!==hid?h:{...h,txs:f.txId?h.txs.map(t=>t.id===f.txId?tx:t):h.txs.concat([tx])});
+  hap('confirm');this.setState({holdings:hs,screen:'detail',selId:hid,f:null,lastTx:tx.id});this.flash(pending?'Kaydedildi · bağlantı gelince senkronize edilecek.':(f.txId?'İşlem güncellendi.':'İşlem kaydedildi.'));};
+ openDeposit(h){this.setState({screen:'deposit',dep:h?{id:h.id,bank:h.bank,principal:N2.format(h.principal),rate:String(h.rate).replace('.',','),start:h.start,term:[32,92,181,365].includes(h.term)?h.term:'c',custom:String(h.term),note:h.note||'',err:''}:{id:null,bank:'',principal:'',rate:'',start:TODAY,term:92,custom:'',note:'',err:''}});}
+ setD(p){this.setState(s=>({dep:{...s.dep,...p,err:''}}));}
+ depEval(){const d=this.state.dep;const principal=pn(d.principal),rate=pn(d.rate),term=d.term==='c'?parseInt(d.custom,10):d.term;
+  const errs=[];if(!d.bank.trim())errs.push('Banka adını girin.');if(!(principal>0))errs.push('Anapara sıfırdan büyük olmalı.');if(!(rate>0))errs.push('Faiz oranını girin.');if(!d.start||d.start>TODAY)errs.push('Başlangıç tarihi bugünden sonra olamaz.');if(!(term>0))errs.push('Vade gün sayısını girin.');
+  const ok=principal>0&&rate>0&&term>0&&d.start;return {principal,rate,term,errs,maturity:ok?trD(dateOf(dayOf(d.start)+term)):'—',atMat:ok?principal*(1+rate/100*term/365):null};}
+ saveDep=()=>{const d=this.state.dep,e=this.depEval();if(e.errs.length){this.setState(s=>({dep:{...s.dep,err:e.errs[0]}}));return;}
+  const h={id:d.id||uid(),type:'deposit',inst:'deposit',bank:d.bank.trim(),principal:e.principal,rate:e.rate,start:d.start,term:e.term,note:d.note};
+  this.setState(s=>({holdings:d.id?s.holdings.map(x=>x.id===d.id?h:x):s.holdings.concat([h]),screen:'detail',selId:h.id,dep:null}));this.flash(d.id?'Mevduat güncellendi.':'Mevduat eklendi.');};
+ ask(c){hap(c.danger?'heavy':'light');this.setState({confirm:{typed:'',...c}});}
+ doConfirm=()=>{const c=this.state.confirm;if(!c)return;if(c.word&&c.typed.trim().toLocaleUpperCase('tr-TR')!==c.word){this.flash('Onay için “'+c.word+'” yazın.');return;}
+  if(c.act==='delTx'){const f=this.state.f,h=this.holding(f.hid);const rest=h.txs.filter(t=>t.id!==f.txId);if(!qtyValid(rest)){this.setState({confirm:null});this.setState(s=>({f:{...s.f,err:'Bu alış silinemez: sonraki bir satış bu miktara dayanıyor. Önce satışı düzenleyin.'}}));return;}
+   this.setState(s=>({holdings:s.holdings.map(x=>x.id===h.id?{...x,txs:rest}:x),screen:'detail',f:null,confirm:null}));this.flash('İşlem silindi.');}
+  else if(c.act==='delH'){this.setState(s=>({holdings:s.holdings.filter(x=>x.id!==s.selId),screen:'dash',confirm:null}));this.flash('Varlık silindi.');}
+  else if(c.act==='signout'){this.setState({screen:'signin',confirm:null,auth:{mode:'in',email:'',pw:'',pw2:'',name:'',err:'',info:'Çıkış yapıldı. Bu cihazdaki önbellek temizlendi.'}});}
+  else if(c.act==='delAcc'){this.setState({screen:'signin',confirm:null,holdings:[],auth:{mode:'up',email:'',pw:'',pw2:'',name:'',err:'',info:'Hesabınız ve tüm verileriniz silindi.'}});}};
+
+ renderVals(){const st=this.state,isDark=(st.theme||(this.props.theme==='Koyu'?'dark':'light'))==='dark',u=st.unit,T=this.T(),cp=this.cp,sc=this.sc;
+  const rates={usd:cp('USD',TD),gold:cp('gram',TD)};const M=v=>money(v,u,rates);
+  const offline=sc==='Çevrimdışı',stale=sc==='Fiyatlar eski',fail=sc==='Tek fiyat hatası';
+  const hs=st.holdings;const calcs={};hs.forEach(h=>calcs[h.id]=calc(h,TD,cp));
+  const total=hs.reduce((a,h)=>a+calcs[h.id].value,0),net=hs.reduce((a,h)=>a+calcs[h.id].net,0);
+  const allFlows=[].concat(...hs.map(h=>calcs[h.id].flows));
+  const nomG=total-net,nomP=net>0?nomG/net:null;const rNet=allFlows.length?restate(allFlows,T):null;const realG=rNet==null?null:total-rNet,realP=rNet>0?realG/rNet:null;
+  const ks=tKeys(T),lastM=ks[ks.length-1],firstM=ks[0];
+  const reason=sc==='Reel veri yok'?'Enflasyon verisi '+monName(firstM)+' itibarıyla mevcut; daha eski alımlarınız hesaplanamıyor.':'Enflasyon verisi '+monName(lastM)+'\'e kadar mevcut.';
+  let gapText='';if(realG!=null){gapText=realG<0?'Nominal olarak kârdasınız, ama enflasyondan sonra alım gücünüz '+M(Math.abs(realG))+' azaldı.':'Enflasyon, nominal kazancınızın '+M(Math.max(0,nomG-realG))+' kadarını eritti. TÜFE: '+monName(lastM)+'.';}
+  const mxP=Math.max(Math.abs(nomP||0),Math.abs(realP||0),0.01);
+  const [ih,dh]=M(total).split(',');const head={int:ih,dec:','+(dh||'').split(' ')[0],sym:(dh||'').split(' ')[1]||''};
+  // chart
+  const firstDay=allFlows.length?Math.min(...allFlows.map(f=>dayOf(f.date))):TD-30;
+  const rd=RANGES.find(r=>r[0]===st.range)[1];const sd=rd?Math.max(firstDay,TD-rd):firstDay;const n=60,vals=[],nets=[];
+  const chartRealNA=st.chartReal&&rNet==null;const useReal=st.chartReal&&!chartRealNA;
+  for(let k=0;k<n;k++){const d=Math.round(sd+(TD-sd)*k/(n-1));let v=0,nt=0;const fl=[];hs.forEach(h=>{const c=calc(h,d,cp);v+=c.value;nt+=c.net;fl.push(...c.flows);});
+   if(useReal){v*=defl(T,dateOf(d))||1;nt=restate(fl,T)||0;}
+   const rr=u==='TRY'?1:useReal?(u==='USD'?rates.usd:rates.gold):(u==='USD'?priceAt('USD',d):priceAt('gram',d));vals.push(v/rr);nets.push(nt/rr);}
+  const P=paths(vals,nets,320,150);const ax=v=>u==='TRY'?N0.format(v)+' ₺':u==='USD'?N0.format(v)+' $':N0.format(v)+' gr';
+  const chart={val:P.val,area:P.area,net:P.net,ex:P.ex,ey:P.ey,maxL:ax(P.mx),minL:ax(P.mn),startL:trD(dateOf(sd)),realNA:chartRealNA};
+  const alloc=TORDER.map(t=>{const v=hs.filter(h=>(h.type==='deposit'?'deposit':INST[h.inst].t)===t).reduce((a,h)=>a+calcs[h.id].value,0);return {t,v};}).filter(a=>a.v>0).map(a=>({name:TYPES[a.t].s,amt:M(a.v),pct:N1.format(a.v/total*100)+' %',w:(a.v/total*100).toFixed(2)+'%',color:TYPES[a.t].c}));
+  const typeOf=h=>h.type==='deposit'?'deposit':INST[h.inst].t;
+  const nameOf=h=>h.type==='deposit'?h.bank+' mevduat':INST[h.inst].n;
+  const groups=TORDER.map(t=>{const items=hs.filter(h=>typeOf(h)===t);if(!items.length)return null;const tot=items.reduce((a,h)=>a+calcs[h.id].value,0);
+   return {name:TYPES[t].n,total:M(tot),items:items.map(h=>{const c=calcs[h.id];const isD=h.type==='deposit';const p=c.cost>0?c.unreal/c.cost:null;const fl=fail&&h.inst==='BTC';
+    return {name:nameOf(h),sub:isD?('%'+N1.format(h.rate)+' · '+(c.matured?'Vadesi doldu':c.daysLeft+' gün kaldı')):c.qty<=0?'Kalmadı · gerçekleşen '+sm(c.realised,u,rates):qf(c.qty,h.inst)+' · ort. '+tl(c.avg),value:M(c.value),gain:c.qty>0?pct(p):'',gColor:gc(c.unreal),flag:fl,flagText:'Fiyat alınamadı · son fiyat 20.10.2026 18:40',onClick:()=>this.go('detail',{selId:h.id})};})};}).filter(Boolean);
+  let status;
+  if(offline)status={text:'Çevrimdışı · kayıtlı veriler · Fiyatlar: 20.10.2026 18:40',bg:'var(--cECE7DC,#ECE7DC)',fg:'var(--c3D3830,#3D3830)',dot:'var(--c8A8375,#8A8375)'};
+  else if(st.refreshing)status={text:'Fiyatlar güncelleniyor… son değerler gösteriliyor',bg:'var(--cF1E6CC,#F1E6CC)',fg:'var(--c5E4415,#5E4415)',dot:'var(--cB0832F,#B0832F)'};
+  else if(stale)status={text:'Fiyatlar eski · 19.10.2026 09:12 itibarıyla',bg:'var(--cF5E3DC,#F5E3DC)',fg:'var(--c8A3523,#8A3523)',dot:NEG};
+  else if(fail)status={text:'Fiyatlar: '+st.priceTime+' · 1 varlığın fiyatı alınamadı',bg:'var(--cF5E3DC,#F5E3DC)',fg:'var(--c8A3523,#8A3523)',dot:NEG};
+  else status={text:'Fiyatlar: '+st.priceTime+' · canlı',bg:'var(--cE3EDE4,#E3EDE4)',fg:'var(--c2B5E40,#2B5E40)',dot:POS};
+  const UN=[['TRY','₺ Lira'],['USD','$ Dolar'],['XAU','Gram altın']];
+  // detail
+  let d={stats:[],txs:[],chart:{marks:[]}};const sh=st.selId&&this.holding(st.selId);
+  if(sh){const c=calcs[sh.id];const isD=sh.type==='deposit';
+   if(isD){const p=c.unreal/c.cost;const rN=restate(c.flows,T),rg=rN==null?null:c.value-rN;
+    d={isDeposit:true,hasChart:false,hasTx:false,hasTxActions:false,name:sh.bank+' vadeli mevduat',typeName:'Vadeli mevduat',qty:'Anapara '+tl(sh.principal)+' · %'+N1.format(sh.rate)+' brüt',value:M(c.value),uLine:'Birikmiş faiz '+sm(c.accrued,u,rates)+' ('+pct(p)+')',uColor:POS,
+     dep:{left:c.matured?'Vadesi doldu':c.daysLeft+' gün kaldı',leftColor:c.matured?NEG:INK,prog:(Math.min(1,c.prog)*100).toFixed(1)+'%',start:trD(sh.start),mat:trD(c.maturity)},
+     stats:[{k:'Anapara',v:tl(sh.principal)},{k:'Yıllık faiz',v:'%'+N1.format(sh.rate)+' brüt'},{k:'Başlangıç',v:trD(sh.start)},{k:'Vade',v:sh.term+' gün'},{k:'Vade sonu',v:trD(c.maturity)},{k:'Birikmiş faiz',v:tl(c.accrued),c:POS},{k:'Güncel değer',v:M(c.value)},{k:'Vade sonu değeri',v:M(c.atMat)},{k:'Reel getiri',v:rg==null?'Hesaplanamıyor':sm(rg,u,rates),c:gc(rg),bg:'var(--cFBF6EA,#FBF6EA)',note:rg==null?reason:'Brüt faiz, stopaj hariç'}]};}
+   else{const inst=INST[sh.inst];const p=c.cost>0?c.unreal/c.cost:null;const rN=restate(c.flows,T);const rg=rN==null?null:c.value-rN;const fl=fail&&sh.inst==='BTC';
+    const rr=RANGES.find(r=>r[0]===st.dRange)[1];const fd=Math.min(...sh.txs.map(t=>dayOf(t.date)),TD-30);const s0=rr?TD-rr:Math.max(0,fd-20);const pv=[];for(let k=0;k<60;k++)pv.push(cp(sh.inst,Math.round(s0+(TD-s0)*k/59)));
+    const PP=paths(pv,null,320,130);const marks=sh.txs.filter(t=>dayOf(t.date)>=s0).map(t=>{const x=(dayOf(t.date)-s0)/(TD-s0)*320;return {x:x.toFixed(1),y:PP.Y(t.price).toFixed(1),c:t.side==='buy'?POS:NEG};});
+    const nf=v=>inst.p>1000?N0.format(v)+' ₺':N2.format(v)+' ₺';
+    d={isDeposit:false,hasChart:inst.t!=='cash',hasTx:true,hasTxActions:inst.t!=='cash',name:inst.n,typeName:TYPES[inst.t].n,qty:qf(c.qty,sh.inst)+' elde',value:M(c.value),uLine:c.qty>0?'Gerçekleşmemiş '+sm(c.unreal,u,rates)+' ('+pct(p)+')':'Pozisyon kapandı',uColor:gc(c.qty>0?c.unreal:c.realised),flag:fl,flagText:'Güncel fiyat alınamadı. 20.10.2026 18:40 tarihli son fiyat kullanılıyor.',
+     chart:{val:PP.val,area:PP.area,marks,maxL:nf(PP.mx),minL:nf(PP.mn)},
+     stats:[{k:'Birim fiyat',v:tl(c.price),note:fl?'20.10.2026 18:40':offline?'20.10.2026 18:40':'Bugün '+st.priceTime},{k:'Ortalama maliyet',v:tl(c.avg)},{k:'Toplam yatırılan',v:tl(c.cost),note:'Eldeki miktarın maliyeti'},{k:'Gerçekleşmemiş',v:sm(c.unreal,u,rates),c:gc(c.unreal),note:pct(p)},{k:'Gerçekleşen',v:c.realised?sm(c.realised,u,rates):'—',c:c.realised?gc(c.realised):INK,note:c.realised?'Geçmiş satışlardan':'Satış yok'},{k:'Reel getiri',v:rg==null?'Hesaplanamıyor':sm(rg,u,rates),c:gc(rg),bg:'var(--cFBF6EA,#FBF6EA)',note:rg==null?reason:'TÜFE '+monName(lastM)+' ile'}],
+     txs:sortTx(sh.txs).reverse().map(t=>({side:inst.t==='cash'?'Giriş':t.side==='buy'?'Alış':'Satış',bg:t.side==='buy'?'var(--cE3EDE4,#E3EDE4)':'var(--cF5E3DC,#F5E3DC)',fg:t.side==='buy'?'var(--c2B5E40,#2B5E40)':'var(--c8A3523,#8A3523)',qty:qf(t.qty,sh.inst),price:tl(t.price),total:tl(t.side==='buy'?t.qty*t.price+(t.fee||0):t.qty*t.price-(t.fee||0)),meta:[trD(t.date),t.fee?'Komisyon '+tl(t.fee):'',t.note].filter(Boolean).join(' · '),pending:!!t.pending,onClick:()=>this.openTx(sh.id,null,null,t.id),anim:t.id===st.lastTx?'bkflash 1.6s ease-out':'none'}))};}
+   d.stats=d.stats.map(s=>({c:INK,bg:'transparent',note:'',...s,hasNote:!!s.note}));
+   if(d.stats.length%2)d.stats.push({k:'',v:'',c:INK,bg:'transparent',hasNote:false});}
+  // add
+  const a=st.add;const held=id=>hs.find(h=>h.inst===id);
+  const instList=a.type&&a.type!=='deposit'&&a.type!=='cash'?Object.keys(INST).filter(id=>INST[id].t===a.type).filter(id=>!a.q||(id+' '+INST[id].n).toLocaleLowerCase('tr-TR').includes(a.q.toLocaleLowerCase('tr-TR'))).map(id=>{const i=INST[id];const hh=held(id);
+   return {name:i.n,sub:hh?qf(calcs[hh.id].qty,id)+' elde':(i.t==='crypto'?id:'Birim: '+i.u),held:!!hh,price:tl(cp(id,TD)),onClick:()=>this.openTx(hh?hh.id:null,id,'buy')};}):[];
+  // tx form
+  let f={sides:[],summary:[]};
+  if(st.f){const e=this.txEval(),F=st.f,isSell=F.side==='sell';const mp=cp(F.inst,dayOf(F.date||TODAY));
+   f={isEdit:!!F.txId,isCash:e.isCash,notCash:!e.isCash,title:F.txId?'İşlemi düzenle':e.isCash?'Nakit ekle':(isSell?'Satış':'Alış')+' ekle',instName:e.inst.n,date:F.date,qty:F.qty,price:F.price,fee:F.fee,note:F.note,
+    qtyLbl:e.isCash?'Tutar (₺)':'Miktar ('+e.inst.u+')',cols:e.isCash?'minmax(0,1fr)':'minmax(0,1fr) minmax(0,1.25fr)',
+    priceHint:F.date===TODAY?'Bugünün piyasa fiyatı: '+tl(cp(F.inst,TD))+'. Kuyumcu fiyatınız farklıysa değiştirin.':trD(F.date)+' tarihli yaklaşık fiyat: '+tl(mp),
+    hasWarn:!!F.date&&F.date<'2016-10-21',warn:'Bu tarih 10 yıldan eski. Doğru olduğundan emin misiniz?',
+    sides:seg([['buy','Alış'],['sell','Satış']],F.side,v=>this.setF({side:v}),isSell?NEG:INK),
+    summary:[].concat(e.isCash?[]:[{k:'Tutar',v:e.qty>0&&e.price>0?tl(e.qty*e.price):'—',c:INK},{k:isSell?'Komisyon (düşülür)':'Komisyon (eklenir)',v:tl(e.fee||0),c:INK}],isSell?[{k:'O tarihte elde',v:qf(e.q,F.inst),c:INK},{k:'Gerçekleşecek kâr/zarar',v:e.realised==null?'—':(e.realised<0?MINUS:'+')+tl(Math.abs(e.realised)),c:gc(e.realised)}]:[]),
+    total:e.total==null?'—':tl(e.total),hasErr:!!F.err,err:F.err,qtyBd:F.err&&!(e.qty>0)?NEG:'var(--cDDD6C8,#DDD6C8)',priceBd:F.err&&!(e.price>0)?NEG:'var(--cDDD6C8,#DDD6C8)',dateBd:'var(--cDDD6C8,#DDD6C8)',saveBg:INK,
+    onDate:ev=>{const v=ev.target.value;const p={date:v};if(!st.f.touchedPrice&&v)p.price=N2.format(cp(F.inst,dayOf(v)));this.setF(p);},onQty:ev=>this.setF({qty:ev.target.value}),onPrice:ev=>this.setF({price:ev.target.value,touchedPrice:true}),onFee:ev=>this.setF({fee:ev.target.value}),onNote:ev=>this.setF({note:ev.target.value}),
+    save:this.saveTx,cancel:()=>this.setState({screen:F.hid?'detail':'add',f:null}),askDelete:()=>this.ask({act:'delTx',title:'İşlem silinsin mi?',body:'Bu işlem kalıcı olarak silinir; miktar ve getiri yeniden hesaplanır.',label:'Sil',danger:true})};}
+  let dep={terms:[]};
+  if(st.dep){const D=st.dep,e=this.depEval();dep={title:D.id?'Mevduatı düzenle':'Vadeli mevduat',bank:D.bank,principal:D.principal,rate:D.rate,start:D.start,note:D.note,custom:D.custom,isCustom:D.term==='c',maturity:e.maturity,atMat:e.atMat==null?'—':tl(e.atMat),interest:e.atMat==null?'—':'+'+tl(e.atMat-e.principal),hasErr:!!D.err,err:D.err,
+   terms:[[32,'32'],[92,'92'],[181,'181'],[365,'365'],['c','Özel']].map(o=>({label:o[1],onClick:()=>this.setD({term:o[0]}),bg:D.term===o[0]?INK:'var(--cFFFDF8,#FFFDF8)',fg:D.term===o[0]?'var(--cFFFDF8,#FFFDF8)':INK,bd:D.term===o[0]?INK:'var(--cDDD6C8,#DDD6C8)'})),
+   onBank:ev=>this.setD({bank:ev.target.value}),onPrincipal:ev=>this.setD({principal:ev.target.value}),onRate:ev=>this.setD({rate:ev.target.value}),onStart:ev=>this.setD({start:ev.target.value}),onCustom:ev=>this.setD({custom:ev.target.value}),onNote:ev=>this.setD({note:ev.target.value}),save:this.saveDep};}
+  // settings
+  const row=(k,v,on,o)=>({k,v:v||'',onClick:on||(()=>{}),cur:on?'pointer':'default',c:INK,sub:'',...(o||{}),hasSub:!!(o&&o.sub)});
+  const sections=[{title:'Görünüm',rows:UN.map(x=>row(x[1],x[0]===u?'✓':'',()=>{this.setUnit(x[0]);this.flash('Varsayılan birim: '+x[1]);},{sub:x[0]==='TRY'?'Varsayılan birim — tüm tutarlar bu birimde gösterilir':''})).concat([row('Koyu tema',isDark?'Açık':'Kapalı',()=>this.setState({theme:isDark?'light':'dark'}))])},
+   {title:'Veri',rows:[row('Fiyatları şimdi yenile',st.refreshing?'…':offline?'20.10 18:40':st.priceTime,this.refresh),row('Enflasyon verisi','TÜFE: '+monName(lastM),null,{sub:ks.length+' aylık endeks · ilk ay '+monName(firstM)}),row('Veri kaynakları','',null,{sub:'Altın ve döviz: Truncgil · Kripto: CoinGecko · Enflasyon: TCMB / TÜİK'})]},
+   {title:'Hesap',rows:[row(st.user.name,'',null,{sub:st.user.email}),row('Şifre değiştir','›',()=>this.flash('Şifre sıfırlama bağlantısı '+st.user.email+' adresine gönderildi.')),row('Çıkış yap','',()=>this.ask({act:'signout',title:'Çıkış yapılsın mı?',body:'Verileriniz bulutta kalır. Bu cihazdaki önbellek temizlenir.',label:'Çıkış yap'})),row('Hesabı ve tüm verileri sil','',()=>this.ask({act:'delAcc',title:'Hesap kalıcı olarak silinsin mi?',body:'Tüm varlıklarınız, işlemleriniz ve tercihleriniz tüm cihazlardan silinir. Bu işlem geri alınamaz. Onaylamak için SİL yazın.',label:'Hesabı sil',danger:true,word:'SİL'}),{c:NEG})]}];
+  if(this.props.isAdmin!==false)sections.push({title:'Yönetici',rows:[row('Enflasyon verisi (TÜFE)','›',()=>this.setState({tufeOpen:true}),{sub:'Aylık endeks değerleri · tüm kullanıcılarla paylaşılır'})]});
+  const tufeRows=ks.slice().reverse().slice(0,14).map((k,i,arr)=>{const prev=ks[ks.indexOf(k)-1];return {m:monName(k),v:N2.format(T[k]),ch:prev?'aylık '+pct(T[k]/T[prev]-1):'',onClick:()=>this.setState(s=>({tufeForm:{month:k,val:N2.format(T[k]),err:''}}))};});
+  const auth=st.auth,A=p=>this.setState(s=>({auth:{...s.auth,...p,err:''}}));
+  const now=new Date();
+  return {
+   theme:isDark?'dark':'light',wrapMinH:this.props.bare?'0':'100vh',wrapPad:this.props.bare?'0':'32px 16px',wrapBg:this.props.bare?'transparent':'var(--cE7E2D8,#E7E2D8)',clock:'14:02',netLbl:offline?'Bağlantı yok':'5G',
+   isSignin:st.screen==='signin',isDash:st.screen==='dash',isDetail:st.screen==='detail'&&!!sh,isAdd:st.screen==='add',isTx:st.screen==='tx'&&!!st.f,isDeposit:st.screen==='deposit'&&!!st.dep,isSettings:st.screen==='settings',
+   isOffline:offline,priceTime:st.priceTime,
+   auth,authIsUp:auth.mode==='up',authNotForgot:auth.mode!=='forgot',authHasErr:!!auth.err,authHasInfo:!!auth.info,authCta:auth.mode==='up'?'Hesap oluştur':auth.mode==='forgot'?'Sıfırlama e-postası gönder':'Giriş yap',authForgotLbl:auth.mode==='forgot'?'Girişe dön':'Şifremi unuttum',
+   authTabs:seg([['in','Giriş yap'],['up','Hesap oluştur']],auth.mode==='forgot'?'in':auth.mode,v=>A({mode:v,info:''})),
+   onAuthName:e=>A({name:e.target.value}),onAuthEmail:e=>A({email:e.target.value}),onAuthPw:e=>A({pw:e.target.value}),onAuthPw2:e=>A({pw2:e.target.value}),
+   authForgotToggle:()=>A({mode:auth.mode==='forgot'?'in':'forgot',info:''}),
+   authGoogle:()=>{this.setState({screen:'dash'});this.flash('Google ile giriş yapıldı.');},
+   authSubmit:()=>{const em=auth.email.trim();let err='';
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em))err='Geçerli bir e-posta adresi girin.';
+    else if(auth.mode==='forgot'){this.setState(s=>({auth:{...s.auth,err:'',info:em+' adresine şifre sıfırlama bağlantısı gönderildi.'}}));return;}
+    else if(auth.mode==='up'&&!auth.name.trim())err='Adınızı girin.';
+    else if(auth.pw.length<6)err='Şifre en az 6 karakter olmalı.';
+    else if(auth.mode==='up'&&auth.pw!==auth.pw2)err='Şifreler eşleşmiyor.';
+    else if(em==='yok@ornek.com')err='Bu e-posta ile kayıtlı bir hesap yok.';
+    else if(auth.pw==='yanlis1')err='Şifre hatalı. Tekrar deneyin veya şifrenizi sıfırlayın.';
+    if(err){this.setState(s=>({auth:{...s.auth,err,info:''}}));return;}
+    this.setState({screen:'dash'});if(auth.mode==='up')this.setState({user:{name:auth.name.trim(),email:em}});},
+   status,refreshIcon:st.refreshing?'…':'↻',refresh:this.refresh,goSettings:()=>this.go('settings',{tufeOpen:false}),goAdd:()=>this.go('add',{add:{step:'type',type:null,q:''}}),goDash:()=>this.go('dash'),
+   unitBtns:seg(UN,u,v=>this.setUnit(v)),unitPill:'calc(3px + '+Math.max(0,UN.findIndex(x=>x[0]===u))+' * (100% - 6px) / 3)',spinAnim:st.refreshing?'bkspin .9s linear infinite':'none',pulse:st.refreshing?'bkpulse 1.1s ease-in-out infinite':'none',headNode:React.createElement(CountUp,{value:u==='TRY'?total:u==='USD'?total/rates.usd:total/rates.gold,unit:u,busy:st.refreshing,sym:u==='TRY'?'₺':u==='USD'?'$':'gr'}),unitShort:u==='TRY'?'₺':u==='USD'?'$':'gr altın',
+   isEmpty:hs.length===0,hasHoldings:hs.length>0,head,
+   gain:{nomPct:net>0?pct(nomP):sm(nomG,u,rates),nomAmt:net>0?sm(nomG,u,rates):'Net yatırım ≤ 0',nomColor:gc(nomG),realAvail:realG!=null,realNA:realG==null,realPct:realP==null?sm(realG,u,rates):pct(realP),realAmt:sm(realG,u,rates),realColor:gc(realG),reason,gapText,
+    nomW:(Math.max(0,nomP||0)/mxP*100).toFixed(1)+'%',realW:(Math.max(0,realP||0)/mxP*100).toFixed(1)+'%'},
+   chart,chartModes:seg([[false,'Nominal'],[true,'Reel']],st.chartReal,v=>this.setState({chartReal:v}),INK).map(m=>({...m,fg:m.bg===INK?'var(--cFFFDF8,#FFFDF8)':'var(--c5F594E,#5F594E)'})),
+   rangeBtns:seg(RANGES.map(r=>[r[0],r[0]]),st.range,v=>this.setState({range:v}),'var(--cECE7DC,#ECE7DC)').map(r=>({...r,fg:INK})),
+   dRangeBtns:seg(RANGES.map(r=>[r[0],r[0]]),st.dRange,v=>this.setState({dRange:v}),'var(--cECE7DC,#ECE7DC)').map(r=>({...r,fg:INK})),
+   alloc,groups,d,
+   addBuy:()=>this.openTx(sh.id,null,'buy'),addSell:()=>this.openTx(sh.id,null,'sell'),editDeposit:()=>this.openDeposit(sh),
+   askDeleteHolding:()=>this.ask({act:'delH',title:'Varlık silinsin mi?',body:sh&&sh.type==='deposit'?'Bu mevduat portföyünüzden kaldırılır.':'“'+(sh?nameOf(sh):'')+'” ve ona ait '+(sh&&sh.txs?sh.txs.length:0)+' işlemin tamamı silinir. Bu işlem geri alınamaz.',label:'Varlığı sil',danger:true}),
+   addIsType:a.step==='type',addIsInst:a.step==='inst',addStepLbl:a.step==='type'?'1 / 2':'2 / 2',addTypeName:a.type?TYPES[a.type].n:'',addIsCrypto:a.type==='crypto',addQuery:a.q,instEmpty:a.step==='inst'&&instList.length===0,
+   onAddQuery:e=>this.setState(s=>({add:{...s.add,q:e.target.value}})),
+   addBack:()=>a.step==='inst'?this.setState({add:{step:'type',type:null,q:''}}):this.go('dash'),
+   typeList:TORDER.map(t=>({name:TYPES[t].n,desc:TYPES[t].d,color:TYPES[t].c,onClick:()=>{if(t==='deposit')this.openDeposit(null);else if(t==='cash'){const hh=held('TRY');this.openTx(hh?hh.id:null,'TRY','buy');}else this.setState({add:{step:'inst',type:t,q:''}});}})),
+   instList,f,dep,depBack:()=>this.setState({screen:st.dep&&st.dep.id?'detail':'add',dep:null}),
+   settingsSections:sections,settingsTitle:st.tufeOpen?'Enflasyon verisi':'Ayarlar',tufeOpen:st.tufeOpen,tufeClosed:!st.tufeOpen,settingsBack:()=>st.tufeOpen?this.setState({tufeOpen:false}):this.go('dash'),
+   tufeRows,tufeForm:st.tufeForm,tufeHasErr:!!st.tufeForm.err,
+   onTufeMonth:e=>this.setState(s=>({tufeForm:{...s.tufeForm,month:e.target.value,err:''}})),onTufeVal:e=>this.setState(s=>({tufeForm:{...s.tufeForm,val:e.target.value,err:''}})),
+   saveTufe:()=>{const tf=st.tufeForm,v=pn(tf.val);if(!/^\d{4}-\d{2}$/.test(tf.month||'')||!(v>0)){this.setState(s=>({tufeForm:{...s.tufeForm,err:'Ay ve geçerli bir endeks değeri girin.'}}));return;}
+    const existed=st.T[tf.month]!=null;this.setState(s=>({T:{...s.T,[tf.month]:v},tufeForm:{month:tf.month,val:'',err:''}}));this.flash(monName(tf.month)+(existed?' güncellendi':' eklendi')+' — tüm kullanıcıların reel getirisi yeniden hesaplandı.');},
+   hasConfirm:!!st.confirm,confirm:st.confirm||{},confirmNeedsWord:!!(st.confirm&&st.confirm.word),confirmBg:st.confirm&&st.confirm.danger?NEG:INK,
+   onConfirmType:e=>this.setState(s=>({confirm:{...s.confirm,typed:e.target.value}})),closeConfirm:()=>this.setState({confirm:null}),doConfirm:this.doConfirm,
+   hasToast:!!st.toast,toastOk:!!st.toastOk,toast:st.toast};}
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,37 @@
+import 'dart:convert';
+
+import 'package:http/http.dart' as http;
+
+/// Live gold and FX prices in ₺ from Truncgil (free, keyless, unofficial).
+/// See docs/07-external-apis.md.
+class TruncgilApi {
+  TruncgilApi({http.Client? client}) : _client = client ?? http.Client();
+
+  static final _url = Uri.parse('https://finans.truncgil.com/v4/today.json');
+  final http.Client _client;
+
+  /// Returns Truncgil key → mid price (average of Buying and Selling) in ₺,
+  /// plus the feed's own update time.
+  Future<({Map<String, double> prices, DateTime? updatedAt})> fetchToday() async {
+    final res = await _client
+        .get(_url, headers: {'User-Agent': 'Birikim/1.0'})
+        .timeout(const Duration(seconds: 15));
+    if (res.statusCode != 200) {
+      throw http.ClientException('Truncgil HTTP ${res.statusCode}', _url);
+    }
+    final json = jsonDecode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>;
+    final prices = <String, double>{};
+    json.forEach((key, value) {
+      if (value is! Map) return;
+      final buy = (value['Buying'] as num?)?.toDouble() ?? 0;
+      final sell = (value['Selling'] as num?)?.toDouble() ?? 0;
+      final mid = buy > 0 && sell > 0 ? (buy + sell) / 2 : (sell > 0 ? sell : buy);
+      if (mid > 0) prices[key] = mid;
+    });
+    final updated = json['Update_Date'];
+    return (
+      prices: prices,
+      updatedAt: updated is String ? DateTime.tryParse(updated.replaceFirst(' ', 'T')) : null,
+    );
+  }
+}

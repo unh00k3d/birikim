@@ -1,0 +1,138 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:provider/provider.dart';
+
+import 'core/routing/routes.dart';
+import 'core/theme/birikim_theme.dart';
+import 'data/local/app_database.dart';
+import 'data/repositories/auth_repository.dart';
+import 'data/repositories/inflation_repository.dart';
+import 'data/repositories/portfolio_repository.dart';
+import 'data/repositories/price_repository.dart';
+import 'data/repositories/settings_repository.dart';
+import 'domain/models/holding.dart';
+import 'ui/add_holding/add_holding_screen.dart';
+import 'ui/add_holding/add_holding_view_model.dart';
+import 'ui/add_holding/deposit_form_screen.dart';
+import 'ui/add_holding/deposit_form_view_model.dart';
+import 'ui/auth/auth_screen.dart';
+import 'ui/auth/auth_view_model.dart';
+import 'ui/dashboard/dashboard_screen.dart';
+import 'ui/holding_detail/holding_detail_screen.dart';
+import 'ui/settings/settings_screen.dart';
+import 'ui/shared/portfolio_view_model.dart';
+import 'ui/shared/preferences_view_model.dart';
+import 'ui/shared/session_view_model.dart';
+import 'ui/transaction_form/transaction_form_screen.dart';
+import 'ui/transaction_form/transaction_form_view_model.dart';
+
+/// Root widget: wires repositories and app-level ViewModels (Provider), theme,
+/// Turkish locale and routes. See docs/05-architecture.md.
+class BirikimApp extends StatelessWidget {
+  const BirikimApp({super.key, required this.db, required this.settings});
+
+  final AppDatabase db;
+  final SettingsRepository settings;
+
+  @override
+  Widget build(BuildContext context) {
+    return MultiProvider(
+      providers: [
+        Provider.value(value: db),
+        Provider(create: (_) => AuthRepository()),
+        Provider(create: (_) => PortfolioRepository()),
+        Provider(create: (_) => InflationRepository()),
+        Provider(create: (c) => PriceRepository(db: c.read<AppDatabase>())),
+        ChangeNotifierProvider(create: (_) => PreferencesViewModel(settings)),
+        ChangeNotifierProvider(create: (c) => SessionViewModel(c.read<AuthRepository>())),
+      ],
+      child: const _SessionScope(),
+    );
+  }
+}
+
+/// Rebuilds the app per signed-in user, so PortfolioViewModel is scoped to
+/// one uid and the navigation stack resets on sign-in / sign-out.
+class _SessionScope extends StatelessWidget {
+  const _SessionScope();
+
+  @override
+  Widget build(BuildContext context) {
+    final session = context.watch<SessionViewModel>();
+    final uid = session.user?.uid;
+    final app = _MaterialApp(signedIn: uid != null, initialised: session.initialised);
+    if (uid == null) return app;
+    return ChangeNotifierProvider(
+      key: ValueKey(uid),
+      create: (c) => PortfolioViewModel(
+        uid: uid,
+        portfolio: c.read<PortfolioRepository>(),
+        prices: c.read<PriceRepository>(),
+        inflation: c.read<InflationRepository>(),
+      ),
+      child: app,
+    );
+  }
+}
+
+class _MaterialApp extends StatelessWidget {
+  const _MaterialApp({required this.signedIn, required this.initialised});
+
+  final bool signedIn;
+  final bool initialised;
+
+  @override
+  Widget build(BuildContext context) {
+    final prefs = context.watch<PreferencesViewModel>();
+    return MaterialApp(
+      title: 'Birikim',
+      debugShowCheckedModeBanner: false,
+      theme: birikimTheme(Brightness.light),
+      darkTheme: birikimTheme(Brightness.dark),
+      themeMode: prefs.themeMode,
+      locale: const Locale('tr', 'TR'),
+      supportedLocales: const [Locale('tr', 'TR')],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      home: !initialised
+          ? const Scaffold(body: SizedBox())
+          : signedIn
+              ? const DashboardScreen()
+              : ChangeNotifierProvider(
+                  create: (c) => AuthViewModel(c.read<AuthRepository>()),
+                  child: const AuthScreen(),
+                ),
+      onGenerateRoute: (s) => MaterialPageRoute(settings: s, builder: (c) => _route(c, s)),
+    );
+  }
+
+  Widget _route(BuildContext c, RouteSettings s) {
+    final uid = c.read<SessionViewModel>().user!.uid;
+    return switch (s.name) {
+      Routes.holding => HoldingDetailScreen(holdingId: s.arguments as String),
+      Routes.addHolding => ChangeNotifierProvider(
+          create: (_) => AddHoldingViewModel(), child: const AddHoldingScreen()),
+      Routes.depositForm => ChangeNotifierProvider(
+          create: (_) => DepositFormViewModel(
+              uid: uid,
+              repository: c.read<PortfolioRepository>(),
+              editing: s.arguments as DepositHolding?),
+          child: const DepositFormScreen()),
+      Routes.transaction => ChangeNotifierProvider(
+          create: (_) {
+            final args = s.arguments as TransactionFormArgs;
+            final portfolio = c.read<PortfolioViewModel>();
+            return TransactionFormViewModel(
+              uid: uid,
+              args: args,
+              repository: c.read<PortfolioRepository>(),
+              existing: args.holdingId == null ? const [] : portfolio.transactionsOf(args.holdingId!),
+              // TODO(US-5.2): use price history for past dates.
+              marketPriceOn: (id, day) => portfolio.priceSnapshot[id],
+            );
+          },
+          child: const TransactionFormScreen()),
+      Routes.settings => const SettingsScreen(),
+      _ => const DashboardScreen(),
+    };
+  }
+}
