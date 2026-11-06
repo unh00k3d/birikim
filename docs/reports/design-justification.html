@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Birikim — Design justification</title>
+<!-- Source of design-justification.pdf. Render: see docs/reports/README.md -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,500&display=swap" rel="stylesheet">
+<style>
+  @page { size: A4; margin: 13mm 14mm; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: 'Hanken Grotesk', system-ui, sans-serif; color: #1D1B17; font-size: 9.2pt; line-height: 1.36; font-variant-numeric: tabular-nums; }
+  .page + .page { break-before: page; }
+  header { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 1px solid #E2DCCF; padding-bottom: 6px; margin-bottom: 6px; }
+  h1 { font-family: 'Newsreader', serif; font-weight: 400; font-size: 24pt; line-height: 1; margin: 0; }
+  h2 { font-family: 'Newsreader', serif; font-weight: 400; font-size: 13.5pt; margin: 8px 0 3px; }
+  h2 small { font-family: 'Hanken Grotesk'; font-size: 8.5pt; color: #8A6420; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; margin-right: 6px; }
+  p { margin: 0 0 4px; }
+  .meta { font-size: 8.5pt; color: #746D60; text-align: right; line-height: 1.45; white-space: nowrap; }
+  .lead { font-size: 9.8pt; color: #3D3830; margin: 0 0 4px; }
+  ul { margin: 2px 0 4px; padding-left: 15px; }
+  li { margin-bottom: 1px; }
+  b { font-weight: 600; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .swatches { display: grid; grid-template-columns: repeat(5, 1fr); gap: 7px; margin: 4px 0 4px; }
+  .sw { border: 1px solid #E2DCCF; border-radius: 7px; overflow: hidden; font-size: 7.8pt; line-height: 1.25; }
+  .sw i { display: block; height: 30px; }
+  .sw div { padding: 3px 5px 4px; }
+  .sw span { color: #746D60; }
+  .type-demo { border: 1px solid #E2DCCF; border-radius: 10px; padding: 5px 12px; background: #FFFDF8; display: flex; align-items: baseline; gap: 16px; margin: 6px 0; }
+  .hero { font-family: 'Newsreader', serif; font-size: 26pt; line-height: 1; letter-spacing: -0.02em; }
+  .hero span { font-size: 13pt; color: #8A8375; }
+  .pos { color: #2F6E4A; font-weight: 600; } .neg { color: #A8432E; font-weight: 600; }
+  table { border-collapse: collapse; width: 100%; font-size: 7.8pt; margin: 2px 0 4px; }
+  th, td { text-align: left; padding: 2px 5px; border-bottom: 1px solid #EFEAE0; }
+  th { color: #5F594E; font-weight: 600; }
+  td.r { text-align: right; }
+  .ok { color: #2F6E4A; font-weight: 600; } .warn { color: #A8432E; font-weight: 600; }
+  .shots { display: flex; gap: 12px; justify-content: center; margin: 4px 0 2px; }
+  .shot { width: 40mm; text-align: center; font-size: 8pt; color: #5F594E; }
+  .shot .frame { height: 80mm; overflow: hidden; border-radius: 14px; border: 5px solid #1D1B17; }
+  .shot img { width: 100%; display: block; }
+  .note { font-size: 7.8pt; color: #5F594E; }
+  .callout { background: #FBF6EA; border: 1px solid #EADFC6; border-radius: 8px; padding: 5px 9px; font-size: 8pt; margin: 4px 0; }
+</style>
+</head>
+<body>
+
+<section class="page">
+  <header>
+    <div>
+      <h1>Birikim — Design justification</h1>
+      <p class="lead">Why the app looks the way it does: colour, typography, layout and accessibility.</p>
+    </div>
+    <div class="meta">Enes Bayram · November 2026</div>
+  </header>
+
+  <h2><small>Users</small>Who it is for and what the design must do</h2>
+  <p>Birikim is for an ordinary saver in Turkey who keeps money in several places, such as gold coins, dollars, a time deposit, a fund and a little crypto, and has no single place to see the total. The question they actually care about is <b>“has my money kept up with inflation?”</b> They are not traders: they know <i>gram altın</i> and <i>vadeli mevduat</i>, but not financial jargon. From this, the visual design has four goals:</p>
+  <ul>
+    <li><b>Calm and trustworthy.</b> It should feel like a well-kept savings book, not a trading app with flashing red and green.</li>
+    <li><b>The number first.</b> The total and the real return are the largest things on the screen. Everything else supports them.</li>
+    <li><b>Honest.</b> Nominal and real (after TÜFE) returns sit side by side, and a value that can't be calculated says so instead of showing a misleading figure.</li>
+    <li><b>Easy for non-experts.</b> Plain Turkish labels, Turkish number formats, one task per screen.</li>
+  </ul>
+
+  <h2><small>Colour</small>Warm paper, dark ink and one gold accent</h2>
+  <div class="swatches">
+    <div class="sw"><i style="background:#F6F3EC"></i><div><b>Paper</b> background<br><span>#F6F3EC</span></div></div>
+    <div class="sw"><i style="background:#FFFDF8"></i><div><b>Card</b> surface<br><span>#FFFDF8</span></div></div>
+    <div class="sw"><i style="background:#1D1B17"></i><div><b>Ink</b> text, primary button<br><span>#1D1B17</span></div></div>
+    <div class="sw"><i style="background:#B0832F"></i><div><b>Gold</b> the only accent<br><span>#B0832F</span></div></div>
+    <div class="sw"><i style="background:#E2DCCF"></i><div><b>Border</b> cards, inputs<br><span>#E2DCCF</span></div></div>
+    <div class="sw"><i style="background:#2F6E4A"></i><div><b>Gain</b> meaning only<br><span>#2F6E4A</span></div></div>
+    <div class="sw"><i style="background:#A8432E"></i><div><b>Loss</b> meaning only<br><span>#A8432E</span></div></div>
+    <div class="sw"><i style="background:linear-gradient(90deg,#C29A4F 0 25%,#3F7A68 25% 50%,#55609A 50% 75%,#B26A55 75%)"></i><div><b>Asset types</b> gold, FX, crypto, deposit<br><span>allocation bar</span></div></div>
+    <div class="sw"><i style="background:#15140F"></i><div><b>Dark theme</b> same roles<br><span>#15140F</span></div></div>
+    <div class="sw"><i style="background:#C99A45"></i><div><b>Dark gold</b> brighter for contrast<br><span>#C99A45</span></div></div>
+  </div>
+  <ul>
+    <li><b>Warm off-white instead of pure white</b> gives a paper-like, low-glare background that is comfortable to read and feels like a passbook, not a spreadsheet.</li>
+    <li><b>Gold is the single accent</b> because gold is the most familiar store of value for this user. It marks the selected unit, the brand mark and highlights; primary buttons are dark ink so they read as the main action without adding a second colour.</li>
+    <li><b>Green and red are reserved for gains and losses</b> and never used for decoration. They are muted, not neon, so a loss is clear but not alarming, and they always come with a sign (+ / −) and a label, so the meaning never depends on colour alone.</li>
+    <li><b>Asset-type colours</b> (gold, FX, crypto, deposit, cash) are distinct in hue and brightness and are always shown with a text label in the allocation list.</li>
+    <li>The <b>dark theme</b> keeps the same roles; gold and the gain colours are lightened so they keep enough contrast on a dark background.</li>
+  </ul>
+
+  <h2><small>Typography</small>A serif for numbers that matter, a grotesk for everything else</h2>
+  <div class="type-demo">
+    <div class="hero">633.669<span>,38 ₺</span></div>
+    <div style="font-size:10pt">Nominal getiri <span class="pos">+30,7 %</span> · Reel getiri <span class="neg">−0,9 %</span><br><span class="note">Newsreader for the total, Hanken Grotesk for labels, tabular figures</span></div>
+  </div>
+  <ul>
+    <li><b>Newsreader</b> (serif) is used only for the hero total, detail values and screen titles. It gives the important numbers the weight of a bank statement and separates <i>data</i> from <i>interface</i> at a glance.</li>
+    <li><b>Hanken Grotesk</b> is a clear, neutral sans-serif for all UI text, with full Turkish characters (ğ, ş, ı, İ) and good legibility at small sizes.</li>
+    <li><b>Tabular figures</b> on all money, percentages and quantities keep digits the same width, so columns line up and values don't jump when prices refresh.</li>
+    <li><b>Turkish formats</b> throughout: <code>1.234,56 ₺</code>, <code>+30,7 %</code>, dates as <code>21.10.2026</code>, and a real minus sign (−). The decimals of the hero total are smaller and lighter, so the eye reads the whole amount first.</li>
+  </ul>
+</section>
+
+<section class="page">
+  <h2><small>Layout</small>One column, in the order of the user's questions</h2>
+  <div class="grid2">
+    <div>
+      <p>Screens use a single column at 392 dp with 20 dp side margins. The dashboard is ordered by the questions a saver asks:</p>
+      <ul>
+        <li><b>How much do I have?</b> The total, with the ₺ / $ / gram gold switch right above it.</li>
+        <li><b>Did I beat inflation?</b> Nominal and real return side by side, with one plain sentence underneath (e.g. “Nominal olarak kârdasınız, ama enflasyondan sonra alım gücünüz 5.442,58 ₺ azaldı.”).</li>
+        <li><b>How did it change?</b> The value-over-time chart.</li>
+        <li><b>Where is it?</b> The allocation bar and the holdings, grouped by asset type.</li>
+      </ul>
+      <p>Cards are flat with a 1 px border instead of shadows, which keeps the screen quiet. Shadows are kept for the few things that float: the “Varlık ekle” button, toasts and bottom sheets. Icons are almost absent (← › ↻ +), so the interface stays typographic and every action is labelled with words.</p>
+      <p>Forms do one job per screen: choose an asset type, then the instrument, then the transaction. The transaction form pre-fills today's price and shows a live summary (total, and the realised gain when selling) before saving, so the result is never a surprise.</p>
+      <p><b>States are designed, not left blank:</b> an empty portfolio explains what the app does; offline and stale prices are shown with a chip and a timestamp; a failed price only flags the affected holding; real return without inflation data shows “Hesaplanamıyor”.</p>
+    </div>
+    <div>
+      <div class="shots">
+        <div class="shot"><div class="frame"><img src="../design/screens/04-S2-dashboard.png" alt="Dashboard, light theme"></div>Dashboard · light</div>
+        <div class="shot"><div class="frame"><img src="../design/screens/21-dark-dashboard.png" alt="Dashboard, dark theme"></div>Dashboard · dark</div>
+      </div>
+      <p class="note" style="text-align:center">Same layout and roles in both themes. All screens: Figma file (see README).</p>
+    </div>
+  </div>
+
+  <h2><small>Accessibility</small>Readable, operable and honest for everyone</h2>
+  <div class="grid2">
+    <div>
+      <ul>
+        <li><b>Contrast:</b> body text and figures meet WCAG AA (4.5:1) in both themes; see the table.</li>
+        <li><b>Not colour alone:</b> gains and losses always carry a sign and a label; errors have text in an error box, not only a red border.</li>
+        <li><b>Touch targets:</b> at least 44 × 44 dp; buttons 54 dp, inputs 52 dp high.</li>
+        <li><b>Text size:</b> layouts are designed to work up to 1.3× system text scale; long labels wrap instead of being cut (checked on a phone before release).</li>
+        <li><b>Motion:</b> short and meaningful (unit switch, count-up, save confirmation). With the system's reduce-motion setting, numbers jump to their value and sheets only fade.</li>
+        <li><b>Screen readers:</b> amounts will be read in full (“Toplam birikim, 633 bin 669 lira”), and the few icon buttons (← ↻) get text labels.</li>
+        <li><b>Safety:</b> deleting a holding asks for confirmation; deleting the account requires typing “SİL”.</li>
+      </ul>
+    </div>
+    <div>
+      <table>
+        <tr><th>Text / element</th><th>On</th><th class="r">Ratio</th><th>AA</th></tr>
+        <tr><td>Ink #1D1B17</td><td>Paper / card</td><td class="r">15.5 / 16.9</td><td class="ok">Pass</td></tr>
+        <tr><td>Muted ink #5F594E</td><td>Card</td><td class="r">6.8</td><td class="ok">Pass</td></tr>
+        <tr><td>Gain #2F6E4A</td><td>Card</td><td class="r">6.0</td><td class="ok">Pass</td></tr>
+        <tr><td>Loss #A8432E</td><td>Card</td><td class="r">5.9</td><td class="ok">Pass</td></tr>
+        <tr><td>Link #8A6420</td><td>Card</td><td class="r">5.3</td><td class="ok">Pass</td></tr>
+        <tr><td>Light text on ink button</td><td>Ink</td><td class="r">15.5</td><td class="ok">Pass</td></tr>
+        <tr><td>Dark theme: ink, gain, loss, gold</td><td>Dark card</td><td class="r">6.6 – 15.1</td><td class="ok">Pass</td></tr>
+        <tr><td>Gold #B0832F</td><td>Card</td><td class="r">3.4</td><td class="warn">Large / non-text only</td></tr>
+        <tr><td>Faint ink #8A8375</td><td>Card</td><td class="r">3.7</td><td class="warn">Fix → #746D60 (5.0)</td></tr>
+      </table>
+      <div class="callout">Found while checking: light-theme gold is not dark enough for small text, so it is used only for fills, borders and large text; text links use the darker #8A6420. The faint caption colour will be darkened to #746D60 during implementation so that timestamps and captions also pass.</div>
+    </div>
+  </div>
+
+  <h2><small>Summary</small>How the design serves the user</h2>
+  <p>The calm palette and serif numbers make the app feel like a trustworthy record of savings rather than a trading tool. The single gold accent ties the brand to the saver's most familiar asset. Reserving green and red for meaning, putting real return next to nominal return, and refusing to show numbers that can't be calculated keep the app honest about inflation. All of this answers the user's question with as little effort as possible.</p>
+</section>
+
+</body>
+</html>
