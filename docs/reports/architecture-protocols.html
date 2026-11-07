@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Birikim — Architecture and protocols</title>
+<!-- Source of architecture-protocols.pdf. Render: see docs/reports/README.md -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,500&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  @page { size: A4; margin: 13mm 14mm; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: 'Hanken Grotesk', system-ui, sans-serif; color: #1D1B17; font-size: 9.2pt; line-height: 1.38; }
+  .page + .page { break-before: page; }
+  header { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 1px solid #E2DCCF; padding-bottom: 6px; margin-bottom: 6px; }
+  h1 { font-family: 'Newsreader', serif; font-weight: 400; font-size: 21pt; line-height: 1; margin: 0; }
+  h2 { font-family: 'Newsreader', serif; font-weight: 400; font-size: 14pt; margin: 9px 0 3px; break-after: avoid; }
+  h2 small { font-family: 'Hanken Grotesk'; font-size: 8.3pt; color: #8A6420; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; margin-right: 6px; }
+  h3 { font-size: 9.6pt; font-weight: 600; margin: 7px 0 2px; break-after: avoid; }
+  p { margin: 0 0 4px; }
+  ul, ol { margin: 2px 0 4px; padding-left: 15px; }
+  li { margin-bottom: 1px; }
+  b { font-weight: 600; }
+  code { font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 7.9pt; background: #F6F3EC; padding: 0 3px; border-radius: 3px; }
+  .meta { font-size: 8.5pt; color: #746D60; text-align: right; line-height: 1.45; white-space: nowrap; }
+  .lead { font-size: 9.8pt; color: #3D3830; margin: 2px 0 0; }
+  table { border-collapse: collapse; width: 100%; font-size: 8pt; margin: 3px 0 6px; break-inside: avoid; }
+  th, td { text-align: left; padding: 2.5px 5px; border-bottom: 1px solid #EFEAE0; vertical-align: top; }
+  th { color: #5F594E; font-weight: 600; background: #FBF6EA; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .fig { border: 1px solid #EFEAE0; border-radius: 10px; padding: 6px 8px; margin: 4px 0 6px; break-inside: avoid; }
+  .fig svg { width: 100% !important; max-width: none !important; height: auto; display: block; }
+  .cap { font-size: 7.8pt; color: #5F594E; margin-top: 3px; }
+  .callout { background: #FBF6EA; border: 1px solid #EADFC6; border-radius: 8px; padding: 5px 9px; font-size: 8.5pt; margin: 5px 0; break-inside: avoid; }
+  tr.grp td { background: #FBF6EA; font-weight: 600; font-size: 7.6pt; color: #7A5A1E; padding-top: 2px; padding-bottom: 2px; }
+  pre.code.flow b { color: #7A5A1E; }
+  pre.code { font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 7.4pt; line-height: 1.35; background: #F6F3EC; border-radius: 8px; padding: 6px 9px; margin: 3px 0 6px; white-space: pre; break-inside: avoid; }
+  .layers { padding: 8px 10px; }
+  .band { border-radius: 8px; padding: 5px 7px; display: flex; flex-wrap: wrap; gap: 4px; align-items: center; border: 1px solid; }
+  .band .tag { font-size: 7.6pt; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; width: 100%; margin-bottom: 1px; }
+  .band i { font-style: normal; font-size: 8pt; background: #fff; border: 1px solid rgba(0,0,0,.12); border-radius: 5px; padding: 1px 6px; }
+  .band.v { background: #FFFDF8; border-color: #B0832F; } .band.v .tag { color: #8A6420; }
+  .band.vm { background: #F1E6CC; border-color: #8A6420; } .band.vm .tag { color: #6B4C16; }
+  .band.m { background: #E3EDE4; border-color: #2F6E4A; } .band.m .tag { color: #2B5E40; }
+  .band.r { background: #F6F3EC; border-color: #A39C8E; } .band.r .tag { color: #5F594E; }
+  .band.d { background: #FFFFFF; border-color: #8A8375; } .band.d .tag { color: #5F594E; }
+  .arrow { text-align: center; font-size: 7.8pt; color: #746D60; margin: 2px 0; }
+  .split { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+</style>
+</head>
+<body>
+
+<section class="page">
+  <header>
+    <div>
+      <h1>Birikim — Architecture and protocols</h1>
+      <p class="lead">The design pattern, how its parts map onto the app, and the interfaces and protocols the app uses.</p>
+    </div>
+    <div class="meta">Enes Bayram · November 2026</div>
+  </header>
+
+  <h2><small>Pattern</small>MVVM with Provider and the repository pattern</h2>
+  <p>Birikim is a Flutter app (Android first) built with <b>Model–View–ViewModel (MVVM)</b>. State lives in ViewModels that extend <code>ChangeNotifier</code> and are provided to widgets with the <b>Provider</b> package. Every data source sits behind a <b>repository interface</b>, so ViewModels never know whether data comes from memory, the phone's database or the cloud.</p>
+  <p><b>Why this pattern:</b></p>
+  <ul>
+    <li><b>Separation:</b> screens only draw state and forward taps; all logic (validation, calculations, loading) is testable without a UI.</li>
+    <li><b>Staged development:</b> the same screens work on top of an in-memory store first, then sqflite, then Firebase. Only the repository implementation changes, never a screen.</li>
+    <li><b>Reactive UI:</b> repositories expose <code>Stream</code>s; a change anywhere (a new transaction, a price refresh, another device syncing) flows to every screen that listens.</li>
+  </ul>
+
+  <div class="fig layers">
+    <div class="band v"><span class="tag">View · widgets</span><i>S1 Sign in</i><i>S2 Dashboard</i><i>S3 Holding detail</i><i>S4 Add holding</i><i>S5 Transaction form</i><i>S6 Settings</i></div>
+    <div class="arrow">watch state ↑ · ↓ call methods</div>
+    <div class="band vm"><span class="tag">ViewModel · ChangeNotifier</span><i>SessionViewModel</i><i>PortfolioViewModel</i><i>PreferencesViewModel</i><i>Auth / AddHolding / DepositForm / TransactionForm ViewModels</i></div>
+    <div class="split"><div class="arrow">↓ uses for calculations</div><div class="arrow">↓ reads and writes through interfaces</div></div>
+    <div class="split">
+      <div class="band m"><span class="tag">Model · pure Dart</span><i>PortfolioCalculator</i><i>Holding</i><i>PortfolioTransaction</i><i>Instrument</i><i>PriceSnapshot</i><i>TufeSeries</i></div>
+      <div class="band r"><span class="tag">Repositories · interfaces</span><i>AuthRepository</i><i>PortfolioRepository</i><i>PriceRepository</i><i>InflationRepository</i><i>SettingsRepository</i></div>
+    </div>
+    <div class="split"><div></div><div class="arrow">↓ one implementation per stage</div></div>
+    <div class="band d"><span class="tag">Data sources</span><i>Firebase Auth</i><i>Cloud Firestore</i><i>sqflite</i><i>SharedPreferences</i><i>HTTPS / JSON price APIs</i><i>Bundled TÜFE asset</i></div>
+  </div>
+
+  <h2><small>Parts</small>How each part applies to Birikim</h2>
+  <table>
+    <tr><th style="width:16%">Part</th><th style="width:30%">In Birikim</th><th>Responsibility</th></tr>
+    <tr><td><b>Model</b></td><td><code>Holding</code> (market or deposit), <code>PortfolioTransaction</code>, <code>Instrument</code> catalogue, <code>PriceSnapshot</code>, <code>TufeSeries</code>, <code>PortfolioCalculator</code></td><td>The data and all money maths: weighted average cost, realised and unrealised gain, deposit interest, conversion between ₺ / $ / gram gold, and real (inflation-adjusted) return. Pure Dart, no Flutter or Firebase imports, unit-tested against the design's sample numbers.</td></tr>
+    <tr><td><b>View</b></td><td>Screens S1–S6 and shared widgets</td><td>Draw the current state with the design tokens and forward user input. No calculations, no network or database calls.</td></tr>
+    <tr><td><b>ViewModel</b></td><td><code>SessionViewModel</code> (signed-in user), <code>PortfolioViewModel</code> (holdings, transactions, prices, TÜFE → computed results), <code>PreferencesViewModel</code> (unit, theme, chart options), one ViewModel per form</td><td>Hold UI state (loading, errors, field values), validate input, call repositories, ask the Model for numbers, and call <code>notifyListeners()</code> so the View rebuilds.</td></tr>
+    <tr><td><b>Repository</b></td><td>Abstract classes, one per data area (page 2)</td><td>The contract between ViewModels and data. Each has one implementation per stage, chosen at start-up.</td></tr>
+    <tr><td><b>Provider</b></td><td><code>MultiProvider</code> at the app root</td><td>Creates repositories and app-wide ViewModels once and injects them down the widget tree; each screen gets its own ViewModel with <code>ChangeNotifierProvider</code>, disposed when the screen closes.</td></tr>
+  </table>
+</section>
+
+<section class="page">
+  <h2><small>Flow</small>Example: recording a purchase</h2>
+  <div class="fig"><pre class="mermaid">
+sequenceDiagram
+  autonumber
+  actor U as User
+  participant V as TransactionFormScreen
+  participant FVM as TransactionFormViewModel
+  participant PR as PortfolioRepository
+  participant PVM as PortfolioViewModel
+  participant D as DashboardScreen
+  U->>V: enters date, quantity, price, taps Kaydet
+  V->>FVM: save()
+  FVM->>FVM: validate (quantity > 0, date not in future, sell ≤ held)
+  alt invalid
+    FVM-->>V: error message, notifyListeners()
+  else valid
+    FVM->>PR: addTransaction(uid, tx)
+    PR-->>PVM: watchTransactions() emits new list
+    PVM->>PVM: PortfolioCalculator recomputes costs, gains, totals
+    PVM-->>D: notifyListeners() → dashboard and detail rebuild
+  end
+</pre><div class="cap">The form never updates the dashboard directly; it writes through the repository, and the stream brings the change to every listening screen. With Firestore this also works offline: the local cache updates at once and syncs later.</div></div>
+
+  <h2><small>Interfaces</small>The repository contracts</h2>
+  <pre class="code">abstract class AuthRepository {
+  Stream&lt;AppUser?&gt; userChanges();
+  Future&lt;void&gt; signIn(String email, String password);
+  Future&lt;void&gt; signUp(String name, String email, String password);
+  Future&lt;void&gt; signInWithGoogle();
+  Future&lt;void&gt; sendPasswordReset(String email);
+  Future&lt;void&gt; signOut();
+  Future&lt;void&gt; deleteAccount();
+}
+
+abstract class PortfolioRepository {
+  Stream&lt;List&lt;Holding&gt;&gt; watchHoldings(String uid);
+  Stream&lt;List&lt;PortfolioTransaction&gt;&gt; watchTransactions(String uid);   // pendingSync marks unsynced writes
+  Future&lt;String&gt; addMarketHolding(String uid, String instrumentId);
+  Future&lt;String&gt; addDeposit(String uid, DepositHolding d);
+  Future&lt;void&gt; updateDeposit(String uid, DepositHolding d);
+  Future&lt;void&gt; deleteHolding(String uid, String holdingId);
+  Future&lt;void&gt; addTransaction(String uid, PortfolioTransaction t);
+  Future&lt;void&gt; updateTransaction(String uid, PortfolioTransaction t);
+  Future&lt;void&gt; deleteTransaction(String uid, String txId);
+  Future&lt;void&gt; deleteAllUserData(String uid);
+}
+
+abstract class PriceRepository {
+  Future&lt;PriceSnapshot&gt; loadCached();   // last known prices, instant on start
+  Future&lt;PriceSnapshot&gt; refresh();      // never throws: failed instruments keep last price, listed in .failed
+  Future&lt;PriceHistory&gt; history(String instrumentId, {DateTime? from});
+  Future&lt;void&gt; syncHistory();
+}
+
+abstract class InflationRepository {
+  Stream&lt;TufeSeries&gt; watch();   // read-only in the app
+}
+
+class SettingsRepository { /* unit, theme, chart range and mode in SharedPreferences */ }</pre>
+
+  <table>
+    <tr><th style="width:19%">Interface</th><th style="width:27%">Stages 1–3 (UI, live prices)</th><th style="width:23%">Stage 4 (local database)</th><th>Stage 5+ (cloud)</th></tr>
+    <tr><td><code>AuthRepository</code></td><td>Local user, no sign-in</td><td>same</td><td>Firebase Auth (email, Google)</td></tr>
+    <tr><td><code>PortfolioRepository</code></td><td>In-memory, sample data</td><td>sqflite</td><td>Cloud Firestore (real-time, offline cache)</td></tr>
+    <tr><td><code>PriceRepository</code></td><td>Sample prices → live HTTP</td><td>+ sqflite cache and history</td><td>+ shared Firestore daily cache</td></tr>
+    <tr><td><code>InflationRepository</code></td><td>Bundled <code>tufe.json</code></td><td>same</td><td>Firestore <code>inflation/tufe</code></td></tr>
+  </table>
+  <p>The implementation is picked once at app start from a build flag (<code>--dart-define=BACKEND=memory|sqlite|firebase</code>), so every stage stays runnable and the same tests run against each.</p>
+</section>
+
+<section class="page">
+  <h2><small>Protocols</small>External services and who talks to them</h2>
+  <table>
+    <tr><th style="width:15%">Service</th><th style="width:22%">Protocol / format</th><th style="width:21%">When</th><th>Purpose in Birikim</th></tr>
+    <tr class="grp"><td colspan="4">The app calls these directly from the phone</td></tr>
+    <tr><td><b>Truncgil Finans</b></td><td>HTTPS GET, JSON</td><td>Start, refresh, reconnect</td><td>Live gold, silver and FX prices in ₺ (buy/sell midpoint).</td></tr>
+    <tr><td><b>CoinGecko</b></td><td>HTTPS GET, JSON (no key, rate-limited)</td><td>Prices: same as above. History: once, then appended</td><td>Live crypto prices in ₺, up to 365 days of daily history; PAX Gold history builds a gram-gold history.</td></tr>
+    <tr><td><b>Frankfurter</b> (ECB)</td><td>HTTPS GET, JSON</td><td>Once, then appended</td><td>Daily FX → ₺ history for charts and past-date prefill.</td></tr>
+    <tr><td><b>TEFAS</b></td><td>HTTPS POST, JSON body</td><td>With the other prices</td><td>Daily investment fund prices; fund list for search.</td></tr>
+    <tr><td><b>İş Yatırım</b></td><td>HTTPS GET, JSON</td><td>With the other prices</td><td>Borsa İstanbul daily closing prices for stocks.</td></tr>
+    <tr class="grp"><td colspan="4">The app calls these through the Firebase SDK</td></tr>
+    <tr><td><b>Firebase Authentication</b></td><td>HTTPS with ID tokens; Google sign-in via OAuth 2.0</td><td>Sign-up, sign-in, password reset</td><td>Accounts; the user id scopes all cloud data.</td></tr>
+    <tr><td><b>Cloud Firestore</b></td><td>Real-time listeners (gRPC streams), on-device offline persistence</td><td>Listens while signed in; writes on each change</td><td>Holdings and transactions per user; shared daily price cache; reads the shared TÜFE data. Access controlled by security rules.</td></tr>
+    <tr class="grp"><td colspan="4">On the phone, no network</td></tr>
+    <tr><td><b>sqflite</b></td><td>Local SQLite (SQL)</td><td>Start, after each fetch</td><td>Last known prices and daily history: instant start, offline use.</td></tr>
+    <tr><td><b>SharedPreferences</b></td><td>Local key–value store</td><td>When a setting changes</td><td>Display unit, theme and chart preferences.</td></tr>
+    <tr class="grp"><td colspan="4">The app never calls this: a scheduled GitHub Action does</td></tr>
+    <tr><td><b>TCMB EVDS</b></td><td>HTTPS GET with API key; Firestore write with a service account</td><td>Cron: 5th and 10th of each month</td><td>Fetches each new monthly TÜFE index. The API key stays in GitHub secrets and never ships in the app.</td></tr>
+  </table>
+  <pre class="code flow"><b>Prices</b>  App ──HTTPS──▶ Truncgil, CoinGecko, ...             the app fetches prices itself
+        App ──save───▶ sqflite, Firestore prices/{today}   fallback if an API is down
+
+<b>TÜFE</b>    GitHub Action ──HTTPS──▶ TCMB EVDS                 on schedule, never on the phone
+        GitHub Action ──write──▶ Firestore inflation/tufe  also commits tufe.json to the repo
+        App ◀──listen── Firestore inflation/tufe           read-only; before stage 5: bundled tufe.json</pre>
+
+  <div class="grid2">
+    <div>
+      <h3>Data stored in the cloud (Firestore)</h3>
+      <pre class="code">users/{uid}                       name, email
+users/{uid}/holdings/{id}         kind, instrumentId
+                                  deposit: bank, principal,
+                                  ratePct, startDate, termDays
+users/{uid}/transactions/{id}     holdingId, date, side,
+                                  quantity, price, fee, note
+prices/{YYYY-MM-DD}               shared daily price cache
+inflation/tufe                    months: {YYYY-MM: index}</pre>
+      <h3>Security rules (summary)</h3>
+      <ul>
+        <li><code>users/{uid}/**</code>: only that signed-in user can read or write; transactions are checked (valid side, quantity &gt; 0, price &gt; 0, date format, existing holding).</li>
+        <li><code>prices/*</code>: signed-in users read and merge today's prices.</li>
+        <li><code>inflation/*</code>: signed-in users read; nobody writes from the app.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>Data stored on the phone</h3>
+      <pre class="code">sqflite  price_latest(instrument_id, price_try,
+                      fetched_at)
+         price_history(instrument_id, day,
+                       price_try)
+prefs    unit, themeMode, chartRange, chartReal</pre>
+      <h3>Reliability and offline behaviour</h3>
+      <ul>
+        <li>On start the app shows <b>cached prices at once</b>, then refreshes in the background.</li>
+        <li>Each price source can fail on its own: only the affected holdings are flagged and keep their last known price; other users' shared daily cache is the next fallback.</li>
+        <li>Offline, Firestore writes go to the local cache immediately and are marked “pending” until they sync.</li>
+        <li>Requests use timeouts and one retry and never block the UI.</li>
+        <li>If TÜFE data doesn't cover a period, real return shows “Hesaplanamıyor” instead of a wrong number.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<script type="module">
+  import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+  mermaid.initialize({
+    startOnLoad: false, theme: 'base',
+    flowchart: { curve: 'basis', nodeSpacing: 18, rankSpacing: 40, htmlLabels: true, wrappingWidth: 150 },
+    sequence: { actorMargin: 30, messageMargin: 22, boxMargin: 6, mirrorActors: false, useMaxWidth: true },
+    themeVariables: { fontFamily: 'Hanken Grotesk, system-ui, sans-serif', fontSize: '13px', lineColor: '#8A8375',
+      primaryColor: '#F1E6CC', primaryBorderColor: '#8A6420', primaryTextColor: '#1D1B17',
+      clusterBkg: '#FBF8F1', clusterBorder: '#E2DCCF', actorBkg: '#FFFDF8', actorBorder: '#B0832F',
+      noteBkgColor: '#FBF6EA', altBackground: '#FBF8F1', edgeLabelBackground: '#FFFFFF' }
+  });
+  const blocks = [...document.querySelectorAll('pre.mermaid')];
+  for (const [i, el] of blocks.entries()) {
+    const { svg } = await mermaid.render('arch' + (i + 1), el.textContent);
+    el.outerHTML = svg;
+  }
+</script>
+</body>
+</html>

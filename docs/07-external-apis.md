@@ -1,6 +1,6 @@
 # External APIs
 
-All free. None needs a key except TCMB EVDS (only for whoever seeds TÜFE).
+All free. None needs a key except TCMB EVDS, which only the monthly GitHub Action uses.
 
 ## Truncgil — live gold & FX in ₺
 
