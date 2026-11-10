@@ -164,12 +164,12 @@ const STORIES = {
 
 // pos = which part of the tall screenshot to show in the phone frame.
 const FLOWS = [
-  { id: 'F0', title: 'Returning user', goal: 'Signing back in — with email, Google, or a password reset — and clear Turkish errors.', frames: [
+  { id: 'F0', title: 'Returning user', goal: 'Signing back in — with email, Google, or a password reset.', frames: [
     { img: '01-S1-signin.png', tag: 'S1', t: 'Sign in', d: 'Email + password, “Google ile devam et”, “Şifremi unuttum”.', s: ['US-1.2', 'US-1.3', 'US-1.4'] },
     { img: '03-S1-signin-error.png', tag: 'S1 · error', t: 'Wrong password', d: 'Error box with the exact cause and a way forward.', s: ['US-1.5'] },
     { img: '04-S2-dashboard.png', tag: 'S2', t: 'Straight to the dashboard', d: 'Next launches skip S1 entirely.', s: ['US-1.6'] },
   ]},
-  { id: 'F1', title: 'First use', goal: 'A new user signs up and adds her first holding — from empty state to a populated dashboard.', frames: [
+  { id: 'F1', title: 'First use', goal: 'A new user signs up and adds her first holding.', frames: [
     { img: '02-S1-signup.png', tag: 'S1', t: 'Create account', d: 'Name, email, password; validated on submit.', s: ['US-1.1', 'US-1.5'] },
     { img: '30-state-empty.png', tag: 'S2 · empty', t: 'Empty dashboard', d: 'Explains the app in three steps; no zero charts.', s: ['US-2.9'] },
     { img: '08-S4-add-type.png', tag: 'S4 · 1/2', t: 'Choose asset type', d: 'Gold, FX, crypto, deposit or TL cash.', s: ['US-4.1'] },
