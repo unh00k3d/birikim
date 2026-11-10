@@ -1,6 +1,5 @@
 // Birikim design tokens in Flutter. Values mirror docs/design/tokens.json.
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 @immutable
 class BirikimColors extends ThemeExtension<BirikimColors> {
@@ -154,8 +153,15 @@ class BirikimMotion {
   static const popCurve = Cubic(0.3, 1.4, 0.5, 1);
 }
 
+/// Font families bundled in assets/fonts (no runtime download).
+class BirikimFonts {
+  static const display = 'Newsreader';
+  static const ui = 'HankenGrotesk';
+}
+
 /// Newsreader — numbers that matter, screen titles, wordmark.
-TextStyle display(double size, Color c, {double? height, double ls = 0}) => GoogleFonts.newsreader(
+TextStyle display(double size, Color c, {double? height, double ls = 0}) => TextStyle(
+  fontFamily: BirikimFonts.display,
   fontSize: size,
   fontWeight: FontWeight.w400,
   color: c,
@@ -165,7 +171,8 @@ TextStyle display(double size, Color c, {double? height, double ls = 0}) => Goog
 );
 
 /// Hanken Grotesk — all UI text.
-TextStyle ui(double size, FontWeight w, Color c, {double? height}) => GoogleFonts.hankenGrotesk(
+TextStyle ui(double size, FontWeight w, Color c, {double? height}) => TextStyle(
+  fontFamily: BirikimFonts.ui,
   fontSize: size,
   fontWeight: w,
   color: c,
@@ -179,9 +186,7 @@ ThemeData birikimTheme(Brightness b) {
     brightness: b,
     scaffoldBackgroundColor: c.bg,
     colorScheme: ColorScheme.fromSeed(seedColor: c.gold, brightness: b, surface: c.surface),
-    // google_fonts 9 ships TextTheme from `material_ui`, so set the family
-    // directly instead of using hankenGroteskTextTheme().
-    fontFamily: GoogleFonts.hankenGrotesk().fontFamily,
+    fontFamily: BirikimFonts.ui,
     extensions: [c],
   );
 }
