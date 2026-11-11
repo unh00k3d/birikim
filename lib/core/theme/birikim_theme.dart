@@ -129,7 +129,7 @@ class BirikimSpace {
 
 class BirikimSize {
   static const buttonPrimary = 54.0, input = 52.0, segment = 36.0, iconButton = 40.0;
-  static const backButton = 44.0, fab = 56.0, minTouch = 44.0;
+  static const backButton = 44.0, fab = 56.0, minTouch = 44.0, topBar = 56.0;
 }
 
 class BirikimRadius {
