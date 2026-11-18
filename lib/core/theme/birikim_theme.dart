@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 class BirikimColors extends ThemeExtension<BirikimColors> {
   final Color bg, surface, surfaceHighlight, track, border, borderInput, divider;
   final Color ink, inkSecondary, inkMuted, inkFaint, placeholder, onInk;
-  final Color gold, goldSoft, goldTint, goldTintInk, goldBorder, link;
+  final Color gold, goldSoft, goldTint, goldTintInk, goldInk, goldBorder, link;
   final Color positive, positiveBg, positiveInk, negative, negativeBg, negativeInk;
   final Color sheetHandle, scrim;
 
@@ -27,6 +27,7 @@ class BirikimColors extends ThemeExtension<BirikimColors> {
     required this.goldSoft,
     required this.goldTint,
     required this.goldTintInk,
+    required this.goldInk,
     required this.goldBorder,
     required this.link,
     required this.positive,
@@ -57,6 +58,7 @@ class BirikimColors extends ThemeExtension<BirikimColors> {
     goldSoft: Color(0xFFE3CFA0),
     goldTint: Color(0xFFF1E6CC),
     goldTintInk: Color(0xFF7A5A1E),
+    goldInk: Color(0xFF5E4415),
     goldBorder: Color(0xFFEADFC6),
     link: Color(0xFF8A6420),
     positive: Color(0xFF2F6E4A),
@@ -87,6 +89,7 @@ class BirikimColors extends ThemeExtension<BirikimColors> {
     goldSoft: Color(0xFF6E5733),
     goldTint: Color(0xFF3A3020),
     goldTintInk: Color(0xFFE6D2A4),
+    goldInk: Color(0xFFE6D2A4),
     goldBorder: Color(0xFF3D3424),
     link: Color(0xFFD9AE5C),
     positive: Color(0xFF74C394),
