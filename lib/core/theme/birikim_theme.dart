@@ -134,6 +134,7 @@ class BirikimSize {
 
 class BirikimRadius {
   static const chip = 6.0, segmentInner = 9.0, input = 12.0, button = 14.0, row = 16.0;
+  static const segment = 12.0;
   static const card = 18.0, sheet = 24.0, fab = 28.0, widget = 28.0;
 }
 
