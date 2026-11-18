@@ -1,0 +1,337 @@
+import 'package:flutter/material.dart';
+
+import '../../core/theme/birikim_theme.dart';
+import 'birikim_card.dart';
+
+/// Two-line list row with a value column on the right (design handoff S2
+/// "Varlıklar", S3 "İşlemler"). Put several in a [BirikimRowCard].
+///
+/// Everything is pre-formatted text: the row never formats numbers itself.
+class BirikimListRow extends StatelessWidget {
+  const BirikimListRow({
+    super.key,
+    required this.title,
+    this.subtitle,
+    this.note,
+    this.noteColor,
+    this.value,
+    this.secondary,
+    this.secondaryColor,
+    this.leading,
+    this.onTap,
+    this.dense = false,
+  });
+
+  /// Holding name (15/600), or "{qty} × {price}" when [dense].
+  final String title;
+
+  /// "6 adet · ort. 6.793,33 ₺" (13/500 `inkMuted`), or the transaction meta.
+  final String? subtitle;
+
+  /// Optional third line (12/600), e.g. "Fiyat alınamadı · …" in `negative`
+  /// or "Senkronizasyon bekliyor" in `link`. Defaults to `negative`.
+  final String? note;
+  final Color? noteColor;
+
+  /// Right column: the value (15/600) and below it, e.g., the gain % (13/600).
+  final String? value;
+  final String? secondary;
+
+  /// Colour of [secondary]; use `context.colors.gain(x)`. Defaults to `inkMuted`.
+  final Color? secondaryColor;
+
+  /// Optional widget before the text, e.g. the "Alış"/"Satış" chip.
+  final Widget? leading;
+
+  /// Null makes the row static.
+  final VoidCallback? onTap;
+
+  /// Transaction layout: 14/12 text, top-aligned, no secondary value.
+  final bool dense;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final titleSize = dense ? 14.0 : 15.0;
+    final subSize = dense ? 12.0 : 13.0;
+
+    return _RowTap(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: BirikimSpace.rowPadX,
+          vertical: BirikimSpace.rowPadY,
+        ),
+        child: Row(
+          spacing: BirikimSpace.fieldGap,
+          crossAxisAlignment: dense ? CrossAxisAlignment.start : CrossAxisAlignment.center,
+          children: [
+            ?leading,
+            Expanded(
+              child: Column(
+                spacing: _lineGap,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title, style: ui(titleSize, FontWeight.w600, c.ink)),
+                  if (subtitle != null)
+                    Text(subtitle!, style: ui(subSize, FontWeight.w500, c.inkMuted)),
+                  if (note != null)
+                    Text(note!, style: ui(12, FontWeight.w600, noteColor ?? c.negative)),
+                ],
+              ),
+            ),
+            if (value != null || secondary != null)
+              Column(
+                spacing: _lineGap,
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  if (value != null) Text(value!, style: ui(titleSize, FontWeight.w600, c.ink)),
+                  if (secondary != null)
+                    Text(
+                      secondary!,
+                      style: ui(subSize, FontWeight.w600, secondaryColor ?? c.inkMuted),
+                    ),
+                ],
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Settings row (design handoff S6): title 15/600, optional 12 sub-line in
+/// `inkFaint`, and a short value on the right ("Kapalı", "14:02", "✓", "›").
+class BirikimSettingRow extends StatelessWidget {
+  const BirikimSettingRow({
+    super.key,
+    required this.title,
+    this.subtitle,
+    this.value,
+    this.titleColor,
+    this.onTap,
+  });
+
+  final String title;
+  final String? subtitle;
+  final String? value;
+
+  /// Defaults to `ink`; `negative` for "Hesabı ve tüm verileri sil".
+  final Color? titleColor;
+
+  /// Null makes the row static.
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return _RowTap(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: BirikimSpace.rowPadX,
+          vertical: BirikimSpace.rowPadY,
+        ),
+        child: Row(
+          spacing: BirikimSpace.fieldGap,
+          children: [
+            Expanded(
+              child: Column(
+                spacing: 2,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title, style: ui(15, FontWeight.w600, titleColor ?? c.ink)),
+                  if (subtitle != null)
+                    Text(subtitle!, style: ui(12, FontWeight.w400, c.inkFaint, height: 1.35)),
+                ],
+              ),
+            ),
+            if (value != null)
+              Text(value!, style: ui(14, FontWeight.w500, c.inkMuted), textAlign: TextAlign.right),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Allocation row (design handoff S2 "Dağılım"): a colour square, the type
+/// name, the amount in `inkMuted` and the share right-aligned. Not boxed:
+/// stack them in a [DividedColumn] with `dividerAfterLast`.
+class BirikimLegendRow extends StatelessWidget {
+  const BirikimLegendRow({
+    super.key,
+    required this.color,
+    required this.label,
+    required this.value,
+    required this.share,
+  });
+
+  /// From [AssetTypeColors].
+  final Color color;
+  final String label;
+  final String value;
+  final String share;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final style = ui(14, FontWeight.w500, c.ink);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: _legendPadY),
+      child: Row(
+        spacing: BirikimSpace.gridGap,
+        children: [
+          Container(
+            width: _swatch,
+            height: _swatch,
+            decoration: BoxDecoration(
+              color: color,
+              borderRadius: BorderRadius.circular(_swatchRadius),
+            ),
+          ),
+          Expanded(child: Text(label, style: style)),
+          Text(value, style: style.copyWith(color: c.inkMuted)),
+          SizedBox(
+            width: _shareWidth,
+            child: Text(
+              share,
+              style: style.copyWith(fontWeight: FontWeight.w600),
+              textAlign: TextAlign.right,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// One cell of a [BirikimStatGrid].
+@immutable
+class BirikimStat {
+  const BirikimStat({
+    required this.label,
+    required this.value,
+    this.note,
+    this.valueColor,
+    this.highlighted = false,
+  });
+
+  /// "Birim fiyat" (12/500 `inkMuted`).
+  final String label;
+
+  /// Pre-formatted value (15/600).
+  final String value;
+
+  /// Optional 11 dp note in `inkFaint`, e.g. "Bugün 14:02".
+  final String? note;
+
+  /// Defaults to `ink`; use `context.colors.gain(x)` for gains.
+  final Color? valueColor;
+
+  /// Tints the cell `surfaceHighlight` — the "Reel getiri" cell.
+  final bool highlighted;
+}
+
+/// Key/value stats in a bordered card, [columns] per line with hairlines
+/// between cells (design handoff S3 "Stats grid").
+class BirikimStatGrid extends StatelessWidget {
+  const BirikimStatGrid({super.key, required this.stats, this.columns = 2});
+
+  final List<BirikimStat> stats;
+  final int columns;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final lines = (stats.length / columns).ceil();
+    final side = BorderSide(color: c.divider);
+
+    return BirikimCard(
+      padding: EdgeInsets.zero,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (var line = 0; line < lines; line++)
+            IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (var col = 0; col < columns; col++)
+                    Expanded(
+                      child: Container(
+                        decoration: BoxDecoration(
+                          border: Border(
+                            right: col < columns - 1 ? side : BorderSide.none,
+                            bottom: line < lines - 1 ? side : BorderSide.none,
+                          ),
+                        ),
+                        child: line * columns + col < stats.length
+                            ? _StatCell(stats[line * columns + col])
+                            : null,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _StatCell extends StatelessWidget {
+  const _StatCell(this.stat);
+
+  final BirikimStat stat;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return ColoredBox(
+      color: stat.highlighted ? c.surfaceHighlight : Colors.transparent,
+      child: Padding(
+        padding: _statPad,
+        child: Column(
+          spacing: 4,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(stat.label, style: ui(12, FontWeight.w500, c.inkMuted)),
+            Text(stat.value, style: ui(15, FontWeight.w600, stat.valueColor ?? c.ink)),
+            if (stat.note != null)
+              Text(stat.note!, style: ui(11, FontWeight.w400, c.inkFaint, height: 1.3)),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Pressed rows tint `surfaceHighlight` (the prototype's hover colour); no
+/// ripple. Static rows skip the ink layer entirely.
+class _RowTap extends StatelessWidget {
+  const _RowTap({required this.onTap, required this.child});
+
+  final VoidCallback? onTap;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    if (onTap == null) return child;
+    return Material(
+      type: MaterialType.transparency,
+      child: InkWell(
+        onTap: onTap,
+        highlightColor: context.colors.surfaceHighlight,
+        splashFactory: NoSplash.splashFactory,
+        child: child,
+      ),
+    );
+  }
+}
+
+// Layout values from the prototype that have no token of their own.
+const _lineGap = 3.0;
+const _legendPadY = 9.0;
+const _swatch = 10.0, _swatchRadius = 3.0, _shareWidth = 52.0;
+const _statPad = EdgeInsets.symmetric(vertical: 12, horizontal: 14);
