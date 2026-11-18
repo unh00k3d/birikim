@@ -1,0 +1,223 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+import '../../core/format/tr_format.dart';
+import '../../core/theme/birikim_theme.dart';
+
+/// Labelled text input (design handoff "Fields", S1/S4/S5). The label (13/500,
+/// `inkMuted`) sits above a 52 dp box with 12 dp corners, a 1 dp `borderInput`
+/// border and `surface` fill. The border turns `gold` on focus and `negative`
+/// when [errorText] is set; the message is shown under the box.
+class BirikimTextField extends StatefulWidget {
+  const BirikimTextField({
+    super.key,
+    required this.label,
+    this.hint,
+    this.controller,
+    this.focusNode,
+    this.onChanged,
+    this.onSubmitted,
+    this.suffix,
+    this.helper,
+    this.errorText,
+    this.obscureText = false,
+    this.keyboardType,
+    this.textInputAction,
+    this.inputFormatters,
+    this.maxLength,
+    this.autofillHints,
+    this.enabled = true,
+    this.large = false,
+  });
+
+  final String label;
+
+  /// Placeholder shown while the field is empty, e.g. "ornek@eposta.com".
+  final String? hint;
+  final TextEditingController? controller;
+  final FocusNode? focusNode;
+  final ValueChanged<String>? onChanged;
+  final ValueChanged<String>? onSubmitted;
+
+  /// Unit or symbol inside the box on the right, e.g. "%" or "gr".
+  final String? suffix;
+
+  /// Small note under the box, e.g. the market price hint on S5. Hidden while
+  /// [errorText] is shown.
+  final String? helper;
+
+  /// Non-null puts the field in its error state: `negative` border and this
+  /// message under the box. An empty string only colours the border, for
+  /// forms that show the message in a separate error box.
+  final String? errorText;
+  final bool obscureText;
+  final TextInputType? keyboardType;
+  final TextInputAction? textInputAction;
+  final List<TextInputFormatter>? inputFormatters;
+
+  /// Hard limit on the length; no counter is shown (S5 note: 60).
+  final int? maxLength;
+  final Iterable<String>? autofillHints;
+  final bool enabled;
+
+  /// 18/600 input text for the amounts that matter (S5 quantity and price)
+  /// instead of the default 16/500.
+  final bool large;
+
+  @override
+  State<BirikimTextField> createState() => _BirikimTextFieldState();
+}
+
+class _BirikimTextFieldState extends State<BirikimTextField> {
+  FocusNode? _ownFocus;
+  FocusNode get _focus => widget.focusNode ?? (_ownFocus ??= FocusNode());
+
+  @override
+  void initState() {
+    super.initState();
+    _focus.addListener(_onFocus);
+  }
+
+  @override
+  void didUpdateWidget(BirikimTextField old) {
+    super.didUpdateWidget(old);
+    if (old.focusNode != widget.focusNode) {
+      (old.focusNode ?? _ownFocus)?.removeListener(_onFocus);
+      _focus.addListener(_onFocus);
+    }
+  }
+
+  @override
+  void dispose() {
+    _focus.removeListener(_onFocus);
+    _ownFocus?.dispose();
+    super.dispose();
+  }
+
+  void _onFocus() => setState(() {});
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final hasError = widget.errorText != null;
+    final message = hasError ? widget.errorText! : widget.helper;
+    final border = hasError ? c.negative : (_focus.hasFocus ? c.gold : c.borderInput);
+    final size = widget.large ? 18.0 : 16.0;
+    final weight = widget.large ? FontWeight.w600 : FontWeight.w500;
+
+    final box = GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: widget.enabled ? _focus.requestFocus : null,
+      child: Container(
+        height: BirikimSize.input,
+        padding: const EdgeInsets.symmetric(horizontal: BirikimSpace.inputPadX),
+        decoration: BoxDecoration(
+          color: c.surface,
+          borderRadius: BorderRadius.circular(BirikimRadius.input),
+          border: Border.all(color: border),
+        ),
+        child: Row(
+          spacing: 8,
+          children: [
+            Expanded(
+              child: TextField(
+                controller: widget.controller,
+                focusNode: _focus,
+                onChanged: widget.onChanged,
+                onSubmitted: widget.onSubmitted,
+                obscureText: widget.obscureText,
+                keyboardType: widget.keyboardType,
+                textInputAction: widget.textInputAction,
+                inputFormatters: widget.inputFormatters,
+                maxLength: widget.maxLength,
+                autofillHints: widget.autofillHints,
+                enabled: widget.enabled,
+                style: ui(size, weight, c.ink),
+                cursorColor: c.ink,
+                decoration: InputDecoration(
+                  isCollapsed: true,
+                  border: InputBorder.none,
+                  counterText: '',
+                  hintText: widget.hint,
+                  hintStyle: ui(size, weight, c.placeholder),
+                ),
+              ),
+            ),
+            if (widget.suffix != null)
+              Text(widget.suffix!, style: ui(size, FontWeight.w500, c.inkFaint)),
+          ],
+        ),
+      ),
+    );
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      spacing: BirikimSpace.labelGap,
+      children: [
+        Text(widget.label, style: ui(13, FontWeight.w500, c.inkMuted)),
+        box,
+        if (message != null && message.isNotEmpty)
+          Text(
+            message,
+            style: hasError
+                ? ui(12, FontWeight.w500, c.negative, height: 1.4)
+                : ui(12, FontWeight.w400, c.inkFaint, height: 1.4),
+          ),
+      ],
+    );
+  }
+}
+
+/// [BirikimTextField] for amounts: decimal keyboard, accepts only digits, `.`
+/// and `,`, and reports the value parsed with [parseNumber] (Turkish format,
+/// `5.650,00` → 5650.0). [onChanged] gets null for empty or unparsable text.
+class BirikimNumberField extends StatelessWidget {
+  const BirikimNumberField({
+    super.key,
+    required this.label,
+    this.hint,
+    this.controller,
+    this.focusNode,
+    this.onChanged,
+    this.suffix,
+    this.helper,
+    this.errorText,
+    this.textInputAction,
+    this.enabled = true,
+    this.large = false,
+  });
+
+  final String label;
+  final String? hint;
+  final TextEditingController? controller;
+  final FocusNode? focusNode;
+
+  /// The parsed value after every edit; null when empty or not a number.
+  final ValueChanged<double?>? onChanged;
+  final String? suffix;
+  final String? helper;
+  final String? errorText;
+  final TextInputAction? textInputAction;
+  final bool enabled;
+  final bool large;
+
+  static final _allowed = FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]'));
+
+  @override
+  Widget build(BuildContext context) => BirikimTextField(
+    label: label,
+    hint: hint,
+    controller: controller,
+    focusNode: focusNode,
+    onChanged: onChanged == null ? null : (s) => onChanged!(parseNumber(s)),
+    suffix: suffix,
+    helper: helper,
+    errorText: errorText,
+    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+    textInputAction: textInputAction,
+    inputFormatters: [_allowed],
+    enabled: enabled,
+    large: large,
+  );
+}

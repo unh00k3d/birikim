@@ -124,7 +124,7 @@ class AssetTypeColors {
 
 class BirikimSpace {
   static const screenX = 20.0, stack = 18.0, cardPad = 16.0, rowPadY = 14.0, rowPadX = 16.0;
-  static const fieldGap = 12.0, gridGap = 10.0;
+  static const fieldGap = 12.0, gridGap = 10.0, labelGap = 6.0, inputPadX = 14.0;
 }
 
 class BirikimSize {
