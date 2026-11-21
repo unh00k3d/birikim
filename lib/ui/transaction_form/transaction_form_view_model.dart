@@ -65,7 +65,21 @@ class TransactionFormViewModel extends ChangeNotifier {
   String quantityText = '', priceText = '', feeText = '', note = '';
   bool priceTouched = false;
   bool saving = false;
+
+  /// The first validation error, shown in the error box after a failed save
+  /// until the next edit.
   String? error;
+
+  /// Counts failed saves, so the error box shakes again even when the
+  /// message is the same.
+  int errorCount = 0;
+
+  /// The quantity field turns `negative` while an error is shown and the
+  /// quantity is missing or not above zero (handoff "Validation").
+  bool get quantityInvalid => error != null && !((quantity ?? 0) > 0);
+
+  /// Same for the unit price; cash has no price field.
+  bool get priceInvalid => error != null && !isCash && !((price ?? 0) > 0);
 
   Instrument get instrument => instrumentById(args.instrumentId);
 
@@ -131,11 +145,10 @@ class TransactionFormViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
-  void setDate(DateTime d) {
+  void setDate(DateTime d) => _set(() {
     date = dayOnly(d);
     if (!priceTouched) _prefillPrice();
-    notifyListeners();
-  }
+  });
 
   void setQuantity(String v) => _set(() => quantityText = v);
   void setPrice(String v) => _set(() {
@@ -145,8 +158,10 @@ class TransactionFormViewModel extends ChangeNotifier {
   void setFee(String v) => _set(() => feeText = v);
   void setNote(String v) => _set(() => note = v.length > 60 ? v.substring(0, 60) : v);
 
+  /// Applies an edit; any edit clears the error box, as in the prototype.
   void _set(VoidCallback change) {
     change();
+    error = null;
     notifyListeners();
   }
 
@@ -169,16 +184,19 @@ class TransactionFormViewModel extends ChangeNotifier {
     createdAt: args.editing?.createdAt ?? DateTime.now(),
   );
 
-  /// First validation error (shown in the error box), or null.
+  /// First validation error (shown in the error box), or null. Rules and
+  /// copy in the prototype's order (handoff S5 "Error box").
   String? validate() {
     final q = quantity, p = price;
-    if (q == null || q <= 0) return 'Miktar sıfırdan büyük olmalı.';
+    if (date.isAfter(dayOnly(DateTime.now()))) return 'Tarih bugünden sonra olamaz.';
+    if (q == null || q <= 0) {
+      return isCash ? 'Tutar sıfırdan büyük olmalı.' : 'Miktar sıfırdan büyük olmalı.';
+    }
     if (instrument.wholeUnits && q != q.roundToDouble()) {
       return '${instrument.name} için miktar tam sayı olmalı.';
     }
     if (p == null || p <= 0) return 'Birim fiyat sıfırdan büyük olmalı.';
     if (fee < 0) return 'Komisyon negatif olamaz.';
-    if (date.isAfter(dayOnly(DateTime.now()))) return 'Tarih bugünden sonra olamaz.';
     if (side == TxSide.sell && q > heldOnDate + 1e-9) {
       return 'Bu tarihte en fazla ${f.quantity(heldOnDate, maxDecimals: instrument.maxDecimals)} '
           '${instrument.unit} satabilirsiniz.';
@@ -194,6 +212,7 @@ class TransactionFormViewModel extends ChangeNotifier {
   Future<String?> save() async {
     error = validate();
     if (error != null) {
+      errorCount++;
       notifyListeners();
       return null;
     }

@@ -1,0 +1,65 @@
+import 'package:birikim/data/repositories/in_memory_portfolio_repository.dart';
+import 'package:birikim/data/sample/sample_portfolio.dart';
+import 'package:birikim/domain/models/day.dart';
+import 'package:birikim/domain/models/portfolio_transaction.dart';
+import 'package:birikim/ui/transaction_form/transaction_form_view_model.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+TransactionFormViewModel _vm(TransactionFormArgs args) => TransactionFormViewModel(
+  uid: 'local',
+  args: args,
+  repository: InMemoryPortfolioRepository(
+    holdings: sampleHoldings,
+    transactions: sampleTransactions,
+  ),
+  existing: sampleTransactions.where((t) => t.holdingId == args.holdingId).toList(),
+  marketPriceOn: (_, _) => 100,
+);
+
+void main() {
+  group('S5 validation state', () {
+    test('a failed save shows the first error and counts it', () async {
+      final vm = _vm(const TransactionFormArgs(instrumentId: 'ceyrek', holdingId: 'h1'));
+      expect(await vm.save(), isNull);
+      expect(vm.error, 'Miktar sıfırdan büyük olmalı.');
+      expect(vm.errorCount, 1);
+      expect(vm.quantityInvalid, isTrue);
+      expect(vm.priceInvalid, isFalse);
+
+      // The same error again still counts, so the box shakes again.
+      expect(await vm.save(), isNull);
+      expect(vm.errorCount, 2);
+    });
+
+    test('any edit clears the error', () async {
+      final vm = _vm(const TransactionFormArgs(instrumentId: 'ceyrek', holdingId: 'h1'));
+      await vm.save();
+      vm.setNote('x');
+      expect(vm.error, isNull);
+      expect(vm.quantityInvalid, isFalse);
+      await vm.save();
+      vm.setDate(DateTime.utc(2026, 1, 1));
+      expect(vm.error, isNull);
+    });
+
+    test('a future date is refused first', () async {
+      final vm = _vm(const TransactionFormArgs(instrumentId: 'ceyrek', holdingId: 'h1'))
+        ..setDate(dayOnly(DateTime.now()).add(const Duration(days: 1)));
+      expect(vm.validate(), 'Tarih bugünden sonra olamaz.');
+    });
+
+    test('cash asks for an amount, not a quantity', () {
+      final vm = _vm(const TransactionFormArgs(instrumentId: 'TRY', holdingId: 'h6'));
+      expect(vm.validate(), 'Tutar sıfırdan büyük olmalı.');
+      expect(vm.side, TxSide.buy);
+    });
+
+    test('a past date clears the untouched price', () {
+      final vm = _vm(const TransactionFormArgs(instrumentId: 'ceyrek', holdingId: 'h1'));
+      expect(vm.priceText, '100,00');
+      vm.setDate(DateTime.utc(2026, 1, 1));
+      expect(vm.priceText, isEmpty);
+      expect(vm.marketPrice, isNull);
+    });
+  });
+}

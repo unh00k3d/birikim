@@ -97,6 +97,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
       hint: '0',
       controller: _quantity,
       onChanged: (_) => vm.setQuantity(_quantity.text),
+      errorText: vm.quantityInvalid ? '' : null,
       large: true,
     );
     final market = vm.marketPrice;
@@ -141,6 +142,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
                     label: 'Birim fiyat (₺)',
                     controller: _price,
                     onChanged: (_) => vm.setPrice(_price.text),
+                    errorText: vm.priceInvalid ? '' : null,
                     large: true,
                   ),
                 ),
@@ -180,6 +182,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
           ],
         ),
       _Summary(vm: vm),
+      if (vm.error != null) _ErrorBox(message: vm.error!, shakes: vm.errorCount),
     ];
   }
 }
@@ -326,6 +329,83 @@ class _Summary extends StatelessWidget {
   }
 }
 
+/// The first validation error on a `negativeBg` fill. Each failed save
+/// (a new [shakes] count) shakes it ±4 dp with a heavy haptic and scrolls
+/// it into view (handoff "Motion & haptics"). No shake when animations are
+/// turned off.
+class _ErrorBox extends StatefulWidget {
+  const _ErrorBox({required this.message, required this.shakes});
+
+  final String message;
+  final int shakes;
+
+  @override
+  State<_ErrorBox> createState() => _ErrorBoxState();
+}
+
+class _ErrorBoxState extends State<_ErrorBox> with SingleTickerProviderStateMixin {
+  late final _shake = AnimationController(vsync: this, duration: BirikimMotion.shake);
+
+  /// The prototype's `bkshake` keyframes: 0, −4, +4, −2, 0 dp.
+  static final _offset = TweenSequence<double>([
+    TweenSequenceItem(tween: Tween(begin: 0, end: -4), weight: 25),
+    TweenSequenceItem(tween: Tween(begin: -4, end: 4), weight: 25),
+    TweenSequenceItem(tween: Tween(begin: 4, end: -2), weight: 25),
+    TweenSequenceItem(tween: Tween(begin: -2, end: 0), weight: 25),
+  ]).chain(CurveTween(curve: Curves.easeOut));
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _signal());
+  }
+
+  @override
+  void didUpdateWidget(_ErrorBox old) {
+    super.didUpdateWidget(old);
+    if (old.shakes != widget.shakes || old.message != widget.message) _signal();
+  }
+
+  void _signal() {
+    if (!mounted) return;
+    HapticFeedback.heavyImpact();
+    Scrollable.ensureVisible(context, duration: BirikimMotion.shake, alignmentPolicy: _keepVisible);
+    if (!MediaQuery.of(context).disableAnimations) _shake.forward(from: 0);
+  }
+
+  @override
+  void dispose() {
+    _shake.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return AnimatedBuilder(
+      animation: _shake,
+      builder: (_, child) => Transform.translate(
+        offset: Offset(_shake.isAnimating ? _offset.evaluate(_shake) : 0, 0),
+        child: child,
+      ),
+      child: Semantics(
+        liveRegion: true,
+        child: Container(
+          padding: _errorPad,
+          decoration: BoxDecoration(
+            color: c.negativeBg,
+            borderRadius: BorderRadius.circular(BirikimRadius.input),
+          ),
+          child: Text(widget.message, style: ui(14, FontWeight.w500, c.negativeInk, height: 1.4)),
+        ),
+      ),
+    );
+  }
+}
+
+/// Scroll only as far as needed to bring the error box on screen.
+const _keepVisible = ScrollPositionAlignmentPolicy.keepVisibleAtEnd;
+
 /// The pinned "Kaydet" bar: paper with a top border.
 class _SaveBar extends StatelessWidget {
   const _SaveBar({required this.onSave});
@@ -365,3 +445,4 @@ const _summaryPad = EdgeInsets.symmetric(horizontal: 16, vertical: 14);
 const _summaryGap = 10.0;
 const _barPad = EdgeInsets.fromLTRB(BirikimSpace.screenX, 12, BirikimSpace.screenX, 20);
 const _firstYear = 1950;
+const _errorPad = EdgeInsets.symmetric(horizontal: 14, vertical: 12);
