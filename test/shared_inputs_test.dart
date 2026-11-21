@@ -34,6 +34,14 @@ void main() {
       expect(tester.getSize(box).height, BirikimSize.input);
     });
 
+    testWidgets('without a label it is just the box', (tester) async {
+      await tester.pumpWidget(_app(const BirikimTextField(hint: 'Ara: BTC, Ethereum…')));
+      // The hint is the only text: no label above the box.
+      expect(find.byType(Text), findsOneWidget);
+      expect(find.text('Ara: BTC, Ethereum…'), findsOneWidget);
+      expect(tester.getSize(find.byType(BirikimTextField)).height, BirikimSize.input);
+    });
+
     testWidgets('border turns gold on focus', (tester) async {
       await tester.pumpWidget(_app(const BirikimTextField(label: 'E-posta')));
       expect(_borderColour(tester), BirikimColors.light.borderInput);

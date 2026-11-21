@@ -56,6 +56,22 @@ void main() {
       }
     });
 
+    testWidgets('puts the badge between the text and the value', (tester) async {
+      await tester.pumpWidget(
+        _app(
+          const BirikimListRow(
+            title: 'Gram altın',
+            subtitle: '15 gram elde',
+            badge: Text('Portföyde'),
+            value: '6.410,00 ₺',
+          ),
+        ),
+      );
+      final badge = tester.getCenter(find.text('Portföyde')).dx;
+      expect(badge, greaterThan(tester.getCenter(find.text('Gram altın')).dx));
+      expect(badge, lessThan(tester.getCenter(find.text('6.410,00 ₺')).dx));
+    });
+
     testWidgets('calls onTap when tapped', (tester) async {
       var taps = 0;
       await tester.pumpWidget(

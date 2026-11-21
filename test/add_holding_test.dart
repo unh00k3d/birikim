@@ -7,6 +7,7 @@ import 'package:birikim/data/sample/sample_portfolio.dart';
 import 'package:birikim/domain/models/tufe_series.dart';
 import 'package:birikim/ui/add_holding/add_holding_screen.dart';
 import 'package:birikim/ui/add_holding/add_holding_view_model.dart';
+import 'package:birikim/ui/shared/birikim_row.dart';
 import 'package:birikim/ui/shared/portfolio_view_model.dart';
 import 'package:birikim/ui/transaction_form/transaction_form_view_model.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
@@ -149,6 +150,110 @@ void main() {
       await _pumpS4(tester, brightness: Brightness.dark);
       final title = tester.widget<Text>(find.text('Ne eklemek istersiniz?'));
       expect(title.style!.color, BirikimColors.dark.ink);
+    });
+  });
+
+  group('S4 step 2 — instrument list', () {
+    Future<_Opened> pumpType(WidgetTester tester, String type, {Brightness? brightness}) async {
+      final opened = await _pumpS4(tester, brightness: brightness ?? Brightness.light);
+      await tester.tap(find.text(type));
+      await tester.pump();
+      return opened;
+    }
+
+    testWidgets('gold lists every gold instrument with its sample price', (tester) async {
+      await pumpType(tester, 'Altın ve madenler');
+      expect(find.text('Altın ve madenler'), findsOneWidget); // now the title
+      expect(find.text('2 / 2'), findsOneWidget);
+      for (final s in [
+        'Gram altın',
+        'Çeyrek altın',
+        'Yarım altın',
+        'Tam altın',
+        'Cumhuriyet altını',
+        '22 ayar bilezik',
+        'Gram gümüş',
+        '6.410,00 ₺',
+        '20.960,00 ₺',
+        '78,40 ₺',
+      ]) {
+        expect(find.text(s), findsOneWidget);
+      }
+      expect(find.byType(TextField), findsNothing); // search is crypto only
+      expect(find.textContaining('itibarıyla. Portföyde olanı seçerseniz'), findsOneWidget);
+    });
+
+    testWidgets('held instruments show the quantity and the "Portföyde" chip', (tester) async {
+      await pumpType(tester, 'Altın ve madenler');
+      expect(find.text('15 gram elde'), findsOneWidget);
+      expect(find.text('6 adet elde'), findsOneWidget);
+      expect(find.text('Birim: adet'), findsNWidgets(3));
+      expect(find.text('Portföyde'), findsNWidgets(2));
+    });
+
+    testWidgets('a held instrument opens S5 on the existing holding', (tester) async {
+      final opened = await pumpType(tester, 'Altın ve madenler');
+      await tester.tap(find.text('Çeyrek altın'));
+      await tester.pumpAndSettle();
+      expect(opened.route, Routes.transaction);
+      final args = opened.arguments! as TransactionFormArgs;
+      expect(args.instrumentId, 'ceyrek');
+      expect(args.holdingId, 'h1');
+    });
+
+    testWidgets('a new instrument opens S5 for a new holding', (tester) async {
+      final opened = await pumpType(tester, 'Döviz');
+      expect(find.text('Birim: EUR'), findsOneWidget);
+      await tester.tap(find.text('Euro'));
+      await tester.pumpAndSettle();
+      final args = opened.arguments! as TransactionFormArgs;
+      expect(args.instrumentId, 'EUR');
+      expect(args.holdingId, isNull);
+    });
+
+    testWidgets('crypto has a search field that filters by ticker or name', (tester) async {
+      await pumpType(tester, 'Kripto');
+      expect(find.text('Ara: BTC, Ethereum…'), findsOneWidget);
+      expect(find.text('0,015 BTC elde'), findsOneWidget);
+      expect(find.text('5.150.000,00 ₺'), findsOneWidget);
+      expect(find.text('Avalanche'), findsOneWidget);
+
+      await tester.enterText(find.byType(TextField), 'SOL');
+      await tester.pump();
+      expect(find.text('Solana'), findsOneWidget);
+      expect(find.text('Bitcoin'), findsNothing);
+
+      await tester.enterText(find.byType(TextField), 'ethereum');
+      await tester.pump();
+      expect(find.text('Ethereum'), findsOneWidget);
+      expect(find.text('Solana'), findsNothing);
+    });
+
+    testWidgets('a search without matches says "Sonuç yok"', (tester) async {
+      await pumpType(tester, 'Kripto');
+      expect(find.text('Sonuç yok'), findsNothing);
+      await tester.enterText(find.byType(TextField), 'doge');
+      await tester.pump();
+      expect(find.text('Sonuç yok'), findsOneWidget);
+      expect(find.byType(BirikimListRow), findsNothing);
+    });
+
+    testWidgets('going back clears the search', (tester) async {
+      await pumpType(tester, 'Kripto');
+      await tester.enterText(find.byType(TextField), 'doge');
+      await tester.pump();
+      await tester.tap(find.bySemanticsLabel('Geri'));
+      await tester.pump();
+      await tester.tap(find.text('Kripto'));
+      await tester.pump();
+      expect(find.text('Sonuç yok'), findsNothing);
+      expect(find.text('Bitcoin'), findsOneWidget);
+    });
+
+    testWidgets('renders in the dark theme with the dark chip colours', (tester) async {
+      await pumpType(tester, 'Kripto', brightness: Brightness.dark);
+      final chip = tester.widget<Text>(find.text('Portföyde'));
+      expect(chip.style!.color, BirikimColors.dark.goldTintInk);
     });
   });
 }

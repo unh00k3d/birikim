@@ -11,7 +11,7 @@ import '../../core/theme/birikim_theme.dart';
 class BirikimTextField extends StatefulWidget {
   const BirikimTextField({
     super.key,
-    required this.label,
+    this.label,
     this.hint,
     this.controller,
     this.focusNode,
@@ -30,7 +30,8 @@ class BirikimTextField extends StatefulWidget {
     this.large = false,
   });
 
-  final String label;
+  /// Text above the box; null for a bare box such as the S4 search field.
+  final String? label;
 
   /// Placeholder shown while the field is empty, e.g. "ornek@eposta.com".
   final String? hint;
@@ -155,7 +156,7 @@ class _BirikimTextFieldState extends State<BirikimTextField> {
       mainAxisSize: MainAxisSize.min,
       spacing: BirikimSpace.labelGap,
       children: [
-        Text(widget.label, style: ui(13, FontWeight.w500, c.inkMuted)),
+        if (widget.label != null) Text(widget.label!, style: ui(13, FontWeight.w500, c.inkMuted)),
         box,
         if (message != null && message.isNotEmpty)
           Text(

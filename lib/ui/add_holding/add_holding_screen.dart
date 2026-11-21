@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../core/theme/birikim_theme.dart';
 import '../../domain/models/asset_type.dart';
 import '../shared/birikim_card.dart';
+import '../shared/birikim_input.dart';
 import '../shared/birikim_row.dart';
 import '../shared/birikim_top_bar.dart';
 import 'add_holding_view_model.dart';
@@ -133,22 +134,67 @@ class _TypeCard extends StatelessWidget {
   }
 }
 
-/// Step 2: the instruments of the chosen type.
+/// Step 2: the instruments of the chosen type with their current price,
+/// a search field for crypto, and the price-time caption.
 class _InstrumentList extends StatelessWidget {
   const _InstrumentList();
 
   @override
   Widget build(BuildContext context) {
     final vm = context.watch<AddHoldingViewModel>();
-    return BirikimRowCard(
+    final c = context.colors;
+    return Column(
+      spacing: _gap,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        for (final i in vm.options)
-          BirikimListRow(
-            title: i.name,
-            subtitle: i.unit,
-            onTap: () => _go(context, vm.chooseInstrument(i)),
+        if (vm.hasSearch)
+          BirikimTextField(
+            hint: 'Ara: BTC, Ethereum…',
+            onChanged: vm.setQuery,
+            textInputAction: TextInputAction.search,
           ),
+        if (vm.noResults)
+          Padding(
+            padding: const EdgeInsets.all(_emptyPad),
+            child: Text(
+              'Sonuç yok',
+              style: ui(14, FontWeight.w500, c.inkFaint),
+              textAlign: TextAlign.center,
+            ),
+          )
+        else
+          BirikimRowCard(
+            children: [
+              for (final o in vm.rows)
+                BirikimListRow(
+                  title: o.instrument.name,
+                  subtitle: o.subtitle,
+                  badge: o.held ? const _HeldChip() : null,
+                  value: o.price,
+                  onTap: () => _go(context, vm.chooseInstrument(o.instrument)),
+                ),
+            ],
+          ),
+        Text(vm.footnote, style: ui(12, FontWeight.w400, c.inkFaint, height: 1.4)),
       ],
+    );
+  }
+}
+
+/// "Portföyde": the user already holds this instrument.
+class _HeldChip extends StatelessWidget {
+  const _HeldChip();
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Container(
+      padding: _chipPad,
+      decoration: BoxDecoration(
+        color: c.goldTint,
+        borderRadius: BorderRadius.circular(BirikimRadius.chip),
+      ),
+      child: Text('Portföyde', style: ui(11, FontWeight.w700, c.goldTintInk)),
     );
   }
 }
@@ -159,3 +205,5 @@ const _gap = 16.0;
 const _cardGap = 14.0;
 const _barWidth = 12.0, _barHeight = 40.0, _barRadius = 4.0;
 const _lineGap = 3.0;
+const _emptyPad = 20.0;
+const _chipPad = EdgeInsets.symmetric(horizontal: 8, vertical: 3);

@@ -18,6 +18,7 @@ class BirikimListRow extends StatelessWidget {
     this.secondary,
     this.secondaryColor,
     this.leading,
+    this.badge,
     this.onTap,
     this.dense = false,
   });
@@ -42,6 +43,10 @@ class BirikimListRow extends StatelessWidget {
 
   /// Optional widget before the text, e.g. the "Alış"/"Satış" chip.
   final Widget? leading;
+
+  /// Optional widget between the text and the value column, e.g. the S4
+  /// "Portföyde" chip.
+  final Widget? badge;
 
   /// Null makes the row static.
   final VoidCallback? onTap;
@@ -80,6 +85,7 @@ class BirikimListRow extends StatelessWidget {
                 ],
               ),
             ),
+            ?badge,
             if (value != null || secondary != null)
               Column(
                 spacing: _lineGap,
