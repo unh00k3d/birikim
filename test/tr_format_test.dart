@@ -12,6 +12,13 @@ void main() {
     expect(signedMoney(-5442.58, DisplayUnit.tryLira), '−5.442,58 ₺');
   });
 
+  test('allocation shares are unsigned', () {
+    expect(share(0.2510), '25,1 %');
+    expect(share(1), '100,0 %');
+    expect(share(0.03945), '3,9 %');
+    expect(share(null), '—');
+  });
+
   test('quantities', () {
     expect(quantity(6, maxDecimals: 0), '6');
     expect(quantity(0.015, maxDecimals: 8), '0,015');

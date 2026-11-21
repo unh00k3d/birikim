@@ -42,6 +42,12 @@ String pct(num? fraction) {
   return '${p < 0 ? minus : '+'}${_n1.format(p.abs())} %';
 }
 
+/// Fraction → unsigned share: 0.2510 → `25,1 %` (allocation).
+String share(num? fraction) {
+  if (fraction == null || !fraction.isFinite) return '—';
+  return '${_signed(_n1.format((fraction * 100).abs()), fraction)} %';
+}
+
 /// Quantity with up to [maxDecimals] decimals: whole coins 0, crypto 8, others 4.
 String quantity(num v, {int maxDecimals = 4}) {
   final f = switch (maxDecimals) {

@@ -3,6 +3,7 @@
 // total 633.669,38 ₺, nominal +148.659,38 ₺ (+30,7 %), real −5.442,58 ₺ (−0,9 %).
 import 'dart:math' as math;
 
+import 'package:birikim/domain/models/asset_type.dart';
 import 'package:birikim/domain/models/day.dart';
 import 'package:birikim/domain/models/display_unit.dart';
 import 'package:birikim/domain/models/holding.dart';
@@ -178,6 +179,33 @@ void main() {
       missingPrices: {},
     );
     expect(flat.gainBar.nominal, closeTo(0.1, 1e-9));
+  });
+
+  test('allocation slices match the prototype, in asset type order', () {
+    final s = PortfolioCalculator.summarize(evaluateAll(), prototypeTufe());
+    final slices = s.allocationSlices;
+    expect(slices.map((a) => a.type), AssetType.values);
+    expect(slices.map((a) => a.value).toList(), [
+      closeTo(159030, 0.005),
+      closeTo(210825, 0.005),
+      closeTo(77250, 0.005),
+      closeTo(161564.38, 0.005),
+      closeTo(25000, 0.005),
+    ]);
+    expect(slices.map((a) => (a.share * 1000).round() / 10), [25.1, 33.3, 12.2, 25.5, 3.9]);
+    expect(slices.fold(0.0, (t, a) => t + a.share), closeTo(1, 1e-9));
+  });
+
+  test('allocation leaves out empty types', () {
+    const s = PortfolioSummary(
+      totalValue: 41920,
+      netInvested: 22600,
+      realNetInvested: null,
+      allocation: {AssetType.gold: 41920, AssetType.cash: 0},
+      missingPrices: {},
+    );
+    expect(s.allocationSlices.single.type, AssetType.gold);
+    expect(s.allocationSlices.single.share, 1);
   });
 
   test('unit conversion', () {

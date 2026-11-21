@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../core/theme/birikim_theme.dart';
 import '../shared/portfolio_view_model.dart';
 import '../shared/preferences_view_model.dart';
+import 'allocation_section.dart';
 import 'dashboard_header.dart';
 import 'gain_card.dart';
 import 'total_hero.dart';
@@ -37,6 +38,7 @@ class DashboardScreen extends StatelessWidget {
             if (s != null) ...[
               TotalHero(value: vm.toUnit(s.totalValue, unit), unit: unit),
               GainCard(summary: s, unit: unit, convert: vm.toUnit, tufe: vm.tufe),
+              AllocationSection(slices: s.allocationSlices, unit: unit, convert: vm.toUnit),
             ],
           ]),
         ),

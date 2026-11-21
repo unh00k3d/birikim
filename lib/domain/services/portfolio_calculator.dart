@@ -105,6 +105,14 @@ class PortfolioSummary {
   double? get realPct =>
       realGain == null || realNetInvested! <= 0 ? null : realGain! / realNetInvested!;
 
+  /// Share of the total per asset type, in [AssetType] order; types with no
+  /// value are left out (spec S2 item 5).
+  List<AllocationSlice> get allocationSlices => [
+    for (final t in AssetType.values)
+      if ((allocation[t] ?? 0) > 0 && totalValue > 0)
+        AllocationSlice(t, allocation[t]!, allocation[t]! / totalValue),
+  ];
+
   /// How much of the nominal gain inflation ate: nominal − real, never below
   /// zero. Null when the real gain is unavailable.
   double? get inflationErosion =>
@@ -117,6 +125,19 @@ class PortfolioSummary {
     final scale = math.max(math.max(n.abs(), r.abs()), _minBarScale);
     return (nominal: math.max(0, n) / scale, real: math.max(0, r) / scale);
   }
+}
+
+/// One asset type's part of the portfolio (dashboard "Dağılım").
+class AllocationSlice {
+  const AllocationSlice(this.type, this.value, this.share);
+
+  final AssetType type;
+
+  /// ₺
+  final double value;
+
+  /// 0..1 of the priced total.
+  final double share;
 }
 
 /// Floor of the gain bar scale (1 %), so tiny returns don't fill the bar.
