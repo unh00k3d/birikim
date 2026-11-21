@@ -1,66 +1,161 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../core/routing/routes.dart';
+import '../../core/theme/birikim_theme.dart';
 import '../../domain/models/asset_type.dart';
-import '../shared/placeholder_screen.dart';
-import '../shared/portfolio_view_model.dart';
-import '../transaction_form/transaction_form_view_model.dart';
+import '../shared/birikim_card.dart';
+import '../shared/birikim_row.dart';
+import '../shared/birikim_top_bar.dart';
 import 'add_holding_view_model.dart';
 
-/// S4 — Add holding: choose type, then instrument.
+/// S4 — Add holding (design handoff "S4"): step 1 picks the asset type,
+/// step 2 the instrument. Back on step 2 returns to step 1.
 class AddHoldingScreen extends StatelessWidget {
   const AddHoldingScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
     final vm = context.watch<AddHoldingViewModel>();
-    final portfolio = context.read<PortfolioViewModel>();
-    // TODO(EPIC 4): build S4 from the design (type cards, instrument list with
-    // live price and "Portföyde" chip, crypto search).
-    return PlaceholderScreen(
-      title: 'S4 · Varlık ekle ${vm.step} / 2',
-      stories: const ['US-4.1 … US-4.4 (EPIC 4)'],
-      screenshots: const [
-        '08-S4-add-type.png',
-        '09-S4-add-gold.png',
-        '10-S4-add-crypto.png',
-        '11-S4-deposit-form.png',
-      ],
-      children: [
-        if (vm.step == 1)
-          for (final t in AssetType.values)
-            ListTile(
-              title: Text(t.label),
-              subtitle: Text(t.description),
-              onTap: () => switch (t) {
-                AssetType.deposit => Navigator.pushReplacementNamed(context, Routes.depositForm),
-                AssetType.cash => Navigator.pushReplacementNamed(
-                  context,
-                  Routes.transaction,
-                  arguments: TransactionFormArgs(
-                    instrumentId: 'TRY',
-                    holdingId: portfolio.holdingForInstrument('TRY')?.id,
-                  ),
-                ),
-                _ => vm.pickType(t),
-              },
-            )
-        else
-          for (final i in vm.options)
-            ListTile(
-              title: Text(i.name),
-              subtitle: Text(portfolio.holdingForInstrument(i.id) != null ? 'Portföyde' : i.unit),
-              onTap: () => Navigator.pushReplacementNamed(
-                context,
-                Routes.transaction,
-                arguments: TransactionFormArgs(
-                  instrumentId: i.id,
-                  holdingId: portfolio.holdingForInstrument(i.id)?.id,
-                ),
-              ),
+    final c = context.colors;
+    final type = vm.type;
+
+    return PopScope(
+      canPop: vm.step == 1,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) vm.back();
+      },
+      child: Scaffold(
+        appBar: BirikimTopBar(
+          title: 'Varlık ekle',
+          caption: vm.stepCaption,
+          onBack: type == null ? null : vm.back,
+        ),
+        body: ListView(
+          padding: _contentPad,
+          children: [
+            Text(
+              type == null ? 'Ne eklemek istersiniz?' : type.label,
+              style: display(30, c.ink, height: 1.15),
             ),
+            const SizedBox(height: _gap),
+            if (type == null) const _TypeList() else const _InstrumentList(),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Opens where the ViewModel says S4 continues, replacing S4 so saving
+/// returns to wherever S4 was opened from.
+void _go(BuildContext context, AddHoldingNext next) =>
+    Navigator.pushReplacementNamed(context, next.route, arguments: next.arguments);
+
+/// Step 1: one card per asset type.
+class _TypeList extends StatelessWidget {
+  const _TypeList();
+
+  @override
+  Widget build(BuildContext context) {
+    final vm = context.read<AddHoldingViewModel>();
+    return Column(
+      spacing: BirikimSpace.gridGap,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final t in AssetType.values)
+          _TypeCard(
+            type: t,
+            onTap: () {
+              final next = vm.chooseType(t);
+              if (next != null) _go(context, next);
+            },
+          ),
       ],
     );
   }
 }
+
+/// Colour bar, type name and description, and "›" (handoff S4 step 1).
+class _TypeCard extends StatelessWidget {
+  const _TypeCard({required this.type, required this.onTap});
+
+  final AssetType type;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Semantics(
+      button: true,
+      child: BirikimCard(
+        padding: EdgeInsets.zero,
+        radius: BirikimRadius.row,
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            onTap: onTap,
+            highlightColor: c.surfaceHighlight,
+            splashFactory: NoSplash.splashFactory,
+            child: Padding(
+              padding: const EdgeInsets.all(BirikimSpace.cardPad),
+              child: Row(
+                spacing: _cardGap,
+                children: [
+                  Container(
+                    width: _barWidth,
+                    height: _barHeight,
+                    decoration: BoxDecoration(
+                      color: type.color,
+                      borderRadius: BorderRadius.circular(_barRadius),
+                    ),
+                  ),
+                  Expanded(
+                    child: Column(
+                      spacing: _lineGap,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(type.label, style: ui(16, FontWeight.w600, c.ink)),
+                        Text(
+                          type.description,
+                          style: ui(13, FontWeight.w400, c.inkMuted, height: 1.35),
+                        ),
+                      ],
+                    ),
+                  ),
+                  ExcludeSemantics(child: Text('›', style: ui(20, FontWeight.w400, c.inkFaint))),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Step 2: the instruments of the chosen type.
+class _InstrumentList extends StatelessWidget {
+  const _InstrumentList();
+
+  @override
+  Widget build(BuildContext context) {
+    final vm = context.watch<AddHoldingViewModel>();
+    return BirikimRowCard(
+      children: [
+        for (final i in vm.options)
+          BirikimListRow(
+            title: i.name,
+            subtitle: i.unit,
+            onTap: () => _go(context, vm.chooseInstrument(i)),
+          ),
+      ],
+    );
+  }
+}
+
+// Layout values from the prototype that have no token of their own.
+const _contentPad = EdgeInsets.fromLTRB(BirikimSpace.screenX, 4, BirikimSpace.screenX, 40);
+const _gap = 16.0;
+const _cardGap = 14.0;
+const _barWidth = 12.0, _barHeight = 40.0, _barRadius = 4.0;
+const _lineGap = 3.0;

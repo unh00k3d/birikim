@@ -145,7 +145,7 @@ class _MaterialApp extends StatelessWidget {
     return switch (s.name) {
       Routes.holding => HoldingDetailScreen(holdingId: s.arguments as String),
       Routes.addHolding => ChangeNotifierProvider(
-        create: (_) => AddHoldingViewModel(),
+        create: (_) => AddHoldingViewModel(portfolio: c.read<PortfolioViewModel>()),
         child: const AddHoldingScreen(),
       ),
       Routes.depositForm => ChangeNotifierProvider(
