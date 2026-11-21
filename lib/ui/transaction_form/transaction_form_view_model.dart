@@ -36,7 +36,9 @@ class TransactionFormViewModel extends ChangeNotifier {
     required this.existing,
     required this.marketPriceOn,
   }) : _repo = repository,
-       side = args.editing?.side ?? args.side,
+       side = instrumentById(args.instrumentId).type == AssetType.cash
+           ? TxSide.buy
+           : args.editing?.side ?? args.side,
        date = args.editing?.date ?? dayOnly(DateTime.now()) {
     final e = args.editing;
     if (e != null) {
@@ -66,12 +68,30 @@ class TransactionFormViewModel extends ChangeNotifier {
   String? error;
 
   Instrument get instrument => instrumentById(args.instrumentId);
+
+  /// TL cash: one "Tutar (₺)" field, always a buy at 1 ₺, no fee or note.
   bool get isCash => instrument.type == AssetType.cash;
   bool get isEditing => args.editing != null;
 
+  /// Top bar title (handoff S5).
+  String get title {
+    if (isEditing) return 'İşlemi düzenle';
+    if (isCash) return 'Nakit ekle';
+    return side == TxSide.buy ? 'Alış ekle' : 'Satış ekle';
+  }
+
+  /// "Miktar (adet)", "Miktar (USD)"; "Tutar (₺)" for cash.
+  String get quantityLabel => isCash ? 'Tutar (₺)' : 'Miktar (${instrument.unit})';
+
   double? get quantity => f.parseNumber(quantityText);
   double? get price => isCash ? 1 : f.parseNumber(priceText);
-  double get fee => f.parseNumber(feeText) ?? 0;
+  double get fee => isCash ? 0 : f.parseNumber(feeText) ?? 0;
+
+  bool get _isToday => date == dayOnly(DateTime.now());
+
+  /// Today's market price, for the hint under the price; null for other
+  /// dates (no price history yet) or when no price is known.
+  double? get marketPrice => isCash || !_isToday ? null : marketPriceOn(args.instrumentId, date);
 
   /// "Bu tarih 10 yıldan eski" warning.
   bool get dateIsVeryOld =>
@@ -84,11 +104,17 @@ class TransactionFormViewModel extends ChangeNotifier {
   /// "O tarihte elde" — quantity held on the chosen date.
   double get heldOnDate => PortfolioCalculator.quantityOn(_others, date);
 
-  /// Live summary: Tutar (quantity × price).
-  double? get amount => quantity != null && price != null ? quantity! * price! : null;
+  ({double amount, double total})? get _trade {
+    final q = quantity, p = price;
+    if (q == null || p == null || q <= 0 || p <= 0) return null;
+    return PortfolioCalculator.tradeTotal(side, quantity: q, price: p, fee: fee);
+  }
+
+  /// Live summary: Tutar (quantity × price); null until both are entered.
+  double? get amount => _trade?.amount;
 
   /// Live summary: Toplam (fee added to buys, deducted from sells).
-  double? get total => amount == null ? null : (side == TxSide.buy ? amount! + fee : amount! - fee);
+  double? get total => _trade?.total;
 
   /// Live summary for sells: "Gerçekleşecek kâr/zarar".
   double? get realisedPreview {
@@ -123,9 +149,11 @@ class TransactionFormViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Puts today's market price in the price field; other dates have no
+  /// price yet, so the field is cleared for the user to fill in.
   void _prefillPrice() {
-    final p = marketPriceOn(args.instrumentId, date);
-    if (p != null) priceText = f.n2(p);
+    final p = marketPrice;
+    priceText = p == null ? '' : f.n2(p);
   }
 
   PortfolioTransaction _draft(String holdingId) => PortfolioTransaction(

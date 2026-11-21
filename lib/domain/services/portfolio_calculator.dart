@@ -296,6 +296,18 @@ class PortfolioCalculator {
     return true;
   }
 
+  /// S5 summary for a trade not yet saved: Tutar = [quantity] × [price], and
+  /// Toplam with the [fee] added to a buy or deducted from a sell (spec §5 S5).
+  static ({double amount, double total}) tradeTotal(
+    TxSide side, {
+    required double quantity,
+    required double price,
+    double fee = 0,
+  }) {
+    final amount = quantity * price;
+    return (amount: amount, total: side == TxSide.buy ? amount + fee : amount - fee);
+  }
+
   /// Quantity held on [date], counting only transactions on or before it.
   static double quantityOn(Iterable<PortfolioTransaction> txs, DateTime date) =>
       evaluateMarket(txs, price: null, asOf: date).quantity;

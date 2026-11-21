@@ -153,6 +153,18 @@ void main() {
     expect(PortfolioCalculator.quantityOn(txs, parseDay('2026-01-20')), 10);
   });
 
+  test('trade total adds the fee to a buy and deducts it from a sell', () {
+    // S5 buy design: 2 çeyrek × 10.480 = 20.960,00, no fee.
+    final b = PortfolioCalculator.tradeTotal(buy, quantity: 2, price: 10480);
+    expect(b.amount, 20960);
+    expect(b.total, 20960);
+    final withFee = PortfolioCalculator.tradeTotal(buy, quantity: 2, price: 10480, fee: 40);
+    expect(withFee.total, 21000);
+    final s = PortfolioCalculator.tradeTotal(sell, quantity: 500, price: 46.85, fee: 25);
+    expect(s.amount, closeTo(23425, 1e-9));
+    expect(s.total, closeTo(23400, 1e-9));
+  });
+
   test('gain card: inflation erosion and comparison bar', () {
     final s = PortfolioCalculator.summarize(evaluateAll(), prototypeTufe());
     // Real is a loss: inflation ate the whole nominal gain and then some.

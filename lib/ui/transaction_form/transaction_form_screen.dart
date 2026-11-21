@@ -1,28 +1,355 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
-import '../shared/placeholder_screen.dart';
+import '../../core/format/tr_format.dart' as f;
+import '../../core/routing/routes.dart';
+import '../../core/theme/birikim_theme.dart';
+import '../../domain/models/day.dart';
+import '../../domain/models/portfolio_transaction.dart';
+import '../shared/birikim_button.dart';
+import '../shared/birikim_card.dart';
+import '../shared/birikim_input.dart';
+import '../shared/birikim_segmented.dart';
+import '../shared/birikim_toast.dart';
+import '../shared/birikim_top_bar.dart';
 import 'transaction_form_view_model.dart';
 
-/// S5 — Add / edit transaction.
-class TransactionFormScreen extends StatelessWidget {
+/// S5 — Add / edit transaction (design handoff "S5"): Alış | Satış, the
+/// read-only instrument, date, quantity and price, fee and note, a live
+/// summary and a pinned "Kaydet". TL cash has a single "Tutar (₺)" field.
+class TransactionFormScreen extends StatefulWidget {
   const TransactionFormScreen({super.key});
+
+  @override
+  State<TransactionFormScreen> createState() => _TransactionFormScreenState();
+}
+
+class _TransactionFormScreenState extends State<TransactionFormScreen> {
+  late final TransactionFormViewModel _vm = context.read<TransactionFormViewModel>();
+  late final _quantity = TextEditingController(text: _vm.quantityText);
+  late final _price = TextEditingController(text: _vm.priceText);
+  late final _fee = TextEditingController(text: _vm.feeText);
+  late final _note = TextEditingController(text: _vm.note);
+
+  @override
+  void dispose() {
+    _quantity.dispose();
+    _price.dispose();
+    _fee.dispose();
+    _note.dispose();
+    super.dispose();
+  }
+
+  Future<void> _pickDate() async {
+    final today = dayOnly(DateTime.now());
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _vm.date.isAfter(today) ? today : _vm.date,
+      firstDate: DateTime.utc(_firstYear),
+      lastDate: today,
+    );
+    if (picked == null) return;
+    _vm.setDate(picked);
+    // An untouched price follows the date (today's price, or empty).
+    if (!_vm.priceTouched) _price.text = _vm.priceText;
+  }
+
+  Future<void> _save() async {
+    final id = await _vm.save();
+    if (id == null || !mounted) return;
+    HapticFeedback.mediumImpact();
+    showBirikimToast(context, 'İşlem kaydedildi.');
+    // Saving always lands on S3 of the holding, over the dashboard.
+    Navigator.pushNamedAndRemoveUntil(context, Routes.holding, (r) => r.isFirst, arguments: id);
+  }
 
   @override
   Widget build(BuildContext context) {
     final vm = context.watch<TransactionFormViewModel>();
-    // TODO(EPIC 5): build S5 from the design. The ViewModel handles price
-    // prefill, Turkish number parsing, live summary, every validation rule
-    // and saving (offline-safe).
-    return PlaceholderScreen(
-      title: 'S5 · ${vm.isEditing ? 'İşlemi düzenle' : vm.instrument.name}',
-      stories: const ['US-5.1 … US-5.6 (EPIC 5)'],
-      screenshots: const [
-        '12-S5-buy.png',
-        '13-S5-sell.png',
-        '37-state-oversell-error.png',
-        '32-state-offline-pending-tx.png',
+    final c = context.colors;
+
+    return Scaffold(
+      appBar: BirikimTopBar.cancel(title: vm.title, onCancel: () => Navigator.maybePop(context)),
+      body: Column(
+        children: [
+          Expanded(
+            child: ListView(
+              padding: _contentPad,
+              children: [
+                for (final (i, w) in _fields(vm, c).indexed) ...[
+                  if (i > 0) const SizedBox(height: _gap),
+                  w,
+                ],
+              ],
+            ),
+          ),
+          _SaveBar(onSave: vm.saving ? null : _save),
+        ],
+      ),
+    );
+  }
+
+  List<Widget> _fields(TransactionFormViewModel vm, BirikimColors c) {
+    final quantity = BirikimNumberField(
+      label: vm.quantityLabel,
+      hint: '0',
+      controller: _quantity,
+      onChanged: (_) => vm.setQuantity(_quantity.text),
+      large: true,
+    );
+    final market = vm.marketPrice;
+    return [
+      if (vm.isCash)
+        Text('TL nakit', style: display(28, c.ink, height: 1.15))
+      else ...[
+        BirikimSegmented<TxSide>(
+          segments: const [
+            BirikimSegment(TxSide.buy, 'Alış'),
+            BirikimSegment(TxSide.sell, 'Satış'),
+          ],
+          selected: vm.side,
+          onChanged: vm.setSide,
+          activeColor: vm.side == TxSide.sell ? c.negative : c.ink,
+          height: _sideHeight,
+          fontSize: 15,
+        ),
+        _InstrumentRow(name: vm.instrument.name),
+      ],
+      _DateField(date: vm.date, onTap: _pickDate),
+      if (vm.dateIsVeryOld)
+        Text(
+          'Bu tarih 10 yıldan eski. Doğru olduğundan emin misiniz?',
+          style: ui(13, FontWeight.w500, c.link),
+        ),
+      if (vm.isCash)
+        quantity
+      else
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: _gap + _hintPull,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: BirikimSpace.gridGap,
+              children: [
+                Expanded(flex: 100, child: quantity),
+                Expanded(
+                  flex: 125,
+                  child: BirikimNumberField(
+                    label: 'Birim fiyat (₺)',
+                    controller: _price,
+                    onChanged: (_) => vm.setPrice(_price.text),
+                    large: true,
+                  ),
+                ),
+              ],
+            ),
+            if (market != null)
+              Text(
+                'Bugünün piyasa fiyatı: ${f.tl(market)}. Kuyumcu fiyatınız farklıysa değiştirin.',
+                style: ui(12, FontWeight.w400, c.inkFaint, height: 1.4),
+              ),
+          ],
+        ),
+      if (!vm.isCash)
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: BirikimSpace.gridGap,
+          children: [
+            Expanded(
+              flex: 100,
+              child: BirikimNumberField(
+                label: 'Komisyon (₺)',
+                hint: '0',
+                controller: _fee,
+                onChanged: (_) => vm.setFee(_fee.text),
+              ),
+            ),
+            Expanded(
+              flex: 160,
+              child: BirikimTextField(
+                label: 'Not',
+                hint: 'ör. Kuyumcu',
+                controller: _note,
+                onChanged: vm.setNote,
+                maxLength: _noteMax,
+              ),
+            ),
+          ],
+        ),
+      _Summary(vm: vm),
+    ];
+  }
+}
+
+/// "Enstrüman" and the instrument name on a `track` fill; not editable.
+class _InstrumentRow extends StatelessWidget {
+  const _InstrumentRow({required this.name});
+
+  final String name;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Container(
+      padding: _instrumentPad,
+      decoration: BoxDecoration(
+        color: c.track,
+        borderRadius: BorderRadius.circular(BirikimRadius.input),
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text('Enstrüman', style: ui(14, FontWeight.w500, c.inkMuted)),
+          Text(name, style: ui(14, FontWeight.w600, c.ink)),
+        ],
+      ),
+    );
+  }
+}
+
+/// "Tarih": a field-styled box that opens the date picker (max today).
+class _DateField extends StatelessWidget {
+  const _DateField({required this.date, required this.onTap});
+
+  final DateTime date;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: BirikimSpace.labelGap,
+      children: [
+        Text('Tarih', style: ui(13, FontWeight.w500, c.inkMuted)),
+        Semantics(
+          button: true,
+          label: 'Tarih ${f.date(date)}',
+          excludeSemantics: true,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: onTap,
+            child: Container(
+              height: BirikimSize.input,
+              padding: const EdgeInsets.symmetric(horizontal: BirikimSpace.inputPadX),
+              decoration: BoxDecoration(
+                color: c.surface,
+                borderRadius: BorderRadius.circular(BirikimRadius.input),
+                border: Border.all(color: c.borderInput),
+              ),
+              child: Row(
+                children: [
+                  Expanded(child: Text(f.date(date), style: ui(16, FontWeight.w500, c.ink))),
+                  Icon(Icons.calendar_today_outlined, size: _iconSize, color: c.ink),
+                ],
+              ),
+            ),
+          ),
+        ),
       ],
     );
   }
 }
+
+/// Live summary card: Tutar, Komisyon and Toplam (cash: Toplam only).
+class _Summary extends StatelessWidget {
+  const _Summary({required this.vm});
+
+  final TransactionFormViewModel vm;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final amount = vm.amount, total = vm.total;
+    final rows = <(String, String, Color)>[
+      if (!vm.isCash) ...[
+        ('Tutar', amount == null ? '—' : f.tl(amount), c.ink),
+        (vm.side == TxSide.buy ? 'Komisyon (eklenir)' : 'Komisyon (düşülür)', f.tl(vm.fee), c.ink),
+      ],
+    ];
+    return BirikimCard(
+      padding: _summaryPad,
+      radius: BirikimRadius.row,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: _summaryGap,
+        children: [
+          for (final (k, v, color) in rows)
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              spacing: BirikimSpace.fieldGap,
+              children: [
+                Flexible(child: Text(k, style: ui(14, FontWeight.w500, c.inkMuted))),
+                Text(v, style: ui(14, FontWeight.w600, color)),
+              ],
+            ),
+          Container(
+            padding: EdgeInsets.only(top: rows.isEmpty ? 0 : _summaryGap),
+            decoration: rows.isEmpty
+                ? null
+                : BoxDecoration(
+                    border: Border(top: BorderSide(color: c.divider)),
+                  ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              crossAxisAlignment: CrossAxisAlignment.baseline,
+              textBaseline: TextBaseline.alphabetic,
+              children: [
+                Text('Toplam', style: ui(14, FontWeight.w600, c.ink)),
+                Flexible(
+                  child: Text(
+                    total == null ? '—' : f.tl(total),
+                    style: display(26, c.ink),
+                    textAlign: TextAlign.end,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The pinned "Kaydet" bar: paper with a top border.
+class _SaveBar extends StatelessWidget {
+  const _SaveBar({required this.onSave});
+
+  final VoidCallback? onSave;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Container(
+      decoration: BoxDecoration(
+        color: c.bg,
+        border: Border(top: BorderSide(color: c.border)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: _barPad,
+          child: BirikimButton(label: 'Kaydet', onPressed: onSave),
+        ),
+      ),
+    );
+  }
+}
+
+// Layout values from the prototype that have no token of their own.
+const _contentPad = EdgeInsets.fromLTRB(BirikimSpace.screenX, 4, BirikimSpace.screenX, 40);
+const _gap = 14.0;
+const _sideHeight = 42.0;
+const _instrumentPad = EdgeInsets.symmetric(horizontal: 14, vertical: 12);
+
+/// The price hint sits 6 dp closer to the fields than the usual gap.
+const _hintPull = -6.0;
+const _noteMax = 60;
+const _iconSize = 18.0;
+const _summaryPad = EdgeInsets.symmetric(horizontal: 16, vertical: 14);
+const _summaryGap = 10.0;
+const _barPad = EdgeInsets.fromLTRB(BirikimSpace.screenX, 12, BirikimSpace.screenX, 20);
+const _firstYear = 1950;
