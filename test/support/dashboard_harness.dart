@@ -1,0 +1,133 @@
+// Pumps the S2 dashboard with fakes for every repository, so widget tests
+// run without platform channels, timers or bundled assets.
+import 'package:birikim/core/theme/birikim_theme.dart';
+import 'package:birikim/data/repositories/in_memory_portfolio_repository.dart';
+import 'package:birikim/data/repositories/inflation_repository.dart';
+import 'package:birikim/data/repositories/price_repository.dart';
+import 'package:birikim/data/repositories/settings_repository.dart';
+import 'package:birikim/data/sample/sample_portfolio.dart';
+import 'package:birikim/domain/models/display_unit.dart';
+import 'package:birikim/domain/models/holding.dart';
+import 'package:birikim/domain/models/portfolio_transaction.dart';
+import 'package:birikim/domain/models/price_snapshot.dart';
+import 'package:birikim/domain/models/tufe_series.dart';
+import 'package:birikim/ui/dashboard/dashboard_screen.dart';
+import 'package:birikim/ui/shared/portfolio_view_model.dart';
+import 'package:birikim/ui/shared/preferences_view_model.dart';
+import 'package:connectivity_plus/connectivity_plus.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+class FakeConnectivity implements Connectivity {
+  @override
+  Future<List<ConnectivityResult>> checkConnectivity() async => [ConnectivityResult.wifi];
+
+  @override
+  Stream<List<ConnectivityResult>> get onConnectivityChanged => const Stream.empty();
+}
+
+/// Returns [snapshot] at once, for both the cache and a refresh.
+class FakePriceRepository implements PriceRepository {
+  FakePriceRepository(this.snapshot);
+
+  final PriceSnapshot snapshot;
+
+  @override
+  Future<PriceSnapshot> loadCached() async => snapshot;
+
+  @override
+  Future<PriceSnapshot> refresh() async => snapshot;
+
+  @override
+  Future<PriceHistory> history(String instrumentId, {DateTime? from}) async =>
+      PriceHistory(instrumentId, const {});
+
+  @override
+  Future<void> syncHistory() async {}
+}
+
+class FakeInflationRepository implements InflationRepository {
+  FakeInflationRepository(this.series);
+
+  final TufeSeries series;
+
+  @override
+  Stream<TufeSeries> watch() => Stream.value(series);
+}
+
+/// The sample prices, fetched just now.
+PriceSnapshot samplePrices({Set<String> failed = const {}, Map<String, DateTime>? lastKnownAt}) =>
+    PriceSnapshot(
+      prices: SamplePriceRepository.prices,
+      asOf: DateTime.now(),
+      failed: failed,
+      lastKnownAt: lastKnownAt ?? const {},
+    );
+
+/// Synthetic monthly TÜFE from [first] to Sep 2026, +2 % a month.
+TufeSeries syntheticTufe({String first = '2024-01'}) {
+  final m = <String, double>{};
+  var y = int.parse(first.substring(0, 4)), mo = int.parse(first.substring(5));
+  var v = 1000.0;
+  while (y < 2026 || (y == 2026 && mo <= 9)) {
+    m['$y-${mo.toString().padLeft(2, '0')}'] = v;
+    v *= 1.02;
+    if (++mo > 12) (y, mo) = (y + 1, 1);
+  }
+  return TufeSeries(m);
+}
+
+/// Pumps [DashboardScreen] with the given portfolio (the design's sample by
+/// default). Named routes render a `route:<name>:<args>` text so tests can
+/// check navigation.
+Future<PortfolioViewModel> pumpDashboard(
+  WidgetTester tester, {
+  List<Holding>? holdings,
+  List<PortfolioTransaction>? transactions,
+  PriceSnapshot? prices,
+  TufeSeries? tufe,
+  DisplayUnit unit = DisplayUnit.tryLira,
+  Brightness brightness = Brightness.light,
+}) async {
+  SharedPreferences.setMockInitialValues({'unit': unit.code});
+  final settings = SettingsRepository(await SharedPreferences.getInstance());
+  final vm = PortfolioViewModel(
+    uid: 'local',
+    portfolio: InMemoryPortfolioRepository(
+      holdings: holdings ?? sampleHoldings,
+      transactions: transactions ?? sampleTransactions,
+    ),
+    prices: FakePriceRepository(prices ?? samplePrices()),
+    inflation: FakeInflationRepository(tufe ?? syntheticTufe()),
+    connectivity: FakeConnectivity(),
+  );
+  addTearDown(vm.dispose);
+
+  await tester.pumpWidget(
+    MultiProvider(
+      providers: [
+        ChangeNotifierProvider(create: (_) => PreferencesViewModel(settings)),
+        ChangeNotifierProvider.value(value: vm),
+      ],
+      child: MaterialApp(
+        debugShowCheckedModeBanner: false,
+        theme: birikimTheme(brightness),
+        home: const DashboardScreen(),
+        onGenerateRoute: (s) => MaterialPageRoute(
+          settings: s,
+          builder: (_) => Scaffold(body: Text('route:${s.name}:${s.arguments}')),
+        ),
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
+  return vm;
+}
+
+/// Scrolls the dashboard until [finder] is built and visible.
+Future<void> scrollTo(WidgetTester tester, Finder finder) async {
+  await tester.scrollUntilVisible(finder, 200, scrollable: find.byType(Scrollable).first);
+  await tester.pumpAndSettle();
+}

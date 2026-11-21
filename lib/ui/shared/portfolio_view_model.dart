@@ -75,6 +75,16 @@ class PortfolioViewModel extends ChangeNotifier {
   bool get isEmpty => loaded && holdings.isEmpty;
   bool get hasPendingSync => transactions.any((t) => t.pendingSync);
 
+  /// True once a price snapshot (cached or fresh) is on hand.
+  bool get hasPrices => priceSnapshot.prices.isNotEmpty;
+
+  /// True if [h]'s live price could not be fetched (its last known price is used).
+  bool priceFailed(Holding h) =>
+      h is MarketHolding && priceSnapshot.failed.contains(h.instrumentId);
+
+  /// Number of the user's holdings whose live price could not be fetched.
+  int get failedHoldingCount => holdings.where(priceFailed).length;
+
   PriceStatus get status {
     if (refreshing) return PriceStatus.refreshing;
     if (offline) return PriceStatus.offline;
