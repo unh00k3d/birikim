@@ -134,6 +134,13 @@ void main() {
     final s = PortfolioCalculator.summarize(r, prototypeTufe());
     expect(s.missingPrices, {'h4'});
     expect(s.totalValue, closeTo(633669.38 - 77250, 0.005));
+
+    // The unpriced holding's cost is left out too, so it can't read as a loss.
+    final all = PortfolioCalculator.summarize(evaluateAll(), prototypeTufe());
+    final btc = r.entries.firstWhere((e) => e.key.id == 'h4').value;
+    expect(s.netInvested, closeTo(all.netInvested - btc.netInvested, 0.005));
+    expect(s.nominalGain, closeTo(all.nominalGain - (77250 - btc.netInvested), 0.005));
+    expect(s.realNetInvested, isNotNull);
   });
 
   test('oversell detection', () {

@@ -250,12 +250,14 @@ class PortfolioCalculator {
     final allocation = <AssetType, double>{};
     final missing = <String>{};
     results.forEach((h, r) {
-      net += r.netInvested;
-      allFlows.addAll(r.flows);
+      // An unpriced holding is left out of the cost as well as the value,
+      // so a failed price can't show up as a loss.
       if (r.value == null) {
         missing.add(h.id);
         return;
       }
+      net += r.netInvested;
+      allFlows.addAll(r.flows);
       total += r.value!;
       allocation[h.type] = (allocation[h.type] ?? 0) + r.value!;
     });
