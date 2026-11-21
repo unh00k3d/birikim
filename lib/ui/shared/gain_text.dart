@@ -26,6 +26,7 @@ class GainText extends StatelessWidget {
     this.prefix,
     this.size = 13,
     this.weight = FontWeight.w600,
+    this.height,
     this.textAlign,
   });
 
@@ -42,6 +43,9 @@ class GainText extends StatelessWidget {
   /// 13/600 in holding rows, 14/600 on the detail header, 22/600 on the gain card.
   final double size;
   final FontWeight weight;
+
+  /// Line height; 1 on the gain card (`type.gainPct`).
+  final double? height;
   final TextAlign? textAlign;
 
   bool get _known => amount != null || percent != null;
@@ -60,7 +64,7 @@ class GainText extends StatelessWidget {
     final c = context.colors;
     return Text(
       '${prefix ?? ''}$value',
-      style: ui(size, weight, c.gain(amount ?? percent)),
+      style: ui(size, weight, c.gain(amount ?? percent), height: height),
       textAlign: textAlign,
     );
   }

@@ -145,6 +145,41 @@ void main() {
     expect(PortfolioCalculator.quantityOn(txs, parseDay('2026-01-20')), 10);
   });
 
+  test('gain card: inflation erosion and comparison bar', () {
+    final s = PortfolioCalculator.summarize(evaluateAll(), prototypeTufe());
+    // Real is a loss: inflation ate the whole nominal gain and then some.
+    expect(s.inflationErosion, closeTo(148659.38 + 5442.58, 0.01));
+    expect(s.gainBar.nominal, 1);
+    expect(s.gainBar.real, 0);
+
+    // Design F1: nominal +85,5 %, real +33,7 % → real fills ~39 % of the bar.
+    const f1 = PortfolioSummary(
+      totalValue: 41920,
+      netInvested: 22600,
+      realNetInvested: 31344.93,
+      allocation: {},
+      missingPrices: {},
+    );
+    expect(f1.inflationErosion, closeTo(19320 - 10575.07, 0.005));
+    expect(f1.gainBar.nominal, 1);
+    expect(f1.gainBar.real, closeTo(f1.realPct! / f1.nominalPct!, 1e-9));
+
+    // Unavailable real return: no erosion, bar scaled to nominal alone.
+    final na = PortfolioCalculator.summarize(evaluateAll(), TufeSeries({'2025-01': 100}));
+    expect(na.inflationErosion, isNull);
+    expect(na.gainBar, (nominal: 1.0, real: 0.0));
+
+    // Tiny returns don't fill the bar.
+    const flat = PortfolioSummary(
+      totalValue: 1001,
+      netInvested: 1000,
+      realNetInvested: 1000,
+      allocation: {},
+      missingPrices: {},
+    );
+    expect(flat.gainBar.nominal, closeTo(0.1, 1e-9));
+  });
+
   test('unit conversion', () {
     expect(
       PortfolioCalculator.convert(633669.38, DisplayUnit.usd, usdTry: 46.85, gramGoldTry: 6410),

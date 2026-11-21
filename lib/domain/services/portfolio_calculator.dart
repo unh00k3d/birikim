@@ -104,7 +104,23 @@ class PortfolioSummary {
   double? get realGain => realNetInvested == null ? null : totalValue - realNetInvested!;
   double? get realPct =>
       realGain == null || realNetInvested! <= 0 ? null : realGain! / realNetInvested!;
+
+  /// How much of the nominal gain inflation ate: nominal − real, never below
+  /// zero. Null when the real gain is unavailable.
+  double? get inflationErosion =>
+      realGain == null ? null : math.max(0, nominalGain - realGain!).toDouble();
+
+  /// Fill widths (0..1) of the gain card's comparison bar: each return
+  /// relative to the larger of the two in absolute terms; losses fill nothing.
+  ({double nominal, double real}) get gainBar {
+    final n = nominalPct ?? 0, r = realPct ?? 0;
+    final scale = math.max(math.max(n.abs(), r.abs()), _minBarScale);
+    return (nominal: math.max(0, n) / scale, real: math.max(0, r) / scale);
+  }
 }
+
+/// Floor of the gain bar scale (1 %), so tiny returns don't fill the bar.
+const _minBarScale = 0.01;
 
 class PortfolioCalculator {
   const PortfolioCalculator._();

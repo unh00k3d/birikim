@@ -66,14 +66,14 @@ PriceSnapshot samplePrices({Set<String> failed = const {}, Map<String, DateTime>
       lastKnownAt: lastKnownAt ?? const {},
     );
 
-/// Synthetic monthly TÜFE from [first] to Sep 2026, +2 % a month.
-TufeSeries syntheticTufe({String first = '2024-01'}) {
+/// Synthetic monthly TÜFE from [first] to Sep 2026, rising [monthly] a month.
+TufeSeries syntheticTufe({String first = '2024-01', double monthly = 0.02}) {
   final m = <String, double>{};
   var y = int.parse(first.substring(0, 4)), mo = int.parse(first.substring(5));
   var v = 1000.0;
   while (y < 2026 || (y == 2026 && mo <= 9)) {
     m['$y-${mo.toString().padLeft(2, '0')}'] = v;
-    v *= 1.02;
+    v *= 1 + monthly;
     if (++mo > 12) (y, mo) = (y + 1, 1);
   }
   return TufeSeries(m);

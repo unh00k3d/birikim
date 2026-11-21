@@ -5,6 +5,7 @@ import '../../core/theme/birikim_theme.dart';
 import '../shared/portfolio_view_model.dart';
 import '../shared/preferences_view_model.dart';
 import 'dashboard_header.dart';
+import 'gain_card.dart';
 import 'total_hero.dart';
 
 /// S2 — Dashboard (root). One scrolling column with an 18 dp gap; every
@@ -33,7 +34,10 @@ class DashboardScreen extends StatelessWidget {
             const DashboardHeader(),
             const PriceStatusChip(),
             const UnitSwitcher(),
-            if (s != null) TotalHero(value: vm.toUnit(s.totalValue, unit), unit: unit),
+            if (s != null) ...[
+              TotalHero(value: vm.toUnit(s.totalValue, unit), unit: unit),
+              GainCard(summary: s, unit: unit, convert: vm.toUnit, tufe: vm.tufe),
+            ],
           ]),
         ),
       ),
