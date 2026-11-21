@@ -13,6 +13,7 @@ import '../shared/birikim_card.dart';
 import '../shared/birikim_input.dart';
 import '../shared/birikim_segmented.dart';
 import '../shared/birikim_toast.dart';
+import '../shared/confirm_sheet.dart';
 import '../shared/birikim_top_bar.dart';
 import 'transaction_form_view_model.dart';
 
@@ -60,9 +61,32 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
     final id = await _vm.save();
     if (id == null || !mounted) return;
     HapticFeedback.mediumImpact();
-    showBirikimToast(context, 'İşlem kaydedildi.');
-    // Saving always lands on S3 of the holding, over the dashboard.
-    Navigator.pushNamedAndRemoveUntil(context, Routes.holding, (r) => r.isFirst, arguments: id);
+    _done(_vm.savedMessage, id);
+  }
+
+  Future<void> _delete() async {
+    final confirmed = await showConfirmSheet(
+      context,
+      title: 'İşlem silinsin mi?',
+      body: 'Bu işlem kalıcı olarak silinir; miktar ve getiri yeniden hesaplanır.',
+      confirmLabel: 'Sil',
+    );
+    if (!confirmed || !mounted) return;
+    final id = await _vm.delete();
+    if (id == null || !mounted) return;
+    _done('İşlem silindi.', id);
+  }
+
+  /// Shows the toast and lands on S3 of the holding, over the dashboard,
+  /// whether S5 was opened from S3 or from S4.
+  void _done(String message, String holdingId) {
+    showBirikimToast(context, message);
+    Navigator.pushNamedAndRemoveUntil(
+      context,
+      Routes.holding,
+      (r) => r.isFirst,
+      arguments: holdingId,
+    );
   }
 
   @override
@@ -183,6 +207,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
         ),
       _Summary(vm: vm),
       if (vm.error != null) _ErrorBox(message: vm.error!, shakes: vm.errorCount),
+      if (vm.isEditing) BirikimButton.textDanger(label: 'İşlemi sil', onPressed: _delete),
     ];
   }
 }

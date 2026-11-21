@@ -17,6 +17,11 @@ class TransactionFormArgs {
     this.editing,
   });
 
+  /// Opens S5 on an existing transaction [tx] of [instrumentId] to edit or
+  /// delete it (S3 → S5, US-3.4).
+  TransactionFormArgs.edit(PortfolioTransaction tx, {required String instrumentId})
+    : this(instrumentId: instrumentId, holdingId: tx.holdingId, side: tx.side, editing: tx);
+
   final String instrumentId;
 
   /// Null when this is the first purchase of a new holding (S4 → S5).
@@ -111,6 +116,9 @@ class TransactionFormViewModel extends ChangeNotifier {
   bool get dateIsVeryOld =>
       date.isBefore(dayOnly(DateTime.now()).subtract(const Duration(days: 3652)));
 
+  /// The holding the transaction belongs to; null before a first purchase.
+  String? get _holdingId => args.holdingId ?? args.editing?.holdingId;
+
   /// Transactions of the holding other than the one being edited.
   List<PortfolioTransaction> get _others =>
       existing.where((t) => t.id != args.editing?.id).toList();
@@ -201,7 +209,7 @@ class TransactionFormViewModel extends ChangeNotifier {
       return 'Bu tarihte en fazla ${f.quantity(heldOnDate, maxDecimals: instrument.maxDecimals)} '
           '${instrument.unit} satabilirsiniz.';
     }
-    final all = [..._others, _draft(args.holdingId ?? '_new')];
+    final all = [..._others, _draft(_holdingId ?? '_new')];
     if (!PortfolioCalculator.quantityNeverNegative(all)) {
       return 'Bu değişiklik sonraki bir satışta eldeki miktarı negatife düşürür.';
     }
@@ -219,7 +227,7 @@ class TransactionFormViewModel extends ChangeNotifier {
     saving = true;
     notifyListeners();
     try {
-      final holdingId = args.holdingId ?? await _repo.addMarketHolding(uid, args.instrumentId);
+      final holdingId = _holdingId ?? await _repo.addMarketHolding(uid, args.instrumentId);
       final tx = _draft(holdingId);
       // Don't await server acknowledgement: offline writes resolve only on
       // reconnect. The local cache updates immediately.
@@ -235,14 +243,21 @@ class TransactionFormViewModel extends ChangeNotifier {
     }
   }
 
-  /// "İşlemi sil" (after the confirm sheet). Returns false if blocked.
-  Future<bool> delete() async {
+  /// Toast after a successful save.
+  String get savedMessage => isEditing ? 'İşlem güncellendi.' : 'İşlem kaydedildi.';
+
+  /// "İşlemi sil" (after the confirm sheet). Returns the holding id, or null
+  /// when a later sell depends on this buy: the error box says so (US-5.6).
+  Future<String?> delete() async {
+    final tx = args.editing!;
     if (!PortfolioCalculator.quantityNeverNegative(_others)) {
       error = 'Bu alış silinemez: sonraki bir satış bu miktara dayanıyor. Önce satışı düzenleyin.';
+      errorCount++;
       notifyListeners();
-      return false;
+      return null;
     }
-    _repo.deleteTransaction(uid, args.editing!.id);
-    return true;
+    // Not awaited, like save: offline deletes resolve only on reconnect.
+    _repo.deleteTransaction(uid, tx.id);
+    return tx.holdingId;
   }
 }
