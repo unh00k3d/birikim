@@ -99,14 +99,15 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
       body: Column(
         children: [
           Expanded(
-            child: ListView(
+            // Not a lazy list: the error box must be built to scroll itself
+            // into view when it appears below the fold.
+            child: SingleChildScrollView(
               padding: _contentPad,
-              children: [
-                for (final (i, w) in _fields(vm, c).indexed) ...[
-                  if (i > 0) const SizedBox(height: _gap),
-                  w,
-                ],
-              ],
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: _gap,
+                children: _fields(vm, c),
+              ),
             ),
           ),
           _SaveBar(onSave: vm.saving ? null : _save),
