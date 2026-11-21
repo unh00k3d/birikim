@@ -82,6 +82,10 @@ class PortfolioViewModel extends ChangeNotifier {
   bool priceFailed(Holding h) =>
       h is MarketHolding && priceSnapshot.failed.contains(h.instrumentId);
 
+  /// When the last known price of a failed holding was fetched, if known.
+  DateTime? lastPriceAt(Holding h) =>
+      h is MarketHolding ? priceSnapshot.lastKnownAt[h.instrumentId] : null;
+
   /// Number of the user's holdings whose live price could not be fetched.
   int get failedHoldingCount => holdings.where(priceFailed).length;
 

@@ -19,6 +19,11 @@ void main() {
     expect(share(null), '—');
   });
 
+  test('interest rates lead with %', () {
+    expect(rate(42), '%42,0');
+    expect(rate(47.25), '%47,3');
+  });
+
   test('quantities', () {
     expect(quantity(6, maxDecimals: 0), '6');
     expect(quantity(0.015, maxDecimals: 8), '0,015');

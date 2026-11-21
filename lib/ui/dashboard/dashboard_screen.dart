@@ -7,6 +7,7 @@ import '../shared/preferences_view_model.dart';
 import 'allocation_section.dart';
 import 'dashboard_header.dart';
 import 'gain_card.dart';
+import 'holdings_section.dart';
 import 'total_hero.dart';
 
 /// S2 — Dashboard (root). One scrolling column with an 18 dp gap; every
@@ -39,12 +40,28 @@ class DashboardScreen extends StatelessWidget {
               TotalHero(value: vm.toUnit(s.totalValue, unit), unit: unit),
               GainCard(summary: s, unit: unit, convert: vm.toUnit, tufe: vm.tufe),
               AllocationSection(slices: s.allocationSlices, unit: unit, convert: vm.toUnit),
+              HoldingsSection(unit: unit),
+              const _FooterCaption(),
             ],
           ]),
         ),
       ),
     );
   }
+}
+
+class _FooterCaption extends StatelessWidget {
+  const _FooterCaption();
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: _captionTop),
+    child: Text(
+      'Aşağı çekin veya ↻ ile fiyatları yenileyin · Yatırım tavsiyesi değildir',
+      textAlign: TextAlign.center,
+      style: ui(12, FontWeight.w400, context.colors.inkFaint, height: 1.4),
+    ),
+  );
 }
 
 /// Puts the S2 stack gap between [children].
@@ -59,3 +76,4 @@ List<Widget> _gapped(List<Widget> children) => [
 // clears the FAB.
 const _top = 8.0;
 const _bottom = 150.0;
+const _captionTop = 6.0;

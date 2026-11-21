@@ -48,6 +48,9 @@ String share(num? fraction) {
   return '${_signed(_n1.format((fraction * 100).abs()), fraction)} %';
 }
 
+/// Annual interest rate, Turkish style with a leading sign: 42 → `%42,0`.
+String rate(num v) => '%${_signed(_n1.format(v.abs()), v)}';
+
 /// Quantity with up to [maxDecimals] decimals: whole coins 0, crypto 8, others 4.
 String quantity(num v, {int maxDecimals = 4}) {
   final f = switch (maxDecimals) {
