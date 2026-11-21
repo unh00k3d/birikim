@@ -308,6 +308,23 @@ class PortfolioCalculator {
     return (amount: amount, total: side == TxSide.buy ? amount + fee : amount - fee);
   }
 
+  /// S5 sell preview, "Gerçekleşecek kâr/zarar": what selling [quantity] at
+  /// [price] on [date] would realise against the average cost of the
+  /// holding's other transactions [txs] up to that day, less the [fee]
+  /// (§8.1). Null when nothing is held then or the sale is larger than what
+  /// is held.
+  static double? realisedOnSell(
+    Iterable<PortfolioTransaction> txs, {
+    required DateTime date,
+    required double quantity,
+    required double price,
+    double fee = 0,
+  }) {
+    final before = evaluateMarket(txs, price: null, asOf: date);
+    if (before.quantity <= 0 || quantity > before.quantity + _eps) return null;
+    return quantity * (price - before.averageCost) - fee;
+  }
+
   /// Quantity held on [date], counting only transactions on or before it.
   static double quantityOn(Iterable<PortfolioTransaction> txs, DateTime date) =>
       evaluateMarket(txs, price: null, asOf: date).quantity;

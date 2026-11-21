@@ -165,6 +165,34 @@ void main() {
     expect(s.total, closeTo(23400, 1e-9));
   });
 
+  test('sell preview realises against the average cost held on the date', () {
+    final usd = holdings.entries.firstWhere((e) => e.key.id == 'h3').value;
+    // S5 sell design: 500 USD at 46,85 with 4.500 held at an average of 35,74.
+    expect(PortfolioCalculator.quantityOn(usd, today), closeTo(4500, 1e-9));
+    expect(
+      PortfolioCalculator.realisedOnSell(usd, date: today, quantity: 500, price: 46.85),
+      closeTo(5555, 1e-6),
+    );
+    expect(
+      PortfolioCalculator.realisedOnSell(usd, date: today, quantity: 500, price: 30, fee: 20),
+      closeTo(500 * (30 - 35.74) - 20, 1e-6),
+    );
+    // More than is held, or nothing held yet on that day.
+    expect(
+      PortfolioCalculator.realisedOnSell(usd, date: today, quantity: 6000, price: 46.85),
+      isNull,
+    );
+    expect(
+      PortfolioCalculator.realisedOnSell(
+        usd,
+        date: parseDay('2024-01-01'),
+        quantity: 1,
+        price: 46.85,
+      ),
+      isNull,
+    );
+  });
+
   test('gain card: inflation erosion and comparison bar', () {
     final s = PortfolioCalculator.summarize(evaluateAll(), prototypeTufe());
     // Real is a loss: inflation ate the whole nominal gain and then some.

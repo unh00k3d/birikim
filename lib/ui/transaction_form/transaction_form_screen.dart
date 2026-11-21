@@ -6,6 +6,7 @@ import '../../core/format/tr_format.dart' as f;
 import '../../core/routing/routes.dart';
 import '../../core/theme/birikim_theme.dart';
 import '../../domain/models/day.dart';
+import '../../domain/models/display_unit.dart';
 import '../../domain/models/portfolio_transaction.dart';
 import '../shared/birikim_button.dart';
 import '../shared/birikim_card.dart';
@@ -253,7 +254,8 @@ class _DateField extends StatelessWidget {
   }
 }
 
-/// Live summary card: Tutar, Komisyon and Toplam (cash: Toplam only).
+/// Live summary card: Tutar, Komisyon and Toplam (cash: Toplam only); a
+/// sell adds what is held on the date and the gain it will realise.
 class _Summary extends StatelessWidget {
   const _Summary({required this.vm});
 
@@ -262,11 +264,21 @@ class _Summary extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    final amount = vm.amount, total = vm.total;
+    final amount = vm.amount, total = vm.total, realised = vm.realisedPreview;
+    final unit = vm.instrument.unit;
+    final held = f.quantity(vm.heldOnDate, maxDecimals: vm.instrument.maxDecimals);
     final rows = <(String, String, Color)>[
       if (!vm.isCash) ...[
         ('Tutar', amount == null ? '—' : f.tl(amount), c.ink),
         (vm.side == TxSide.buy ? 'Komisyon (eklenir)' : 'Komisyon (düşülür)', f.tl(vm.fee), c.ink),
+        if (vm.side == TxSide.sell) ...[
+          ('O tarihte elde', '$held $unit', c.ink),
+          (
+            'Gerçekleşecek kâr/zarar',
+            f.signedMoney(realised, DisplayUnit.tryLira),
+            c.gain(realised),
+          ),
+        ],
       ],
     ];
     return BirikimCard(

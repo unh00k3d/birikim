@@ -1,4 +1,5 @@
 import 'package:birikim/core/format/tr_format.dart' as tr;
+import 'package:birikim/core/theme/birikim_theme.dart';
 import 'package:birikim/domain/models/day.dart';
 import 'package:birikim/domain/models/holding.dart';
 import 'package:birikim/domain/models/portfolio_transaction.dart';
@@ -73,6 +74,35 @@ void main() {
       expect(find.text('S3:h1'), findsOneWidget);
       expect(find.text('İşlem kaydedildi.'), findsOneWidget);
       await waitForToast(tester);
+    });
+
+    testWidgets('a sell shows what is held and the gain it will realise', (tester) async {
+      await pumpTransactionForm(
+        tester,
+        const TransactionFormArgs(instrumentId: 'USD', holdingId: 'h3', side: TxSide.sell),
+      );
+      await enterField(tester, 'Miktar (USD)', '500');
+      expect(find.text('O tarihte elde'), findsOneWidget);
+      expect(find.text('4.500 USD'), findsOneWidget);
+      expect(find.text('Gerçekleşecek kâr/zarar'), findsOneWidget);
+      final gain = tester.widget<Text>(find.text('+5.555,00 ₺'));
+      expect(gain.style!.color, BirikimColors.light.positive);
+      expect(find.text('23.425,00 ₺'), findsNWidgets(2));
+
+      await enterField(tester, 'Birim fiyat (₺)', '30');
+      final loss = tester.widget<Text>(find.text('−2.870,00 ₺'));
+      expect(loss.style!.color, BirikimColors.light.negative);
+
+      // More than is held: no gain to show.
+      await enterField(tester, 'Miktar (USD)', '6000');
+      expect(find.text('—'), findsOneWidget);
+    });
+
+    testWidgets('a buy has no realised gain row', (tester) async {
+      await pumpTransactionForm(tester, _buyCeyrek);
+      await enterField(tester, 'Miktar (adet)', '2');
+      expect(find.text('O tarihte elde'), findsNothing);
+      expect(find.text('Gerçekleşecek kâr/zarar'), findsNothing);
     });
 
     testWidgets('a sell is saved as a sell', (tester) async {

@@ -117,11 +117,12 @@ class TransactionFormViewModel extends ChangeNotifier {
   double? get total => _trade?.total;
 
   /// Live summary for sells: "Gerçekleşecek kâr/zarar".
+  /// Null until quantity and price are entered, or when the sale is larger
+  /// than what is held on the date.
   double? get realisedPreview {
-    if (side != TxSide.sell || quantity == null || price == null) return null;
-    final before = PortfolioCalculator.evaluateMarket(_others, price: null, asOf: date);
-    if (quantity! > before.quantity + 1e-9) return null;
-    return quantity! * (price! - before.averageCost) - fee;
+    final q = quantity, p = price;
+    if (side != TxSide.sell || q == null || p == null || q <= 0 || p <= 0) return null;
+    return PortfolioCalculator.realisedOnSell(_others, date: date, quantity: q, price: p, fee: fee);
   }
 
   void setSide(TxSide s) {
