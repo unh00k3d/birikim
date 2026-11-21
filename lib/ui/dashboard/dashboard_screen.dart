@@ -6,6 +6,7 @@ import '../shared/portfolio_view_model.dart';
 import '../shared/preferences_view_model.dart';
 import 'allocation_section.dart';
 import 'dashboard_header.dart';
+import 'empty_dashboard.dart';
 import 'gain_card.dart';
 import 'holdings_section.dart';
 import 'total_hero.dart';
@@ -22,28 +23,42 @@ class DashboardScreen extends StatelessWidget {
     final unit = context.watch<PreferencesViewModel>().unit;
     final s = vm.summary;
 
+    final hasHoldings = s != null;
+
     return Scaffold(
       body: SafeArea(
         bottom: false,
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(
-            BirikimSpace.screenX,
-            _top,
-            BirikimSpace.screenX,
-            _bottom,
-          ),
-          children: _gapped([
-            const DashboardHeader(),
-            const PriceStatusChip(),
-            const UnitSwitcher(),
-            if (s != null) ...[
-              TotalHero(value: vm.toUnit(s.totalValue, unit), unit: unit),
-              GainCard(summary: s, unit: unit, convert: vm.toUnit, tufe: vm.tufe),
-              AllocationSection(slices: s.allocationSlices, unit: unit, convert: vm.toUnit),
-              HoldingsSection(unit: unit),
-              const _FooterCaption(),
-            ],
-          ]),
+        child: Stack(
+          children: [
+            ListView(
+              padding: EdgeInsets.fromLTRB(
+                BirikimSpace.screenX,
+                _top,
+                BirikimSpace.screenX,
+                hasHoldings ? _bottomWithFab : _bottom,
+              ),
+              children: _gapped([
+                const DashboardHeader(),
+                const PriceStatusChip(),
+                const UnitSwitcher(),
+                if (vm.isEmpty) const EmptyDashboard(),
+                if (s != null) ...[
+                  TotalHero(value: vm.toUnit(s.totalValue, unit), unit: unit),
+                  GainCard(summary: s, unit: unit, convert: vm.toUnit, tufe: vm.tufe),
+                  AllocationSection(slices: s.allocationSlices, unit: unit, convert: vm.toUnit),
+                  HoldingsSection(unit: unit),
+                  const _FooterCaption(),
+                ],
+              ]),
+            ),
+            // The empty state has its own call to action instead.
+            if (hasHoldings)
+              Positioned(
+                right: BirikimSpace.screenX,
+                bottom: _fabBottom + MediaQuery.paddingOf(context).bottom,
+                child: const AddHoldingFab(),
+              ),
+          ],
         ),
       ),
     );
@@ -73,7 +88,9 @@ List<Widget> _gapped(List<Widget> children) => [
 ];
 
 // Prototype scroll padding: 8 above the header, 150 below so the last row
-// clears the FAB.
+// clears the FAB, which sits 24 above the bottom edge.
 const _top = 8.0;
-const _bottom = 150.0;
+const _bottomWithFab = 150.0;
+const _bottom = 24.0;
+const _fabBottom = 24.0;
 const _captionTop = 6.0;
