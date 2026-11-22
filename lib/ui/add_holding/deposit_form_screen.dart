@@ -1,22 +1,366 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
-import '../shared/placeholder_screen.dart';
+import '../../core/format/tr_format.dart' as f;
+import '../../core/routing/routes.dart';
+import '../../core/theme/birikim_theme.dart';
+import '../shared/birikim_button.dart';
+import '../shared/birikim_card.dart';
+import '../shared/birikim_input.dart';
+import '../shared/birikim_toast.dart';
+import '../shared/birikim_top_bar.dart';
 import 'deposit_form_view_model.dart';
 
-/// S4 deposit form (create / edit a vadeli mevduat).
-class DepositFormScreen extends StatelessWidget {
+/// S4 deposit form (design handoff "Deposit form"): bank, principal and rate,
+/// start date, term presets with "Özel", note, a live summary and a sticky
+/// "Mevduatı kaydet". Also edits a deposit's terms from S3.
+class DepositFormScreen extends StatefulWidget {
   const DepositFormScreen({super.key});
+
+  @override
+  State<DepositFormScreen> createState() => _DepositFormScreenState();
+}
+
+class _DepositFormScreenState extends State<DepositFormScreen> {
+  // Seeded from the ViewModel (edit mode); every edit is reported back to it.
+  late final _bank = _field((vm) => vm.bank, (vm, v) => vm.setBank(v));
+  late final _principal = _field((vm) => vm.principalText, (vm, v) => vm.setPrincipal(v));
+  late final _rate = _field((vm) => vm.rateText, (vm, v) => vm.setRate(v));
+  late final _note = _field((vm) => vm.note, (vm, v) => vm.setNote(v));
+  late final _custom = _field((vm) => vm.customText, (vm, v) => vm.setCustom(v));
+
+  TextEditingController _field(
+    String Function(DepositFormViewModel) read,
+    void Function(DepositFormViewModel, String) write,
+  ) {
+    final vm = context.read<DepositFormViewModel>();
+    final c = TextEditingController(text: read(vm));
+    c.addListener(() {
+      if (c.text != read(vm)) write(vm, c.text);
+    });
+    return c;
+  }
+
+  @override
+  void dispose() {
+    for (final c in [_bank, _principal, _rate, _note, _custom]) {
+      c.dispose();
+    }
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     final vm = context.watch<DepositFormViewModel>();
-    // TODO(US-4.3, US-3.6): build the deposit form from the design. Validation,
-    // live summary (maturity, value at maturity) and saving are in the ViewModel.
-    return PlaceholderScreen(
-      title: vm.editing == null ? 'Vadeli mevduat' : 'Mevduatı düzenle',
-      stories: const ['US-4.3 Add deposit', 'US-3.6 Edit deposit terms'],
-      screenshots: const ['11-S4-deposit-form.png', '23-dark-deposit.png'],
+    final c = context.colors;
+    final error = vm.error;
+
+    return Scaffold(
+      appBar: BirikimTopBar(title: vm.title),
+      body: Column(
+        children: [
+          Expanded(
+            child: ListView(
+              padding: _contentPad,
+              children: [
+                BirikimTextField(
+                  label: 'Banka',
+                  hint: 'ör. Akbank',
+                  controller: _bank,
+                  textInputAction: TextInputAction.next,
+                ),
+                const SizedBox(height: _gap),
+                Row(
+                  spacing: BirikimSpace.gridGap,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      flex: 14,
+                      child: BirikimNumberField(
+                        label: 'Anapara (₺)',
+                        hint: '150.000',
+                        controller: _principal,
+                        textInputAction: TextInputAction.next,
+                      ),
+                    ),
+                    Expanded(
+                      flex: 10,
+                      child: BirikimNumberField(
+                        label: 'Yıllık brüt faiz (%)',
+                        hint: '42',
+                        controller: _rate,
+                        textInputAction: TextInputAction.next,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: _gap),
+                _DateField(
+                  label: 'Başlangıç tarihi',
+                  value: vm.startDate,
+                  last: vm.today,
+                  onChanged: vm.setStartDate,
+                ),
+                const SizedBox(height: _gap),
+                _TermPicker(custom: _custom),
+                const SizedBox(height: _gap),
+                BirikimTextField(
+                  label: 'Not (isteğe bağlı)',
+                  controller: _note,
+                  textInputAction: TextInputAction.done,
+                ),
+                const SizedBox(height: _gap),
+                const _Summary(),
+                if (error != null) ...[
+                  const SizedBox(height: _gap),
+                  Container(
+                    padding: _errorPad,
+                    decoration: BoxDecoration(
+                      color: c.negativeBg,
+                      borderRadius: BorderRadius.circular(BirikimRadius.input),
+                    ),
+                    child: Text(error, style: ui(14, FontWeight.w500, c.negativeInk)),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          Container(
+            padding: _barPad,
+            decoration: BoxDecoration(
+              color: c.bg,
+              border: Border(top: BorderSide(color: c.border)),
+            ),
+            child: SafeArea(
+              top: false,
+              child: BirikimButton(label: 'Mevduatı kaydet', onPressed: () => _save(context)),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// New deposit: S4 is replaced by S3 of the new holding. Edit: back to S3.
+  Future<void> _save(BuildContext context) async {
+    final vm = context.read<DepositFormViewModel>();
+    final nav = Navigator.of(context);
+    final editing = vm.isEditing;
+    FocusScope.of(context).unfocus(); // close the keyboard so the error box shows
+    final id = await vm.save();
+    if (id == null) {
+      HapticFeedback.heavyImpact();
+      return;
+    }
+    HapticFeedback.mediumImpact();
+    // The toast sits in the root overlay, so it outlives this route.
+    if (context.mounted) {
+      showBirikimToast(context, editing ? 'Mevduat güncellendi.' : 'Mevduat eklendi.');
+    }
+    if (editing) {
+      nav.pop();
+    } else {
+      nav.pushReplacementNamed(Routes.holding, arguments: id);
+    }
+  }
+}
+
+/// Read-only field that opens the date picker, limited to [last]; shows the
+/// date as `21.10.2026`.
+class _DateField extends StatelessWidget {
+  const _DateField({
+    required this.label,
+    required this.value,
+    required this.last,
+    required this.onChanged,
+  });
+
+  final String label;
+  final DateTime value;
+  final DateTime last;
+  final ValueChanged<DateTime> onChanged;
+
+  Future<void> _pick(BuildContext context) async {
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: value.isAfter(last) ? last : value,
+      firstDate: DateTime.utc(2000),
+      lastDate: last,
+    );
+    if (picked != null) onChanged(picked);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: BirikimSpace.labelGap,
+      children: [
+        Text(label, style: ui(13, FontWeight.w500, c.inkMuted)),
+        Semantics(
+          button: true,
+          label: '$label ${f.date(value)}',
+          excludeSemantics: true,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => _pick(context),
+            child: Container(
+              height: BirikimSize.input,
+              padding: const EdgeInsets.symmetric(horizontal: BirikimSpace.inputPadX),
+              decoration: BoxDecoration(
+                color: c.surface,
+                borderRadius: BorderRadius.circular(BirikimRadius.input),
+                border: Border.all(color: c.borderInput),
+              ),
+              child: Row(
+                children: [
+                  Expanded(child: Text(f.date(value), style: ui(16, FontWeight.w500, c.ink))),
+                  Icon(Icons.calendar_today_outlined, size: _iconSize, color: c.ink),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
+
+/// "Vade (gün)": preset chips 32 / 92 / 181 / 365 / Özel; "Özel" reveals a
+/// field for the number of days.
+class _TermPicker extends StatelessWidget {
+  const _TermPicker({required this.custom});
+
+  final TextEditingController custom;
+
+  @override
+  Widget build(BuildContext context) {
+    final vm = context.watch<DepositFormViewModel>();
+    final c = context.colors;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: BirikimSpace.labelGap,
+      children: [
+        Text('Vade (gün)', style: ui(13, FontWeight.w500, c.inkMuted)),
+        Row(
+          spacing: _chipGap,
+          children: [
+            for (final days in [...DepositFormViewModel.presets, null])
+              Expanded(
+                child: _TermChip(
+                  label: days == null ? 'Özel' : f.n0(days),
+                  selected: vm.preset == days,
+                  onTap: () => vm.choosePreset(days),
+                ),
+              ),
+          ],
+        ),
+        if (vm.isCustom)
+          BirikimTextField(
+            hint: 'Gün sayısı',
+            controller: custom,
+            keyboardType: TextInputType.number,
+            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+            textInputAction: TextInputAction.next,
+          ),
+      ],
+    );
+  }
+}
+
+/// One 44 dp term chip; the selected one has an `ink` fill.
+class _TermChip extends StatelessWidget {
+  const _TermChip({required this.label, required this.selected, required this.onTap});
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: label,
+      excludeSemantics: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: BirikimMotion.toastIn,
+          height: BirikimSize.minTouch,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: selected ? c.ink : c.surface,
+            borderRadius: BorderRadius.circular(_chipRadius),
+            border: Border.all(color: selected ? c.ink : c.borderInput),
+          ),
+          child: Text(label, style: ui(14, FontWeight.w600, selected ? c.onInk : c.ink)),
+        ),
+      ),
+    );
+  }
+}
+
+/// Live summary on a `surfaceHighlight` card: Vade sonu, Vade sonu değeri and
+/// Brüt faiz getirisi; "—" until the terms are valid.
+class _Summary extends StatelessWidget {
+  const _Summary();
+
+  @override
+  Widget build(BuildContext context) {
+    final q = context.watch<DepositFormViewModel>().quote;
+    final c = context.colors;
+    return BirikimCard(
+      padding: _summaryPad,
+      radius: BirikimRadius.row,
+      color: c.surfaceHighlight,
+      borderColor: c.goldBorder,
+      child: Column(
+        spacing: _summaryGap,
+        children: [
+          _SummaryRow('Vade sonu', q == null ? '—' : f.date(q.maturityDate)),
+          _SummaryRow('Vade sonu değeri', q == null ? '—' : f.tl(q.valueAtMaturity)),
+          _SummaryRow(
+            'Brüt faiz getirisi',
+            q == null ? '—' : '+${f.tl(q.interest)}',
+            color: q == null ? null : c.positive,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SummaryRow extends StatelessWidget {
+  const _SummaryRow(this.label, this.value, {this.color});
+
+  final String label, value;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      spacing: BirikimSpace.fieldGap,
+      children: [
+        Flexible(child: Text(label, style: ui(14, FontWeight.w500, c.inkMuted))),
+        Text(value, style: ui(14, FontWeight.w600, color ?? c.ink)),
+      ],
+    );
+  }
+}
+
+// Layout values from the prototype that have no token of their own.
+const _contentPad = EdgeInsets.fromLTRB(BirikimSpace.screenX, 4, BirikimSpace.screenX, 24);
+const _gap = 14.0;
+const _chipGap = 6.0, _chipRadius = 10.0;
+const _iconSize = 18.0;
+const _summaryPad = EdgeInsets.symmetric(horizontal: 16, vertical: 14);
+const _summaryGap = 8.0;
+const _errorPad = EdgeInsets.symmetric(horizontal: 14, vertical: 12);
+const _barPad = EdgeInsets.fromLTRB(BirikimSpace.screenX, 12, BirikimSpace.screenX, 20);

@@ -80,6 +80,9 @@ class DepositResult {
   final double progress;
 }
 
+/// Deposit terms worked out before saving (S4 deposit form summary).
+typedef DepositQuote = ({DateTime maturityDate, double valueAtMaturity, double interest});
+
 /// Portfolio-level totals (dashboard hero + gain card + allocation).
 class PortfolioSummary {
   const PortfolioSummary({
@@ -207,9 +210,30 @@ class PortfolioCalculator {
         maturityDate: d.maturityDate,
         matured: days >= d.termDays,
         daysLeft: math.max(0, d.termDays - daysBetween(d.startDate, today)),
-        valueAtMaturity: d.principal * (1 + d.ratePct / 100 * d.termDays / 365),
+        valueAtMaturity: depositValueAtMaturity(d.principal, d.ratePct, d.termDays),
         progress: d.termDays == 0 ? 1 : days / d.termDays,
       ),
+    );
+  }
+
+  /// §8.4 — value of a deposit at maturity: principal plus simple gross
+  /// interest over the whole term.
+  static double depositValueAtMaturity(double principal, double ratePct, int termDays) =>
+      principal * (1 + ratePct / 100 * termDays / 365);
+
+  /// Live summary of the deposit form (S4): maturity date, value at maturity
+  /// and the gross interest earned over the term.
+  static DepositQuote quoteDeposit({
+    required double principal,
+    required double ratePct,
+    required DateTime startDate,
+    required int termDays,
+  }) {
+    final atMaturity = depositValueAtMaturity(principal, ratePct, termDays);
+    return (
+      maturityDate: dayOnly(startDate).add(Duration(days: termDays)),
+      valueAtMaturity: atMaturity,
+      interest: atMaturity - principal,
     );
   }
 

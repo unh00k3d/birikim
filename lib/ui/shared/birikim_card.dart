@@ -12,6 +12,7 @@ class BirikimCard extends StatelessWidget {
     this.padding = const EdgeInsets.all(BirikimSpace.cardPad),
     this.radius = BirikimRadius.card,
     this.color,
+    this.borderColor,
   });
 
   final Widget child;
@@ -25,6 +26,9 @@ class BirikimCard extends StatelessWidget {
   /// Fill; defaults to `surface`. Use `surfaceHighlight` for summary cards.
   final Color? color;
 
+  /// Outline; defaults to `border`. The deposit summary uses `goldBorder`.
+  final Color? borderColor;
+
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
@@ -35,7 +39,7 @@ class BirikimCard extends StatelessWidget {
       // Painted over the children so tinted cells can't cover the border.
       foregroundDecoration: BoxDecoration(
         borderRadius: shape,
-        border: Border.all(color: c.border),
+        border: Border.all(color: borderColor ?? c.border),
       ),
       child: Padding(padding: padding, child: child),
     );

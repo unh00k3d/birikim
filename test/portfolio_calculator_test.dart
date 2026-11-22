@@ -255,6 +255,42 @@ void main() {
     expect(s.allocationSlices.single.share, 1);
   });
 
+  test('deposit quote matches the design form', () {
+    // Screenshot 11: 150.000 ₺ at 42 % for 92 days from 21.10.2026.
+    final q = PortfolioCalculator.quoteDeposit(
+      principal: 150000,
+      ratePct: 42,
+      startDate: today,
+      termDays: 92,
+    );
+    expect(q.maturityDate, DateTime.utc(2027, 1, 21));
+    expect(q.valueAtMaturity, closeTo(165879.45, 0.005));
+    expect(q.interest, closeTo(15879.45, 0.005));
+  });
+
+  test('deposit quote agrees with the evaluated deposit', () {
+    final d = DepositHolding(
+      id: 'd',
+      bank: 'Ziraat',
+      principal: 80000,
+      ratePct: 38.5,
+      startDate: parseDay('2026-03-01'),
+      termDays: 181,
+    );
+    final q = PortfolioCalculator.quoteDeposit(
+      principal: d.principal,
+      ratePct: d.ratePct,
+      startDate: d.startDate,
+      termDays: d.termDays,
+    );
+    final r = PortfolioCalculator.evaluateDeposit(d, today);
+    expect(q.maturityDate, d.maturityDate);
+    expect(q.maturityDate, DateTime.utc(2026, 8, 29));
+    expect(r.deposit!.matured, isTrue);
+    expect(r.value, closeTo(q.valueAtMaturity, 1e-6));
+    expect(q.interest, closeTo(80000 * 0.385 * 181 / 365, 1e-6));
+  });
+
   test('unit conversion', () {
     expect(
       PortfolioCalculator.convert(633669.38, DisplayUnit.usd, usdTry: 46.85, gramGoldTry: 6410),
