@@ -114,6 +114,7 @@ class BirikimSettingRow extends StatelessWidget {
     required this.title,
     this.subtitle,
     this.value,
+    this.trailing,
     this.titleColor,
     this.onTap,
   });
@@ -121,6 +122,9 @@ class BirikimSettingRow extends StatelessWidget {
   final String title;
   final String? subtitle;
   final String? value;
+
+  /// A control in place of [value], e.g. the S6 "Tema" segmented control.
+  final Widget? trailing;
 
   /// Defaults to `ink`; `negative` for "Hesabı ve tüm verileri sil".
   final Color? titleColor;
@@ -154,6 +158,7 @@ class BirikimSettingRow extends StatelessWidget {
             ),
             if (value != null)
               Text(value!, style: ui(14, FontWeight.w500, c.inkMuted), textAlign: TextAlign.right),
+            ?trailing,
           ],
         ),
       ),

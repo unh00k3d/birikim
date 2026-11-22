@@ -153,7 +153,7 @@ inflation. She is not a finance professional.
 | US-6.6 | As Elif, **new TÜFE months arrive automatically** every month, so my real return stays current without anyone doing anything. | M | CI (GitHub Actions), Firestore | — |
 
 **AC**
-- 6.2 Handoff has a toggle; recommended System / Açık / Koyu (PreferencesViewModel supports all three).
+- 6.2 Handoff has a toggle; built as a "Tema" segmented control Sistem / Açık / Koyu, default Sistem, saved at once.
 - 6.3 Rows "Fiyatları şimdi yenile", "Enflasyon verisi — TÜFE: Eylül 2026 · 33 aylık endeks · ilk ay Ocak 2024", "Veri kaynakları".
 - 6.5 Sign-out confirm sheet; delete-account sheet requires typing **SİL** (Turkish dotted İ, compare with `toUpperCase` in tr locale); deletes Firestore data then the auth user; clears sqflite. Handle `requires-recent-login`.
 - 6.6 `.github/workflows/tufe.yml` runs on the 5th and 10th of each month (and on demand); fetches EVDS series `TP.GENENDEKS.T1` with the `EVDS_API_KEY` secret; commits the updated `assets/data/tufe.json`; from stage 5 also writes `inflation/tufe` with a service-account secret. A failed run fails the workflow (GitHub emails the owner); the app keeps the last good data. S6 shows the latest month.

@@ -6,7 +6,7 @@ truth for **behaviour and calculations**; `docs/design/design-handoff.md` is the
 source of truth for **look, layout, copy and motion**.
 
 > **Changes agreed after design** (see handoff "Deviations"):
-> - Dark theme added (Settings › Görünüm). Implement as System / Açık / Koyu.
+> - Dark theme added (Settings › Görünüm): a "Tema" segmented control, Sistem / Açık / Koyu.
 > - Pull-to-refresh **and** the ↻ button.
 > - TL cash goes from S4 straight to S5 ("Nakit ekle").
 > - Home-screen widgets were designed but are a **stretch goal** (US-8.1).
