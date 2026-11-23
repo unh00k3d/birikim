@@ -3,9 +3,20 @@ import 'package:flutter/material.dart';
 import '../../core/format/tr_format.dart' as f;
 import '../../core/theme/birikim_theme.dart';
 import '../../domain/models/display_unit.dart';
+import '../../domain/models/tufe_series.dart';
 
 /// Label shown in place of a gain that cannot be computed (handoff S2/S3).
 const unavailableLabel = 'Hesaplanamıyor';
+
+/// Why a real (after TÜFE) figure is unavailable: a cash flow predates the
+/// [tufe] series (spec §8.3), or the series hasn't loaded. Shown under
+/// "Hesaplanamıyor" on the S2 gain card and the S3 "Reel getiri" cell.
+String realUnavailableReason(TufeSeries tufe) {
+  final first = tufe.firstMonth;
+  if (first == null) return 'Enflasyon verisi henüz yüklenmedi.';
+  return 'Enflasyon verisi ${f.monthName(first)} itibarıyla mevcut; '
+      'daha eski alımlarınız hesaplanamıyor.';
+}
 
 /// A signed gain in the gain colour: positive (also zero) or negative, from
 /// [BirikimColors.gain]. Shows the amount, the percent or both:

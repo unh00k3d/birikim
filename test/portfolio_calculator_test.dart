@@ -1,8 +1,6 @@
 // Cross-checks the calculator against the design prototype's sample portfolio
 // (docs/design/design-handoff.md, "Sample data in the prototype"):
 // total 633.669,38 ₺, nominal +148.659,38 ₺ (+30,7 %), real −5.442,58 ₺ (−0,9 %).
-import 'dart:math' as math;
-
 import 'package:birikim/domain/models/asset_type.dart';
 import 'package:birikim/domain/models/day.dart';
 import 'package:birikim/domain/models/display_unit.dart';
@@ -11,6 +9,8 @@ import 'package:birikim/domain/models/portfolio_transaction.dart';
 import 'package:birikim/domain/models/tufe_series.dart';
 import 'package:birikim/domain/services/portfolio_calculator.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'support/prototype_tufe.dart';
 
 final today = DateTime.utc(2026, 10, 21);
 
@@ -34,18 +34,6 @@ PortfolioTransaction tx(
   fee: fee,
   createdAt: DateTime.fromMillisecondsSinceEpoch(_n),
 );
-
-/// Port of the prototype's synthetic TÜFE series (genT): Jan 2024 – Sep 2026.
-TufeSeries prototypeTufe() {
-  final m = <String, double>{};
-  var v = 2139.47;
-  for (var i = 0; i < 33; i++) {
-    final y = 2024 + i ~/ 12, mo = i % 12 + 1;
-    m['$y-${mo.toString().padLeft(2, '0')}'] = (v * 100).round() / 100;
-    v *= 1 + math.max(0.0135, 0.034 - i * 0.0007);
-  }
-  return TufeSeries(m);
-}
 
 void main() {
   const buy = TxSide.buy, sell = TxSide.sell;
@@ -93,6 +81,18 @@ void main() {
     expect(r['h5']!.value, closeTo(161564.38, 0.005));
     expect(r['h5']!.deposit!.daysLeft, 25);
     expect(r['h6']!.value, 25000);
+  });
+
+  test('per-holding real gain matches the S3 designs', () {
+    final r = evaluateAll().map((h, v) => MapEntry(h.id, v));
+    final tufe = prototypeTufe();
+    // 05-S3-detail-ceyrek.png and 06-S3-detail-usd.png, "Reel getiri".
+    expect(PortfolioCalculator.realGain(r['h1']!, tufe), closeTo(10330.86, 0.01));
+    expect(PortfolioCalculator.realGain(r['h3']!, tufe), closeTo(-38521.39, 0.01));
+    // Unrealised gain and its % on the same screens.
+    expect(r['h1']!.unrealised, closeTo(22120, 0.005));
+    expect(r['h1']!.unrealisedPct, closeTo(0.543, 0.0005));
+    expect(r['h3']!.realised, closeTo(4730, 0.005));
   });
 
   test('portfolio totals match the prototype', () {

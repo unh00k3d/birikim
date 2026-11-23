@@ -56,7 +56,7 @@ class GainCard extends StatelessWidget {
       color: c.surfaceHighlight,
       children: [
         if (realGain == null)
-          GainUnavailable(reason: _unavailableReason())
+          GainUnavailable(reason: realUnavailableReason(tufe))
         else if (s.realPct != null) ...[
           GainText(percent: s.realPct, size: _pctSize, height: 1),
           _Amount(_signed(realGain)),
@@ -116,15 +116,6 @@ class GainCard extends StatelessWidget {
         ],
       ),
     );
-  }
-
-  /// Real figures are unavailable when a cash flow predates the TÜFE series
-  /// (spec §8.3) or the series hasn't loaded.
-  String _unavailableReason() {
-    final first = tufe.firstMonth;
-    if (first == null) return 'Enflasyon verisi henüz yüklenmedi.';
-    return 'Enflasyon verisi ${f.monthName(first)} itibarıyla mevcut; '
-        'daha eski alımlarınız hesaplanamıyor.';
   }
 }
 

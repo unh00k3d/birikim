@@ -132,6 +132,13 @@ class PortfolioViewModel extends ChangeNotifier {
     return null;
   }
 
+  /// Real gain of one holding in ₺ (spec §8.3), or null when it can't be
+  /// computed: no price, or a cash flow before the TÜFE series starts.
+  double? realGainOf(String holdingId) {
+    final r = results[holdingId];
+    return r == null ? null : PortfolioCalculator.realGain(r, tufe);
+  }
+
   /// Converts a ₺ amount to [unit] at today's rates (spec §8.5).
   double? toUnit(double? valueTry, DisplayUnit unit) => PortfolioCalculator.convert(
     valueTry,
