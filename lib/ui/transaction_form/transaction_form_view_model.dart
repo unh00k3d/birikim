@@ -180,8 +180,8 @@ class TransactionFormViewModel extends ChangeNotifier {
     priceText = p == null ? '' : f.n2(p);
   }
 
-  PortfolioTransaction _draft(String holdingId) => PortfolioTransaction(
-    id: args.editing?.id ?? '_draft',
+  PortfolioTransaction _draft(String holdingId, {String? id}) => PortfolioTransaction(
+    id: id ?? args.editing?.id ?? '_draft',
     holdingId: holdingId,
     date: date,
     side: side,
@@ -216,8 +216,9 @@ class TransactionFormViewModel extends ChangeNotifier {
     return null;
   }
 
-  /// Returns the holding id on success, null on validation failure.
-  Future<String?> save() async {
+  /// Returns the ids of the holding and of the saved transaction (new or
+  /// edited), so S3 can flash its row; null on validation failure.
+  Future<({String holdingId, String transactionId})?> save() async {
     error = validate();
     if (error != null) {
       errorCount++;
@@ -228,7 +229,7 @@ class TransactionFormViewModel extends ChangeNotifier {
     notifyListeners();
     try {
       final holdingId = _holdingId ?? await _repo.addMarketHolding(uid, args.instrumentId);
-      final tx = _draft(holdingId);
+      final tx = _draft(holdingId, id: args.editing?.id ?? _repo.newTransactionId(uid));
       // Don't await server acknowledgement: offline writes resolve only on
       // reconnect. The local cache updates immediately.
       if (isEditing) {
@@ -236,7 +237,7 @@ class TransactionFormViewModel extends ChangeNotifier {
       } else {
         _repo.addTransaction(uid, tx);
       }
-      return holdingId;
+      return (holdingId: holdingId, transactionId: tx.id);
     } finally {
       saving = false;
       notifyListeners();

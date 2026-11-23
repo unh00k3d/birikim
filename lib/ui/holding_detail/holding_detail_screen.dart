@@ -17,14 +17,37 @@ import '../shared/placeholder_screen.dart';
 import '../shared/portfolio_view_model.dart';
 import '../shared/preferences_view_model.dart';
 import '../transaction_form/transaction_form_view_model.dart';
+import 'transaction_list.dart';
 
-/// S3 — Holding detail (design handoff "S3"): the header with the value in
-/// the display unit, the stats grid and the sticky "Alış ekle" / "Satış
-/// ekle" bar. Every figure comes from [PortfolioViewModel] (spec §8).
-class HoldingDetailScreen extends StatelessWidget {
-  const HoldingDetailScreen({super.key, required this.holdingId});
+/// Arguments for the S3 route when there is more to say than the holding
+/// id: S5 passes the transaction it just saved, so its row flashes.
+class HoldingDetailArgs {
+  const HoldingDetailArgs(this.holdingId, {this.flashTransactionId});
 
   final String holdingId;
+  final String? flashTransactionId;
+}
+
+/// S3 — Holding detail (design handoff "S3"): the header with the value in
+/// the display unit, the stats grid, the transactions and the sticky "Alış
+/// ekle" / "Satış ekle" bar. Every figure comes from [PortfolioViewModel]
+/// (spec §8).
+class HoldingDetailScreen extends StatelessWidget {
+  const HoldingDetailScreen({super.key, required this.holdingId, this.flashTransactionId});
+
+  /// Builds S3 from its route argument: a holding id or [HoldingDetailArgs].
+  factory HoldingDetailScreen.fromArgs(Object? args) => switch (args) {
+    HoldingDetailArgs a => HoldingDetailScreen(
+      holdingId: a.holdingId,
+      flashTransactionId: a.flashTransactionId,
+    ),
+    _ => HoldingDetailScreen(holdingId: args! as String),
+  };
+
+  final String holdingId;
+
+  /// The transaction just saved in S5; its row flashes gold once.
+  final String? flashTransactionId;
 
   @override
   Widget build(BuildContext context) {
@@ -50,6 +73,7 @@ class HoldingDetailScreen extends StatelessWidget {
     final market = h as MarketHolding;
     // TL cash is added from S4, so it has no buy/sell bar (handoff S3).
     final hasTradeBar = market.type != AssetType.cash;
+    final txs = vm.transactionsOf(holdingId);
 
     return Scaffold(
       appBar: BirikimTopBar(title: h.type.label, caption: unitCaption(unit)),
@@ -65,6 +89,13 @@ class HoldingDetailScreen extends StatelessWidget {
             children: _gapped([
               _MarketHeader(holding: market, result: r, unit: unit),
               _MarketStats(holding: market, result: r, unit: unit),
+              // TODO(US-3.2): the price history card goes here (stage 6, if time).
+              if (txs.isNotEmpty)
+                TransactionList(
+                  holding: market,
+                  transactions: txs,
+                  flashTransactionId: flashTransactionId,
+                ),
             ]),
           ),
           if (hasTradeBar)

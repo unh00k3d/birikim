@@ -84,10 +84,13 @@ class InMemoryPortfolioRepository implements PortfolioRepository {
   }
 
   @override
+  String newTransactionId(String uid) => _id('t');
+
+  @override
   Future<void> addTransaction(String uid, PortfolioTransaction t) async {
     _txs.add(
       PortfolioTransaction(
-        id: _id('t'),
+        id: t.id,
         holdingId: t.holdingId,
         date: t.date,
         side: t.side,

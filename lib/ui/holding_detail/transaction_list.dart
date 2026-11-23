@@ -1,0 +1,188 @@
+import 'package:flutter/material.dart';
+
+import '../../core/format/tr_format.dart' as f;
+import '../../core/routing/routes.dart';
+import '../../core/theme/birikim_theme.dart';
+import '../../domain/models/asset_type.dart';
+import '../../domain/models/holding.dart';
+import '../../domain/models/portfolio_transaction.dart';
+import '../../domain/services/portfolio_calculator.dart';
+import '../shared/birikim_card.dart';
+import '../shared/birikim_row.dart';
+import '../transaction_form/transaction_form_view_model.dart';
+
+/// "İşlemler" on S3 (US-3.3): the holding's transactions, newest first, in
+/// one card. Tapping a row opens it in S5 to edit or delete (US-3.4). The row
+/// of [flashTransactionId], just saved in S5, flashes gold once (US-5.6).
+class TransactionList extends StatelessWidget {
+  const TransactionList({
+    super.key,
+    required this.holding,
+    required this.transactions,
+    this.flashTransactionId,
+  });
+
+  final MarketHolding holding;
+  final List<PortfolioTransaction> transactions;
+  final String? flashTransactionId;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: _titleGap,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text('İşlemler', style: ui(15, FontWeight.w600, c.ink)),
+            Flexible(
+              child: Text(
+                'Düzenlemek için dokunun',
+                style: ui(12, FontWeight.w500, c.inkFaint),
+                textAlign: TextAlign.right,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ],
+        ),
+        BirikimRowCard(
+          children: [
+            for (final t in sortedByDate(transactions).reversed)
+              _TransactionRow(
+                key: ValueKey(t.id),
+                holding: holding,
+                tx: t,
+                flash: t.id == flashTransactionId,
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+class _TransactionRow extends StatefulWidget {
+  const _TransactionRow({super.key, required this.holding, required this.tx, required this.flash});
+
+  final MarketHolding holding;
+  final PortfolioTransaction tx;
+  final bool flash;
+
+  @override
+  State<_TransactionRow> createState() => _TransactionRowState();
+}
+
+class _TransactionRowState extends State<_TransactionRow> with SingleTickerProviderStateMixin {
+  // Started when the row first appears, which may be a frame or two after
+  // S3 opens: the saved transaction arrives through the portfolio stream.
+  late final _flash = AnimationController(vsync: this, duration: BirikimMotion.rowFlash);
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.flash) _flash.forward();
+  }
+
+  @override
+  void dispose() {
+    _flash.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final t = widget.tx;
+    final i = widget.holding.instrument;
+    final cash = i.type == AssetType.cash;
+    final qty = '${f.quantity(t.quantity, maxDecimals: i.maxDecimals)} ${i.unit}';
+    final total = PortfolioCalculator.tradeTotal(
+      t.side,
+      quantity: t.quantity,
+      price: t.price,
+      fee: t.fee,
+    ).total;
+
+    final row = BirikimListRow(
+      dense: true,
+      leading: _SideChip(label: cash ? 'Giriş' : (t.isBuy ? 'Alış' : 'Satış'), positive: t.isBuy),
+      // TL cash is a plain amount: no "× 1,00 ₺", no repeated total.
+      title: cash ? qty : '$qty × ${f.tl(t.price)}',
+      subtitle: [
+        f.date(t.date),
+        if (t.fee > 0) 'Komisyon ${f.tl(t.fee)}',
+        if (t.note.isNotEmpty) t.note,
+      ].join(' · '),
+      note: t.pendingSync ? 'Senkronizasyon bekliyor' : null,
+      noteColor: c.link,
+      value: cash ? null : f.tl(total),
+      onTap: () => Navigator.pushNamed(
+        context,
+        Routes.transaction,
+        arguments: TransactionFormArgs.edit(t, instrumentId: widget.holding.instrumentId),
+      ),
+    );
+
+    if (!widget.flash || MediaQuery.disableAnimationsOf(context)) return row;
+    return AnimatedBuilder(
+      animation: _flash,
+      builder: (_, child) => ColoredBox(
+        color: _flashColor.withValues(alpha: _flashColor.a * _flashOpacity(_flash.value)),
+        child: child,
+      ),
+      child: row,
+    );
+  }
+}
+
+/// Full tint for the first 30 % of the flash, then an ease-out fade
+/// (prototype `bkflash`). Zero before the flash starts and after it ends.
+double _flashOpacity(double t) {
+  if (t == 0 || t == 1) return 0;
+  if (t <= _flashHold) return 1;
+  return 1 - Curves.easeOut.transform((t - _flashHold) / (1 - _flashHold));
+}
+
+/// tokens.json `motion.rowFlash`: the dark-theme gold at 28 %, in both themes.
+final _flashColor = BirikimColors.dark.gold.withValues(alpha: 0.28);
+const _flashHold = 0.3;
+
+/// "Alış" / "Giriş" on `positiveBg`, "Satış" on `negativeBg` (11/700).
+class _SideChip extends StatelessWidget {
+  const _SideChip({required this.label, required this.positive});
+
+  final String label;
+  final bool positive;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return SizedBox(
+      width: _chipColumn,
+      child: Padding(
+        padding: const EdgeInsets.only(top: 2),
+        child: Align(
+          alignment: Alignment.topLeft,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+            decoration: BoxDecoration(
+              color: positive ? c.positiveBg : c.negativeBg,
+              borderRadius: BorderRadius.circular(BirikimRadius.chip),
+            ),
+            child: Text(
+              label,
+              style: ui(11, FontWeight.w700, positive ? c.positiveInk : c.negativeInk),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// Layout values from the prototype that have no token of their own.
+const _titleGap = 8.0;
+const _chipColumn = 46.0;

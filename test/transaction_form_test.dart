@@ -73,6 +73,8 @@ void main() {
       expect(added.fee, 12.5);
       expect(added.note, 'Kuyumcu');
       expect(find.text('S3:h1'), findsOneWidget);
+      // S3 flashes the new row (US-5.6).
+      expect(h.flashTransactionId, added.id);
       expect(find.text('İşlem kaydedildi.'), findsOneWidget);
       await waitForToast(tester);
     });
@@ -200,6 +202,7 @@ void main() {
       expect(updated.date, t2.date);
       expect(h.transactions.length, count);
       expect(find.text('S3:h1'), findsOneWidget);
+      expect(h.flashTransactionId, 't2');
       expect(find.text('İşlem güncellendi.'), findsOneWidget);
       await waitForToast(tester);
     });
@@ -224,6 +227,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(h.transactions.any((t) => t.id == 't2'), isFalse);
       expect(find.text('S3:h1'), findsOneWidget);
+      expect(h.flashTransactionId, isNull);
       expect(find.text('İşlem silindi.'), findsOneWidget);
       await waitForToast(tester);
     });

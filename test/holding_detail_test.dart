@@ -3,6 +3,7 @@ import 'package:birikim/core/routing/routes.dart';
 import 'package:birikim/domain/models/display_unit.dart';
 import 'package:birikim/domain/models/portfolio_transaction.dart';
 import 'package:birikim/domain/models/tufe_series.dart';
+import 'package:birikim/ui/holding_detail/holding_detail_screen.dart';
 import 'package:birikim/ui/transaction_form/transaction_form_view_model.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -109,5 +110,107 @@ void main() {
     expect(s.name, Routes.transaction);
     final args = s.arguments! as TransactionFormArgs;
     expect((args.instrumentId, args.holdingId, args.side), ('USD', 'h3', TxSide.sell));
+  });
+
+  group('S3 transactions', () {
+    testWidgets('lists them newest first with chip, meta and total', (tester) async {
+      await pumpHoldingDetail(tester, 'h3');
+      await scrollDetailTo(tester, find.text('3.000 USD × 32,30 ₺'));
+      expect(find.text('İşlemler'), findsOneWidget);
+      expect(find.text('Düzenlemek için dokunun'), findsOneWidget);
+      final titles = [
+        '500 USD × 45,20 ₺',
+        '2.000 USD × 40,90 ₺',
+        '3.000 USD × 32,30 ₺',
+      ].map((t) => tester.getTopLeft(find.text(t)).dy).toList();
+      expect(titles, orderedEquals([...titles]..sort()));
+      expect(find.text('Satış'), findsOneWidget);
+      expect(find.text('Alış'), findsNWidgets(2));
+      expect(find.text('14.05.2026 · Tatil'), findsOneWidget);
+      expect(find.text('22.600,00 ₺'), findsOneWidget);
+      expect(find.text('96.900,00 ₺'), findsOneWidget);
+    });
+
+    testWidgets('a fee shows in the meta and the total', (tester) async {
+      await pumpHoldingDetail(tester, 'h4');
+      await scrollDetailTo(tester, find.text('20.01.2025 · Komisyon 150,00 ₺ · Borsa'));
+      // 0,015 × 3.600.000 + 150.
+      // Same as "Toplam yatırılan" here: one buy, nothing sold.
+      expect(find.text('54.150,00 ₺'), findsNWidgets(2));
+    });
+
+    testWidgets('TL cash rows read "Giriş" with the amount only', (tester) async {
+      await pumpHoldingDetail(tester, 'h6');
+      expect(find.text('Giriş'), findsOneWidget);
+      expect(find.text('Alış'), findsNothing);
+      expect(find.text('01.07.2026 · Kenarda'), findsOneWidget);
+      expect(find.textContaining('×'), findsNothing);
+    });
+
+    testWidgets('a pending row says it waits for sync', (tester) async {
+      await pumpHoldingDetail(
+        tester,
+        'h1',
+        transactions: [
+          PortfolioTransaction(
+            id: 'p',
+            holdingId: 'h1',
+            date: DateTime.utc(2026, 1, 5),
+            side: TxSide.buy,
+            quantity: 1,
+            price: 9000,
+            pendingSync: true,
+          ),
+        ],
+      );
+      await scrollDetailTo(tester, find.text('Senkronizasyon bekliyor'));
+      expect(find.text('Senkronizasyon bekliyor'), findsOneWidget);
+    });
+
+    testWidgets('a holding without transactions has no list', (tester) async {
+      await pumpHoldingDetail(tester, 'h1', transactions: const []);
+      expect(find.text('İşlemler'), findsNothing);
+    });
+
+    testWidgets('tapping a row opens S5 to edit it', (tester) async {
+      final h = await pumpHoldingDetail(tester, 'h1');
+      await scrollDetailTo(tester, find.text('4 adet × 5.650,00 ₺'));
+      await tester.tap(find.text('4 adet × 5.650,00 ₺'));
+      await tester.pumpAndSettle();
+      final s = h.pushed.single;
+      expect(s.name, Routes.transaction);
+      final args = s.arguments! as TransactionFormArgs;
+      expect(args.editing!.id, 't1');
+      expect((args.instrumentId, args.holdingId), ('ceyrek', 'h1'));
+    });
+
+    Color? flashOf(WidgetTester tester, String title) {
+      final boxes = find.ancestor(of: find.text(title), matching: find.byType(ColoredBox));
+      for (final e in boxes.evaluate()) {
+        final c = (e.widget as ColoredBox).color;
+        if (c.a > 0 && c.a < 0.5) return c; // the translucent gold tint
+      }
+      return null;
+    }
+
+    testWidgets('the row just saved in S5 flashes gold, then fades', (tester) async {
+      await pumpHoldingDetail(
+        tester,
+        'h1',
+        routeArgs: const HoldingDetailArgs('h1', flashTransactionId: 't2'),
+      );
+      // pumpAndSettle ran the flash to its end; open S3 again and stop early.
+      final nav = tester.state<NavigatorState>(find.byType(Navigator));
+      nav.pushNamed(
+        Routes.holding,
+        arguments: const HoldingDetailArgs('h1', flashTransactionId: 't2'),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(flashOf(tester, '2 adet × 9.080,00 ₺'), isNotNull);
+      expect(flashOf(tester, '4 adet × 5.650,00 ₺'), isNull);
+      await tester.pumpAndSettle();
+      expect(flashOf(tester, '2 adet × 9.080,00 ₺'), isNull);
+    });
   });
 }

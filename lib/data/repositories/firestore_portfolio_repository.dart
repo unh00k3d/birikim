@@ -80,9 +80,13 @@ class FirestorePortfolioRepository implements PortfolioRepository {
     await batch.commit();
   }
 
+  /// Firestore makes document ids on the device, also offline.
+  @override
+  String newTransactionId(String uid) => _txs(uid).doc().id;
+
   @override
   Future<void> addTransaction(String uid, PortfolioTransaction t) =>
-      _txs(uid).add({...t.toMap(), 'createdAt': FieldValue.serverTimestamp()});
+      _txs(uid).doc(t.id).set({...t.toMap(), 'createdAt': FieldValue.serverTimestamp()});
 
   @override
   Future<void> updateTransaction(String uid, PortfolioTransaction t) =>

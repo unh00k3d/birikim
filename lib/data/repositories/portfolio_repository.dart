@@ -23,6 +23,11 @@ abstract class PortfolioRepository {
   /// Deletes a holding together with its transactions.
   Future<void> deleteHolding(String uid, String holdingId);
 
+  /// A fresh id for a transaction about to be added. It is made on the
+  /// device, so the caller knows the id without waiting for the write.
+  String newTransactionId(String uid);
+
+  /// Stores [t] under its own id (from [newTransactionId]).
   Future<void> addTransaction(String uid, PortfolioTransaction t);
   Future<void> updateTransaction(String uid, PortfolioTransaction t);
   Future<void> deleteTransaction(String uid, String txId);

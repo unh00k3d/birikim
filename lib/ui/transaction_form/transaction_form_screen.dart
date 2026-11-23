@@ -8,6 +8,7 @@ import '../../core/theme/birikim_theme.dart';
 import '../../domain/models/day.dart';
 import '../../domain/models/display_unit.dart';
 import '../../domain/models/portfolio_transaction.dart';
+import '../holding_detail/holding_detail_screen.dart';
 import '../shared/birikim_button.dart';
 import '../shared/birikim_card.dart';
 import '../shared/birikim_input.dart';
@@ -58,10 +59,14 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
   }
 
   Future<void> _save() async {
-    final id = await _vm.save();
-    if (id == null || !mounted) return;
+    final saved = await _vm.save();
+    if (saved == null || !mounted) return;
     HapticFeedback.mediumImpact();
-    _done(_vm.savedMessage, id);
+    // S3 flashes the saved row (handoff "Motion": save transaction).
+    _done(
+      _vm.savedMessage,
+      HoldingDetailArgs(saved.holdingId, flashTransactionId: saved.transactionId),
+    );
   }
 
   Future<void> _delete() async {
@@ -74,19 +79,14 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
     if (!confirmed || !mounted) return;
     final id = await _vm.delete();
     if (id == null || !mounted) return;
-    _done('İşlem silindi.', id);
+    _done('İşlem silindi.', HoldingDetailArgs(id));
   }
 
   /// Shows the toast and lands on S3 of the holding, over the dashboard,
   /// whether S5 was opened from S3 or from S4.
-  void _done(String message, String holdingId) {
+  void _done(String message, HoldingDetailArgs s3) {
     showBirikimToast(context, message);
-    Navigator.pushNamedAndRemoveUntil(
-      context,
-      Routes.holding,
-      (r) => r.isFirst,
-      arguments: holdingId,
-    );
+    Navigator.pushNamedAndRemoveUntil(context, Routes.holding, (r) => r.isFirst, arguments: s3);
   }
 
   @override

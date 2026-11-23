@@ -7,6 +7,7 @@ import 'package:birikim/data/repositories/price_repository.dart';
 import 'package:birikim/data/sample/sample_portfolio.dart';
 import 'package:birikim/domain/models/holding.dart';
 import 'package:birikim/domain/models/portfolio_transaction.dart';
+import 'package:birikim/ui/holding_detail/holding_detail_screen.dart';
 import 'package:birikim/ui/transaction_form/transaction_form_screen.dart';
 import 'package:birikim/ui/transaction_form/transaction_form_view_model.dart';
 import 'package:flutter/material.dart';
@@ -24,13 +25,16 @@ class TransactionFormHarness {
   List<Holding> holdings = const [];
   List<PortfolioTransaction> transactions = const [];
 
+  /// The transaction S5 asked S3 to flash on its way back.
+  String? flashTransactionId;
+
   List<PortfolioTransaction> transactionsOf(String holdingId) =>
       transactions.where((t) => t.holdingId == holdingId).toList();
 }
 
 /// Pumps S5 with [args] over a "Ana sayfa" home page, on the sample portfolio
 /// (or [holdings] / [transactions]) and the sample prices. S3 renders as the
-/// text `S3:<holdingId>`.
+/// text `S3:<holdingId>` and records the row it should flash.
 Future<TransactionFormHarness> pumpTransactionForm(
   WidgetTester tester,
   TransactionFormArgs args, {
@@ -69,7 +73,11 @@ Future<TransactionFormHarness> pumpTransactionForm(
       onGenerateRoute: (s) => MaterialPageRoute(
         settings: s,
         builder: (_) {
-          if (s.name != Routes.transaction) return Scaffold(body: Text('S3:${s.arguments}'));
+          if (s.name != Routes.transaction) {
+            final s3 = s.arguments! as HoldingDetailArgs;
+            h.flashTransactionId = s3.flashTransactionId;
+            return Scaffold(body: Text('S3:${s3.holdingId}'));
+          }
           final a = s.arguments! as TransactionFormArgs;
           return ChangeNotifierProvider(
             create: (_) => TransactionFormViewModel(

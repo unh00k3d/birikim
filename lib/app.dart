@@ -143,7 +143,7 @@ class _MaterialApp extends StatelessWidget {
   Widget _route(BuildContext c, RouteSettings s) {
     final uid = c.read<SessionViewModel>().user!.uid;
     return switch (s.name) {
-      Routes.holding => HoldingDetailScreen(holdingId: s.arguments as String),
+      Routes.holding => HoldingDetailScreen.fromArgs(s.arguments),
       Routes.addHolding => ChangeNotifierProvider(
         create: (_) => AddHoldingViewModel(portfolio: c.read<PortfolioViewModel>()),
         child: const AddHoldingScreen(),

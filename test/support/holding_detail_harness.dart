@@ -47,10 +47,12 @@ class HoldingDetailHarness {
 
 /// Pumps S3 of [holdingId] over an "Ana sayfa" home page, on the sample
 /// portfolio (or [holdings] / [transactions]), the sample prices and the
-/// prototype's TÜFE. Other routes render `route:<name>`.
+/// prototype's TÜFE. [routeArgs] replaces the plain holding id as the route
+/// argument. Other routes render `route:<name>`.
 Future<HoldingDetailHarness> pumpHoldingDetail(
   WidgetTester tester,
   String holdingId, {
+  Object? routeArgs,
   List<Holding>? holdings,
   List<PortfolioTransaction>? transactions,
   PriceSnapshot? prices,
@@ -93,7 +95,7 @@ Future<HoldingDetailHarness> pumpHoldingDetail(
           settings: s,
           builder: (_) {
             if (s.name == Routes.holding) {
-              return HoldingDetailScreen(holdingId: s.arguments! as String);
+              return HoldingDetailScreen.fromArgs(s.arguments);
             }
             h.pushed.add(s);
             return Scaffold(body: Text('route:${s.name}'));
@@ -105,7 +107,7 @@ Future<HoldingDetailHarness> pumpHoldingDetail(
   await tester.pumpAndSettle();
   tester
       .state<NavigatorState>(find.byType(Navigator))
-      .pushNamed(Routes.holding, arguments: holdingId);
+      .pushNamed(Routes.holding, arguments: routeArgs ?? holdingId);
   await tester.pumpAndSettle();
   return h;
 }
