@@ -93,6 +93,11 @@ void main() {
     expect(r['h1']!.unrealised, closeTo(22120, 0.005));
     expect(r['h1']!.unrealisedPct, closeTo(0.543, 0.0005));
     expect(r['h3']!.realised, closeTo(4730, 0.005));
+    // 07-S3-detail-deposit.png: accrued +11.564,38 (+7,7 %), real +9.539,28.
+    expect(r['h5']!.deposit!.accrued, closeTo(11564.38, 0.005));
+    expect(r['h5']!.unrealisedPct, closeTo(0.077, 0.0005));
+    expect(r['h5']!.deposit!.valueAtMaturity, closeTo(165879.45, 0.005));
+    expect(PortfolioCalculator.realGain(r['h5']!, tufe), closeTo(9539.28, 0.01));
   });
 
   test('portfolio totals match the prototype', () {

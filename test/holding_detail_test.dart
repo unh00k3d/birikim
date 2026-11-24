@@ -1,6 +1,10 @@
 // S3 holding detail against the design screens (05/06-S3-detail-*.png).
+import 'package:birikim/core/format/tr_format.dart' as f;
 import 'package:birikim/core/routing/routes.dart';
+import 'package:birikim/core/theme/birikim_theme.dart';
+import 'package:birikim/domain/models/day.dart';
 import 'package:birikim/domain/models/display_unit.dart';
+import 'package:birikim/domain/models/holding.dart';
 import 'package:birikim/domain/models/portfolio_transaction.dart';
 import 'package:birikim/domain/models/tufe_series.dart';
 import 'package:birikim/ui/holding_detail/holding_detail_screen.dart';
@@ -211,6 +215,60 @@ void main() {
       expect(flashOf(tester, '4 adet × 5.650,00 ₺'), isNull);
       await tester.pumpAndSettle();
       expect(flashOf(tester, '2 adet × 9.080,00 ₺'), isNull);
+    });
+  });
+
+  group('S3 deposit', () {
+    // Today is not the design's 21.10.2026, so the deposit is placed 67 days
+    // into its 92-day term, as on that day.
+    final running = DepositHolding(
+      id: 'h5',
+      bank: 'Akbank',
+      principal: 150000,
+      ratePct: 42,
+      startDate: dayOnly(DateTime.now()).subtract(const Duration(days: 67)),
+      termDays: 92,
+    );
+    final holdings = [running];
+
+    testWidgets('before maturity matches the design', (tester) async {
+      await pumpHoldingDetail(tester, 'h5', holdings: holdings);
+      expect(find.text('Vadeli mevduat'), findsOneWidget);
+      expect(find.text('Akbank vadeli mevduat'), findsOneWidget);
+      expect(find.text('Anapara 150.000,00 ₺ · %42,0 brüt'), findsOneWidget);
+      expect(find.text('161.564,38 ₺'), findsNWidgets(2)); // header and "Güncel değer"
+      expect(find.text('Birikmiş faiz +11.564,38 ₺ (+7,7 %)'), findsOneWidget);
+      expect(find.text('Vadeye ilerleme'), findsOneWidget);
+      expect(find.text('25 gün kaldı'), findsOneWidget);
+      expect(find.text(f.date(running.startDate)), findsNWidgets(2)); // bar and "Başlangıç"
+      expect(find.text(f.date(running.maturityDate)), findsNWidgets(2));
+
+      expect(find.text('150.000,00 ₺'), findsOneWidget);
+      expect(find.text('%42,0 brüt'), findsOneWidget);
+      expect(find.text('92 gün'), findsOneWidget);
+      expect(find.text('11.564,38 ₺'), findsOneWidget);
+      expect(find.text('165.879,45 ₺'), findsOneWidget);
+      expect(find.text('Reel getiri'), findsOneWidget);
+      expect(find.text('Brüt faiz, stopaj hariç'), findsOneWidget);
+      expect(find.text('Mevduat koşullarını düzenle'), findsOneWidget);
+      expect(find.text('Alış ekle'), findsNothing);
+      expect(find.text('İşlemler'), findsNothing);
+    });
+
+    testWidgets('after maturity says so in red and stops accruing', (tester) async {
+      await pumpHoldingDetail(tester, 'h5'); // sample deposit, matured 15.11.2026
+      final done = tester.widget<Text>(find.text('Vadesi doldu'));
+      expect(done.style!.color, BirikimColors.light.negative);
+      expect(find.text('Birikmiş faiz +15.879,45 ₺ (+10,6 %)'), findsOneWidget);
+      expect(find.text('165.879,45 ₺'), findsNWidgets(3));
+    });
+
+    testWidgets('edit opens the deposit form on this deposit', (tester) async {
+      final h = await pumpHoldingDetail(tester, 'h5', holdings: holdings);
+      await tester.tap(find.text('Mevduat koşullarını düzenle'));
+      await tester.pumpAndSettle();
+      expect(h.pushed.single.name, Routes.depositForm);
+      expect(h.pushed.single.arguments, same(running));
     });
   });
 }
