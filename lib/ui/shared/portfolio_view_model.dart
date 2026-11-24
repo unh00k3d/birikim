@@ -132,6 +132,10 @@ class PortfolioViewModel extends ChangeNotifier {
     return null;
   }
 
+  /// Deletes a holding with all its transactions (US-3.7). Not awaited, so
+  /// an offline delete doesn't hang the screen: the streams update at once.
+  void deleteHolding(String holdingId) => _portfolio.deleteHolding(uid, holdingId);
+
   /// Real gain of one holding in ₺ (spec §8.3), or null when it can't be
   /// computed: no price, or a cash flow before the TÜFE series starts.
   double? realGainOf(String holdingId) {

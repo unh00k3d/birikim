@@ -12,7 +12,9 @@ import '../../domain/services/portfolio_calculator.dart';
 import '../shared/birikim_button.dart';
 import '../shared/birikim_card.dart';
 import '../shared/birikim_row.dart';
+import '../shared/birikim_toast.dart';
 import '../shared/birikim_top_bar.dart';
+import '../shared/confirm_sheet.dart';
 import '../shared/gain_text.dart';
 import '../shared/portfolio_view_model.dart';
 import '../shared/preferences_view_model.dart';
@@ -31,7 +33,8 @@ class HoldingDetailArgs {
 /// S3 — Holding detail (design handoff "S3"). Market holdings: the header
 /// with the value in the display unit, the stats grid, the transactions and
 /// the sticky "Alış ekle" / "Satış ekle" bar. Deposits: the header, progress
-/// toward maturity, the terms and "Mevduat koşullarını düzenle". Every
+/// toward maturity, the terms and "Mevduat koşullarını düzenle". Both end
+/// with "Varlığı sil". Every
 /// figure comes from [PortfolioViewModel] (spec §8).
 class HoldingDetailScreen extends StatelessWidget {
   const HoldingDetailScreen({super.key, required this.holdingId, this.flashTransactionId});
@@ -69,18 +72,26 @@ class HoldingDetailScreen extends StatelessWidget {
         // TODO(US-3.2): the price history card goes here (stage 6, if time).
         if (txs.isNotEmpty)
           TransactionList(holding: h, transactions: txs, flashTransactionId: flashTransactionId),
+        _DeleteButton(holding: h),
       ],
       DepositHolding() => [
         _DepositHeader(deposit: h, result: r, unit: unit),
         _MaturityProgress(deposit: h, result: r),
         _DepositStats(deposit: h, result: r, unit: unit),
-        SizedBox(
-          height: _actionHeight,
-          child: BirikimButton.secondary(
-            label: 'Mevduat koşullarını düzenle',
-            fontSize: _barFont,
-            onPressed: () => Navigator.pushNamed(context, Routes.depositForm, arguments: h),
-          ),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: BirikimSpace.gridGap,
+          children: [
+            SizedBox(
+              height: _actionHeight,
+              child: BirikimButton.secondary(
+                label: 'Mevduat koşullarını düzenle',
+                fontSize: _barFont,
+                onPressed: () => Navigator.pushNamed(context, Routes.depositForm, arguments: h),
+              ),
+            ),
+            _DeleteButton(holding: h),
+          ],
         ),
       ],
     };
@@ -385,6 +396,51 @@ class _DepositStats extends StatelessWidget {
       ],
     );
   }
+}
+
+/// "Varlığı sil" (US-3.7): asks in the confirm sheet, then goes back to the
+/// dashboard with a toast and deletes the holding with its transactions.
+class _DeleteButton extends StatelessWidget {
+  const _DeleteButton({required this.holding});
+
+  final Holding holding;
+
+  /// The sheet's body (prototype copy; a holding with no transactions left
+  /// gets a shorter line).
+  String _body(int txCount) => switch (holding) {
+    DepositHolding() => 'Bu mevduat portföyünüzden kaldırılır.',
+    _ when txCount == 0 =>
+      '“${holding.displayName}” portföyünüzden kaldırılır. '
+          'Bu işlem geri alınamaz.',
+    _ =>
+      '“${holding.displayName}” ve ona ait ${f.n0(txCount)} işlemin tamamı silinir. '
+          'Bu işlem geri alınamaz.',
+  };
+
+  Future<void> _delete(BuildContext context) async {
+    final vm = context.read<PortfolioViewModel>();
+    final confirmed = await showConfirmSheet(
+      context,
+      title: 'Varlık silinsin mi?',
+      body: _body(vm.transactionsOf(holding.id).length),
+      confirmLabel: 'Varlığı sil',
+    );
+    if (!confirmed || !context.mounted) return;
+    // Leave S3 first, so it never shows the holding gone.
+    showBirikimToast(context, 'Varlık silindi.');
+    Navigator.popUntil(context, (r) => r.isFirst);
+    vm.deleteHolding(holding.id);
+  }
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    height: _actionHeight,
+    child: BirikimButton.textDanger(
+      label: 'Varlığı sil',
+      fontSize: _barFont,
+      onPressed: () => _delete(context),
+    ),
+  );
 }
 
 /// Sticky "Alış ekle" / "Satış ekle" over a fade into the paper colour.

@@ -271,4 +271,53 @@ void main() {
       expect(h.pushed.single.arguments, same(running));
     });
   });
+
+  group('S3 delete holding', () {
+    Future<void> openSheet(WidgetTester tester) async {
+      await scrollDetailTo(tester, find.text('Varlığı sil'));
+      await tester.tap(find.text('Varlığı sil'));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('asks first, then deletes and returns to the dashboard', (tester) async {
+      final h = await pumpHoldingDetail(tester, 'h1');
+      await openSheet(tester);
+      expect(find.text('Varlık silinsin mi?'), findsOneWidget);
+      expect(
+        find.text('“Çeyrek altın” ve ona ait 2 işlemin tamamı silinir. Bu işlem geri alınamaz.'),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.text('Vazgeç'));
+      await tester.pumpAndSettle();
+      expect(h.repository.deletedHoldings, isEmpty);
+      expect(find.text('Çeyrek altın'), findsOneWidget);
+
+      await openSheet(tester);
+      await tester.tap(find.text('Varlığı sil').last);
+      await tester.pumpAndSettle();
+      expect(h.repository.deletedHoldings, ['h1']);
+      expect(find.text('Ana sayfa'), findsOneWidget);
+      expect(find.text('Varlık silindi.'), findsOneWidget);
+      expect(h.portfolio.holdingById('h1'), isNull);
+      expect(h.portfolio.transactionsOf('h1'), isEmpty);
+      await tester.pump(const Duration(seconds: 3));
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('a deposit has its own line', (tester) async {
+      await pumpHoldingDetail(tester, 'h5');
+      await openSheet(tester);
+      expect(find.text('Bu mevduat portföyünüzden kaldırılır.'), findsOneWidget);
+    });
+
+    testWidgets('a holding without transactions skips the count', (tester) async {
+      await pumpHoldingDetail(tester, 'h1', transactions: const []);
+      await openSheet(tester);
+      expect(
+        find.text('“Çeyrek altın” portföyünüzden kaldırılır. Bu işlem geri alınamaz.'),
+        findsOneWidget,
+      );
+    });
+  });
 }
