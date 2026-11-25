@@ -208,7 +208,8 @@ devices.
 - Progress toward maturity.
 
 **Actions:**
-- **Add transaction** (buy/sell) → S5 pre-filled with this instrument.
+- **Add transaction** (buy/sell) → S5 pre-filled with this instrument. TL cash
+  has no Alış/Satış bar; more cash is added through S4.
 - **Edit** or **delete** a transaction (delete asks for confirmation).
 - **Edit deposit terms** (deposit only).
 - **Delete holding** — confirmation required; explains that all its

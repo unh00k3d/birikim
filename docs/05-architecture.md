@@ -66,7 +66,7 @@ Rules of thumb:
 |---|---|---|
 | `SessionViewModel` | app | Current user (local user before stage 5). Drives AuthGate (S1 vs S2). |
 | `PreferencesViewModel` | app | Display unit, theme mode, chart range/mode (persisted). |
-| `PortfolioViewModel` | per signed-in user | Streams holdings, transactions, TÜFE; loads cached + live prices; connectivity; computes `results` per holding and `summary` (spec §8). Read by S2, S3, S4, S6. |
+| `PortfolioViewModel` | per signed-in user | Streams holdings, transactions, TÜFE; loads cached + live prices; connectivity; computes `results` per holding and `summary` (spec §8); `realGainOf(id)`, `hasPrices`, `priceFailed(h)`, `lastPriceAt(h)`, `failedHoldingCount`, `deleteHolding(id)`. Read by S2, S3, S4, S6. |
 | `AuthViewModel` | S1 | Mode, fields, validation, sign-in/up/reset/Google, error copy. |
 | `AddHoldingViewModel` | S4 | Step, chosen type, crypto search. |
 | `DepositFormViewModel` | S4 deposit / S3 edit | Fields, validation, live maturity summary, save. |
@@ -94,15 +94,17 @@ Named routes in `lib/core/routing/routes.dart`; built in `_MaterialApp._route`.
 | Route | Screen | Argument |
 |---|---|---|
 | `/` | S2 Dashboard (S1 when signed out) | — |
-| `/holding` | S3 | `String holdingId` |
+| `/holding` | S3 | `String holdingId` or `HoldingDetailArgs(holdingId, flashTransactionId:)` |
 | `/add` | S4 | — |
 | `/deposit` | Deposit form | `DepositHolding?` (edit) |
 | `/transaction` | S5 | `TransactionFormArgs` |
 | `/settings` | S6 | — |
 
-S4 uses `pushReplacementNamed` into S5 / deposit form, so saving returns to
-wherever S4 was opened from; after the first purchase navigate to S3 of the new
-holding (`save()` returns its id).
+S4 uses `pushReplacementNamed` into S5 / deposit form. After a save or delete,
+S5 always lands on S3 of the holding over S2 (`pushNamedAndRemoveUntil`), whether
+it was opened from S3 or S4: `TransactionFormViewModel.save()` returns
+`({holdingId, transactionId})?` and S3 flashes that row. A new deposit replaces
+the deposit form with S3 of the new holding; editing a deposit pops back to S3.
 
 ## Offline strategy
 
@@ -116,7 +118,9 @@ holding (`save()` returns its id).
 
 Writes are **not awaited** in form ViewModels: offline, Firestore resolves the
 future only after reconnecting, but the local cache (and therefore the UI)
-updates immediately.
+updates immediately. A new transaction gets its id from
+`PortfolioRepository.newTransactionId(uid)` first, so S5 knows it without
+waiting for the write.
 
 ## Price pipeline
 

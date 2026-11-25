@@ -23,6 +23,8 @@ inflation/tufe                      months: {'YYYY-MM': index}, updatedAt       
 - One market holding per instrument (enforced in the UI: S4 reuses an existing
   holding). Each deposit is its own holding.
 - `createdAt` is a server timestamp; it orders same-day transactions (spec §8.1).
+- Transaction ids are generated on the device (`newTransactionId`), also
+  offline, and the document is written with `.doc(id).set`, not `.add`.
 
 **Examples**
 
