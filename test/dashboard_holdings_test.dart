@@ -116,4 +116,57 @@ void main() {
     expect(find.text('77.250,00 ₺'), findsWidgets);
     expect(find.textContaining('Fiyat alınamadı'), findsNothing);
   });
+
+  testWidgets('a sold-out holding is not flagged when its price fails', (tester) async {
+    await pumpDashboard(
+      tester,
+      holdings: const [MarketHolding(id: 'h1', instrumentId: 'USD')],
+      transactions: [
+        tx('t1', '2025-01-02', TxSide.buy, 100, 35),
+        tx('t2', '2025-06-02', TxSide.sell, 100, 40),
+      ],
+      prices: samplePrices(failed: {'USD'}),
+    );
+    expect(find.textContaining('· canlı'), findsOneWidget); // nothing held failed
+    await scrollTo(tester, find.text('ABD doları'));
+    expect(find.textContaining('Fiyat alınamadı'), findsNothing);
+  });
+
+  testWidgets('no price and no cache: every priced holding is flagged', (tester) async {
+    // Fresh install with every source down: nothing cached, nothing fetched.
+    final repo = FakePriceRepository(
+      PriceSnapshot(
+        prices: const {},
+        asOf: DateTime.now(),
+        failed: {'ceyrek', 'gram', 'USD', 'BTC', 'ETH'},
+      ),
+      cached: PriceSnapshot.empty,
+    );
+    await pumpDashboard(tester, priceRepository: repo);
+    expect(find.textContaining('4 varlığın fiyatı alınamadı'), findsOneWidget);
+
+    await scrollTo(tester, find.text('Bitcoin'));
+    expect(find.text('Fiyat alınamadı'), findsNWidgets(4));
+    expect(inSection(find.text('—')), findsWidgets); // no value instead of a guess
+
+    await scrollTo(tester, find.text('Türk lirası'));
+    expect(find.text('25.000,00 ₺ · ort. 1,00 ₺'), findsOneWidget); // cash needs no price
+  });
+
+  testWidgets('↻ with nothing priced says the prices could not be fetched', (tester) async {
+    final failed = PriceSnapshot(
+      prices: const {},
+      asOf: DateTime.now(),
+      failed: {'ceyrek', 'gram', 'USD', 'BTC'},
+    );
+    await pumpDashboard(
+      tester,
+      priceRepository: FakePriceRepository(failed, cached: PriceSnapshot.empty),
+    );
+    await tester.tap(find.text('↻'));
+    await tester.pump();
+    expect(find.text('Fiyatlar alınamadı.'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pumpAndSettle();
+  });
 }

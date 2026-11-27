@@ -92,9 +92,12 @@ class PortfolioViewModel extends ChangeNotifier {
   /// True once a price snapshot (cached or fresh) is on hand.
   bool get hasPrices => priceSnapshot.prices.isNotEmpty;
 
-  /// True if [h]'s live price could not be fetched (its last known price is used).
+  /// True if [h]'s live price could not be fetched (its last known price is
+  /// used, if any). A sold-out holding needs no price, so it is never flagged.
   bool priceFailed(Holding h) =>
-      h is MarketHolding && priceSnapshot.failed.contains(h.instrumentId);
+      h is MarketHolding &&
+      priceSnapshot.failed.contains(h.instrumentId) &&
+      results[h.id]?.quantity != 0;
 
   /// When the last known price of a failed holding was fetched, if known.
   DateTime? lastPriceAt(Holding h) =>
@@ -132,7 +135,10 @@ class PortfolioViewModel extends ChangeNotifier {
     notifyListeners();
     try {
       final snap = await prices.refresh();
-      if (snap.prices.isNotEmpty) priceSnapshot = snap;
+      // With nothing cached either, keep the failures so they can be shown.
+      if (snap.prices.isNotEmpty || (!hasPrices && snap.failed.isNotEmpty)) {
+        priceSnapshot = snap;
+      }
       return _allHeldFailed(snap) ? RefreshOutcome.failed : RefreshOutcome.updated;
     } catch (_) {
       return RefreshOutcome.failed; // PriceRepository shouldn't throw; keep the old prices

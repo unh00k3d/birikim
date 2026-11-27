@@ -65,9 +65,10 @@ Future<void> refreshPricesWithFeedback(BuildContext context) async {
       HapticFeedback.lightImpact();
       showBirikimToast(context, 'Fiyatlar güncellendi.');
     case pvm.RefreshOutcome.failed:
+      final hasLast = context.read<pvm.PortfolioViewModel>().hasPrices;
       showBirikimToast(
         context,
-        'Güncel fiyatlar alınamadı. Son fiyatlar kullanılıyor.',
+        hasLast ? 'Güncel fiyatlar alınamadı. Son fiyatlar kullanılıyor.' : 'Fiyatlar alınamadı.',
         success: false,
       );
     case pvm.RefreshOutcome.offline:
@@ -113,7 +114,8 @@ class _RefreshGlyphState extends State<_RefreshGlyph> with SingleTickerProviderS
 }
 
 /// The status chip for the current price snapshot (US-2.4). Hidden until a
-/// first snapshot exists, so a cold start never shows a 1970 timestamp.
+/// first snapshot exists, so a cold start never shows a 1970 timestamp; a
+/// first refresh that priced nothing still shows what failed.
 class PriceStatusChip extends StatelessWidget {
   const PriceStatusChip({super.key});
 
@@ -122,8 +124,10 @@ class PriceStatusChip extends StatelessWidget {
     final vm = context.watch<pvm.PortfolioViewModel>();
     final at = vm.priceSnapshot.asOf;
     final status = vm.status;
-    if (status != pvm.PriceStatus.refreshing && !vm.hasPrices) return const SizedBox.shrink();
     final failed = vm.failedHoldingCount;
+    if (status != pvm.PriceStatus.refreshing && !vm.hasPrices && failed == 0) {
+      return const SizedBox.shrink();
+    }
     return switch (status) {
       pvm.PriceStatus.refreshing => const StatusChip.refreshing(),
       pvm.PriceStatus.offline => StatusChip.offline(pricesAt: at),
