@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../../domain/models/day.dart';
@@ -57,32 +59,14 @@ class LivePriceRepository implements PriceRepository {
   @override
   Future<PriceSnapshot> refresh() async {
     final now = DateTime.now();
-    final live = <String, double>{};
-
-    try {
-      final t = await _truncgil.fetchToday();
-      for (final i in instruments.where((i) => i.source == PriceSource.truncgil)) {
-        final p = t.prices[i.sourceKey];
-        if (p != null) live[i.id] = p;
-      }
-    } catch (_) {
-      /* fall back below */
-    }
-
-    try {
-      final crypto = instruments.where((i) => i.source == PriceSource.coingecko);
-      final c = await _coingecko.fetchPrices(crypto.map((i) => i.sourceKey!));
-      for (final i in crypto) {
-        final p = c[i.sourceKey];
-        if (p != null) live[i.id] = p;
-      }
-    } catch (_) {
-      /* fall back below */
-    }
+    // Both sources at once, so a slow one doesn't add to the other's wait.
+    final fetched = await Future.wait([_fetchTruncgil(), _fetchCoinGecko()]);
+    final live = {for (final m in fetched) ...m};
 
     if (live.isNotEmpty) {
       await _saveLatest(live, now);
-      await _writeSharedCache(live, now);
+      // Not awaited: offline, Firestore only resolves once it is back online.
+      unawaited(_writeSharedCache(live, now));
     }
 
     final missing = instruments
@@ -111,6 +95,30 @@ class LivePriceRepository implements PriceRepository {
       failed: missing,
       lastKnownAt: lastKnownAt,
     );
+  }
+
+  /// Gold and FX by instrument id; empty if Truncgil fails.
+  Future<Map<String, double>> _fetchTruncgil() async {
+    try {
+      final t = await _truncgil.fetchToday();
+      return {
+        for (final i in instruments.where((i) => i.source == PriceSource.truncgil))
+          i.id: ?t.prices[i.sourceKey],
+      };
+    } catch (_) {
+      return const {}; // fall back to the caches
+    }
+  }
+
+  /// Crypto by instrument id; empty if CoinGecko fails.
+  Future<Map<String, double>> _fetchCoinGecko() async {
+    try {
+      final crypto = instruments.where((i) => i.source == PriceSource.coingecko);
+      final c = await _coingecko.fetchPrices(crypto.map((i) => i.sourceKey!));
+      return {for (final i in crypto) i.id: ?c[i.sourceKey]};
+    } catch (_) {
+      return const {}; // fall back to the caches
+    }
   }
 
   @override
@@ -146,7 +154,10 @@ class LivePriceRepository implements PriceRepository {
   Future<({Map<String, double> prices, DateTime updatedAt})?> _readSharedCache() async {
     if (_fs == null) return null;
     try {
-      final snap = await _fs.doc('prices/${isoDay(DateTime.now())}').get();
+      final snap = await _fs
+          .doc('prices/${isoDay(DateTime.now())}')
+          .get()
+          .timeout(_sharedCacheTimeout);
       final data = snap.data();
       if (data == null) return null;
       return (
@@ -157,6 +168,10 @@ class LivePriceRepository implements PriceRepository {
       return null;
     }
   }
+
+  /// Offline, a Firestore read can wait for the server; the caller has the
+  /// local last-known prices to fall back on.
+  static const _sharedCacheTimeout = Duration(seconds: 5);
 
   static DateTime? _latest(DateTime? a, DateTime b) => a == null || b.isAfter(a) ? b : a;
 }

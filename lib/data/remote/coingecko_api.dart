@@ -2,13 +2,17 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import 'http_retry.dart';
+
 /// Crypto prices in ₺ from CoinGecko's free public API.
 /// See docs/07-external-apis.md.
 class CoinGeckoApi {
-  CoinGeckoApi({http.Client? client}) : _client = client ?? http.Client();
+  CoinGeckoApi({http.Client? client, this.policy = const RetryPolicy()})
+    : _client = client ?? http.Client();
 
   static const _base = 'https://api.coingecko.com/api/v3';
   final http.Client _client;
+  final RetryPolicy policy;
 
   /// CoinGecko id → current price in ₺.
   Future<Map<String, double>> fetchPrices(Iterable<String> ids) async {
@@ -36,10 +40,7 @@ class CoinGeckoApi {
   }
 
   Future<Object?> _get(Uri uri) async {
-    final res = await _client.get(uri).timeout(const Duration(seconds: 15));
-    if (res.statusCode != 200) {
-      throw http.ClientException('CoinGecko HTTP ${res.statusCode}', uri);
-    }
+    final res = await getWithRetry(_client, uri, source: 'CoinGecko', policy: policy);
     return jsonDecode(res.body);
   }
 }
