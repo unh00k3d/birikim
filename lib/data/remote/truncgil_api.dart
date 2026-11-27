@@ -23,6 +23,7 @@ class TruncgilApi {
       source: 'Truncgil',
       headers: {'User-Agent': 'Birikim/1.0'},
       policy: policy,
+      keepPartialBody: true,
     );
     final json = decodeFeed(utf8.decode(res.bodyBytes));
     final prices = <String, double>{};
@@ -40,16 +41,31 @@ class TruncgilApi {
     );
   }
 
-  /// The feed has been seen served without its final `}`, which would
-  /// otherwise fail every gold and FX price. Retry with it closed; any other
-  /// malformed body still throws.
+  /// The feed is served cut short: its last bytes go missing, sometimes only
+  /// the final `}`, sometimes part of the last entry. That would otherwise
+  /// fail every gold and FX price. Keep the complete entries and drop the
+  /// cut one; a body with no complete entry still throws.
   static Map<String, dynamic> decodeFeed(String body) {
     try {
       return jsonDecode(body) as Map<String, dynamic>;
     } on FormatException {
       final trimmed = body.trimRight();
-      if (!trimmed.startsWith('{') || !trimmed.endsWith('}')) rethrow;
-      return jsonDecode('$trimmed}') as Map<String, dynamic>;
+      if (!trimmed.startsWith('{')) rethrow;
+      // Entries are flat objects, so "}," only occurs between top-level
+      // entries; the last one marks where the complete part ends.
+      final candidates = [
+        if (trimmed.endsWith('}')) '$trimmed}',
+        if (trimmed.lastIndexOf('},') > 0)
+          '${trimmed.substring(0, trimmed.lastIndexOf('},') + 1)}}',
+      ];
+      for (final c in candidates) {
+        try {
+          return jsonDecode(c) as Map<String, dynamic>;
+        } on FormatException {
+          continue;
+        }
+      }
+      rethrow;
     }
   }
 }

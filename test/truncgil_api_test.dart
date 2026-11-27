@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:birikim/data/remote/truncgil_api.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -24,6 +26,30 @@ void main() {
     final r = await _api(cut).fetchToday();
     expect(r.prices['USD'], closeTo(50.55, 1e-9));
     expect(r.prices['GRA'], 5805);
+  });
+
+  test('drops an entry cut off mid-value and keeps the rest', () async {
+    final cut = '${_feed.substring(0, _feed.length - 1)},"PAL":{"Buying":1451.16,"Selling"';
+    final r = await _api(cut).fetchToday();
+    expect(r.prices['USD'], closeTo(50.55, 1e-9));
+    expect(r.prices['GRA'], 5805);
+    expect(r.prices.containsKey('PAL'), isFalse);
+  });
+
+  test('keeps the bytes that arrived when the server closes early', () async {
+    final api = TruncgilApi(
+      client: MockClient.streaming((req, _) async {
+        final half = _feed.substring(0, _feed.length - 20);
+        final body = StreamController<List<int>>()
+          ..add(half.codeUnits)
+          ..addError(http.ClientException('Connection closed while receiving data'))
+          ..close();
+        return http.StreamedResponse(body.stream, 200, contentLength: _feed.length + 22);
+      }),
+    );
+    final r = await api.fetchToday();
+    expect(r.prices['USD'], closeTo(50.55, 1e-9));
+    expect(r.prices.containsKey('GRA'), isFalse);
   });
 
   test('still rejects other malformed bodies', () {

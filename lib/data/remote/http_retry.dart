@@ -26,18 +26,27 @@ class RetryPolicy {
 /// 5xx answers are retried as [policy] says; any other status fails at once
 /// (a 429 rate limit would only get longer). Failures throw
 /// [http.ClientException] whose message starts with [source].
+///
+/// With [keepPartialBody], a 200 whose connection drops part-way through the
+/// body returns the bytes that arrived instead of failing, for a feed whose
+/// server closes early (the caller must cope with a cut-off body).
 Future<http.Response> getWithRetry(
   http.Client client,
   Uri uri, {
   required String source,
   Map<String, String>? headers,
   RetryPolicy policy = const RetryPolicy(),
+  bool keepPartialBody = false,
 }) async {
   for (var attempt = 0; ; attempt++) {
     http.Response? res;
     http.ClientException error;
     try {
-      res = await client.get(uri, headers: headers).timeout(policy.timeout);
+      res =
+          await (keepPartialBody
+                  ? _getKeepingPartial(client, uri, headers)
+                  : client.get(uri, headers: headers))
+              .timeout(policy.timeout);
       if (res.statusCode == 200) return res;
       error = http.ClientException('$source HTTP ${res.statusCode}', uri);
     } on TimeoutException {
@@ -52,4 +61,27 @@ Future<http.Response> getWithRetry(
     if (!retryable || attempt >= policy.retries) throw error;
     await Future<void>.delayed(policy.backoff);
   }
+}
+
+Future<http.Response> _getKeepingPartial(
+  http.Client client,
+  Uri uri,
+  Map<String, String>? headers,
+) async {
+  final req = http.Request('GET', uri);
+  if (headers != null) req.headers.addAll(headers);
+  final streamed = await client.send(req);
+  final bytes = <int>[];
+  try {
+    await streamed.stream.forEach(bytes.addAll);
+  } on http.ClientException {
+    if (streamed.statusCode != 200 || bytes.isEmpty) rethrow;
+  }
+  return http.Response.bytes(
+    bytes,
+    streamed.statusCode,
+    request: req,
+    headers: streamed.headers,
+    reasonPhrase: streamed.reasonPhrase,
+  );
 }
