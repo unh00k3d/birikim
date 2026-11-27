@@ -24,7 +24,7 @@ class TruncgilApi {
       headers: {'User-Agent': 'Birikim/1.0'},
       policy: policy,
     );
-    final json = jsonDecode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>;
+    final json = decodeFeed(utf8.decode(res.bodyBytes));
     final prices = <String, double>{};
     json.forEach((key, value) {
       if (value is! Map) return;
@@ -38,5 +38,18 @@ class TruncgilApi {
       prices: prices,
       updatedAt: updated is String ? DateTime.tryParse(updated.replaceFirst(' ', 'T')) : null,
     );
+  }
+
+  /// The feed has been seen served without its final `}`, which would
+  /// otherwise fail every gold and FX price. Retry with it closed; any other
+  /// malformed body still throws.
+  static Map<String, dynamic> decodeFeed(String body) {
+    try {
+      return jsonDecode(body) as Map<String, dynamic>;
+    } on FormatException {
+      final trimmed = body.trimRight();
+      if (!trimmed.startsWith('{') || !trimmed.endsWith('}')) rethrow;
+      return jsonDecode('$trimmed}') as Map<String, dynamic>;
+    }
   }
 }
