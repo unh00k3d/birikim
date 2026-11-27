@@ -1,0 +1,222 @@
+// LivePriceRepository against a fake HTTP client (US-7.4): what reaches
+// the dashboard when Truncgil and CoinGecko answer, fail, hang or return
+// something unexpected. No real network calls.
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:birikim/data/remote/coingecko_api.dart';
+import 'package:birikim/data/remote/http_retry.dart';
+import 'package:birikim/data/remote/truncgil_api.dart';
+import 'package:birikim/data/repositories/live_price_repository.dart';
+import 'package:birikim/domain/models/instrument.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+
+const fast = RetryPolicy(timeout: Duration(milliseconds: 50), backoff: Duration.zero);
+
+/// Every priced instrument in the catalogue.
+final priced = {
+  for (final i in instruments)
+    if (i.source != PriceSource.fixed) i.id,
+};
+final gold = {
+  for (final i in instruments)
+    if (i.source == PriceSource.truncgil) i.id,
+};
+final crypto = priced.difference(gold);
+
+/// Truncgil's today.json, shaped as in docs/07-external-apis.md.
+Map<String, Object?> truncgilJson() => {
+  'Update_Date': '2026-10-21 23:20:01',
+  'GRA': {'Buying': 6593.07, 'Selling': 6593.9, 'Type': 'Gold', 'Name': 'GRAMALTIN'},
+  'CEYREKALTIN': {'Buying': 10520.69, 'Selling': 10761.15},
+  'YARIMALTIN': {'Buying': 21041.38, 'Selling': 21522.3},
+  'TAMALTIN': {'Buying': 41950.0, 'Selling': 42850.0},
+  'CUMHURIYETALTINI': {'Buying': 43100.0, 'Selling': 43900.0},
+  'YIA': {'Buying': 5890.0, 'Selling': 0},
+  'GUMUS': {'Buying': 78.1, 'Selling': 78.7},
+  'USD': {'Buying': 49.5927, 'Selling': 49.6069, 'Type': 'Currency'},
+  'EUR': {'Buying': 54.1, 'Selling': 54.3},
+  'GBP': {'Buying': 62.3, 'Selling': 62.5},
+};
+
+Map<String, Object?> coingeckoJson() => {
+  'bitcoin': {'try': 4190673},
+  'ethereum': {'try': 123592.5},
+  'tether': {'try': 41.9},
+  'solana': {'try': 8650},
+  'ripple': {'try': 118},
+  'avalanche-2': {'try': 1320},
+};
+
+/// One fake server for both APIs. Each source answers with [Answer]; set
+/// them per test, they can change between refreshes.
+class FakeServer {
+  Answer truncgil = Answer.json(truncgilJson());
+  Answer coingecko = Answer.json(coingeckoJson());
+  final requests = <http.Request>[];
+
+  late final client = MockClient((req) {
+    requests.add(req);
+    final a = req.url.host == 'finans.truncgil.com' ? truncgil : coingecko;
+    return a.respond();
+  });
+
+  LivePriceRepository repository() => LivePriceRepository(
+    truncgil: TruncgilApi(client: client, policy: fast),
+    coingecko: CoinGeckoApi(client: client, policy: fast),
+  );
+}
+
+class Answer {
+  Answer.json(Object json) : status = 200, body = jsonEncode(json), hang = false;
+  Answer.status(this.status) : body = '', hang = false;
+  Answer.body(this.body) : status = 200, hang = false;
+  Answer.hang() : status = 0, body = '', hang = true;
+
+  final int status;
+  final String body;
+  final bool hang;
+
+  Future<http.Response> respond() => hang
+      ? Completer<http.Response>().future
+      : Future.value(
+          http.Response.bytes(
+            utf8.encode(body),
+            status,
+            headers: {'content-type': 'application/json; charset=utf-8'},
+          ),
+        );
+}
+
+void main() {
+  late FakeServer server;
+  setUp(() => server = FakeServer());
+
+  test('both sources up: every instrument priced, nothing failed', () async {
+    final snap = await server.repository().refresh();
+    expect(snap.prices.keys.toSet(), priced);
+    expect(snap.failed, isEmpty);
+    expect(snap.prices['gram'], closeTo((6593.07 + 6593.9) / 2, 1e-9)); // mid price
+    expect(snap.prices['bilezik'], 5890.0); // no Selling: the Buying price
+    expect(snap.prices['USD'], closeTo(49.5998, 1e-9));
+    expect(snap.prices['BTC'], 4190673.0);
+    expect(snap.prices['ETH'], 123592.5);
+    expect(snap.isStale(DateTime.now()), isFalse);
+  });
+
+  test('requests: Truncgil with a User-Agent, CoinGecko for every coin in ₺', () async {
+    await server.repository().refresh();
+    final t = server.requests.singleWhere((r) => r.url.host == 'finans.truncgil.com');
+    expect(t.url.path, '/v4/today.json');
+    expect(t.headers['User-Agent'], 'Birikim/1.0');
+    final c = server.requests.singleWhere((r) => r.url.host == 'api.coingecko.com');
+    expect(c.url.path, '/api/v3/simple/price');
+    expect(c.url.queryParameters['vs_currencies'], 'try');
+    expect(c.url.queryParameters['ids']!.split(',').toSet(), {
+      'bitcoin',
+      'ethereum',
+      'tether',
+      'solana',
+      'ripple',
+      'avalanche-2',
+    });
+  });
+
+  test('Truncgil feed: mid prices, metadata skipped, update time parsed', () async {
+    final r = await TruncgilApi(client: server.client, policy: fast).fetchToday();
+    expect(r.prices.containsKey('Update_Date'), isFalse);
+    expect(r.prices['CEYREKALTIN'], closeTo((10520.69 + 10761.15) / 2, 1e-9));
+    expect(r.updatedAt, DateTime(2026, 10, 21, 23, 20, 1));
+  });
+
+  test('Truncgil down: gold and FX keep their last price and its time', () async {
+    final repo = server.repository();
+    final first = await repo.refresh();
+
+    server.truncgil = Answer.status(503);
+    server.coingecko = Answer.json({
+      ...coingeckoJson(),
+      'bitcoin': {'try': 4200000},
+    });
+    final snap = await repo.refresh();
+    expect(snap.failed, gold);
+    expect(snap.prices['gram'], first.prices['gram']);
+    expect(snap.lastKnownAt['gram'], first.asOf);
+    expect(snap.lastKnownAt.keys.toSet(), gold);
+    expect(snap.prices['BTC'], 4200000.0); // crypto is fresh
+    expect(snap.asOf.isBefore(first.asOf), isFalse);
+  });
+
+  test('a 503 is retried once before the source counts as down', () async {
+    server.truncgil = Answer.status(503);
+    await server.repository().refresh();
+    expect(server.requests.where((r) => r.url.host == 'finans.truncgil.com'), hasLength(2));
+  });
+
+  test('CoinGecko errors on a first run: crypto failed, no price invented', () async {
+    server.coingecko = Answer.status(500);
+    final snap = await server.repository().refresh();
+    expect(snap.failed, crypto);
+    expect(snap.prices.keys.toSet(), gold);
+    expect(snap.lastKnownAt, isEmpty);
+  });
+
+  test('a coin missing from the answer fails alone', () async {
+    server.coingecko = Answer.json(coingeckoJson()..remove('avalanche-2'));
+    final snap = await server.repository().refresh();
+    expect(snap.failed, {'AVAX'});
+    expect(snap.prices.containsKey('AVAX'), isFalse);
+  });
+
+  test('a hung source times out and the rest still arrives', () async {
+    server.truncgil = Answer.hang();
+    final watch = Stopwatch()..start();
+    final snap = await server.repository().refresh();
+    expect(watch.elapsed, lessThan(const Duration(seconds: 2)));
+    expect(snap.failed, gold);
+    expect(snap.prices.keys.toSet(), crypto);
+  });
+
+  test('an unexpected body counts as a failure, not a crash', () async {
+    server.truncgil = Answer.body('<html>Bakım çalışması</html>');
+    server.coingecko = Answer.json(['not', 'a', 'map']);
+    final snap = await server.repository().refresh();
+    expect(snap.prices, isEmpty);
+    expect(snap.failed, priced);
+  });
+
+  test('everything down on a fresh install: all failed, nothing priced', () async {
+    server
+      ..truncgil = Answer.status(500)
+      ..coingecko = Answer.status(500);
+    final repo = server.repository();
+    final snap = await repo.refresh();
+    expect(snap.prices, isEmpty);
+    expect(snap.failed, priced);
+    expect(snap.lastKnownAt, isEmpty);
+    expect((await repo.loadCached()).prices, isEmpty);
+  });
+
+  test('everything down later: last prices, dated when they were fetched', () async {
+    final repo = server.repository();
+    final first = await repo.refresh();
+    server
+      ..truncgil = Answer.hang()
+      ..coingecko = Answer.status(502);
+    final snap = await repo.refresh();
+    expect(snap.prices, first.prices);
+    expect(snap.failed, priced);
+    expect(snap.asOf, first.asOf); // so a day later the chip says "eski"
+  });
+
+  test('loadCached returns the last successful fetch', () async {
+    final repo = server.repository();
+    final first = await repo.refresh();
+    final cached = await repo.loadCached();
+    expect(cached.prices, first.prices);
+    expect(cached.asOf, first.asOf);
+    expect(cached.failed, isEmpty);
+  });
+}
