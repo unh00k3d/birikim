@@ -23,8 +23,14 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class FakeConnectivity implements Connectivity {
+  FakeConnectivity({this.offline = false});
+
+  final bool offline;
+
   @override
-  Future<List<ConnectivityResult>> checkConnectivity() async => [ConnectivityResult.wifi];
+  Future<List<ConnectivityResult>> checkConnectivity() async => [
+    offline ? ConnectivityResult.none : ConnectivityResult.wifi,
+  ];
 
   @override
   Stream<List<ConnectivityResult>> get onConnectivityChanged => const Stream.empty();
@@ -107,6 +113,7 @@ Future<PortfolioViewModel> pumpDashboard(
   TufeSeries? tufe,
   DisplayUnit unit = DisplayUnit.tryLira,
   Brightness brightness = Brightness.light,
+  bool offline = false,
   bool settle = true,
 }) async {
   SharedPreferences.setMockInitialValues({'unit': unit.code});
@@ -119,7 +126,7 @@ Future<PortfolioViewModel> pumpDashboard(
     ),
     prices: priceRepository ?? FakePriceRepository(prices ?? samplePrices()),
     inflation: FakeInflationRepository(tufe ?? syntheticTufe()),
-    connectivity: FakeConnectivity(),
+    connectivity: FakeConnectivity(offline: offline),
   );
   addTearDown(vm.dispose);
 

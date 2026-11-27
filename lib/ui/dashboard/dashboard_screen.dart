@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../core/theme/birikim_theme.dart';
 import '../shared/portfolio_view_model.dart';
 import '../shared/preferences_view_model.dart';
+import '../shared/refresh_pulse.dart';
 import 'allocation_section.dart';
 import 'dashboard_header.dart';
 import 'empty_dashboard.dart';
@@ -30,26 +31,29 @@ class DashboardScreen extends StatelessWidget {
         bottom: false,
         child: Stack(
           children: [
-            ListView(
-              padding: EdgeInsets.fromLTRB(
-                BirikimSpace.screenX,
-                _top,
-                BirikimSpace.screenX,
-                hasHoldings ? _bottomWithFab : _bottom,
+            RefreshPulse(
+              active: vm.refreshing,
+              child: ListView(
+                padding: EdgeInsets.fromLTRB(
+                  BirikimSpace.screenX,
+                  _top,
+                  BirikimSpace.screenX,
+                  hasHoldings ? _bottomWithFab : _bottom,
+                ),
+                children: _gapped([
+                  const DashboardHeader(),
+                  const PriceStatusChip(),
+                  const UnitSwitcher(),
+                  if (vm.isEmpty) const EmptyDashboard(),
+                  if (s != null) ...[
+                    TotalHero(value: vm.toUnit(s.totalValue, unit), unit: unit),
+                    GainCard(summary: s, unit: unit, convert: vm.toUnit, tufe: vm.tufe),
+                    AllocationSection(slices: s.allocationSlices, unit: unit, convert: vm.toUnit),
+                    HoldingsSection(unit: unit),
+                    const _FooterCaption(),
+                  ],
+                ]),
               ),
-              children: _gapped([
-                const DashboardHeader(),
-                const PriceStatusChip(),
-                const UnitSwitcher(),
-                if (vm.isEmpty) const EmptyDashboard(),
-                if (s != null) ...[
-                  TotalHero(value: vm.toUnit(s.totalValue, unit), unit: unit),
-                  GainCard(summary: s, unit: unit, convert: vm.toUnit, tufe: vm.tufe),
-                  AllocationSection(slices: s.allocationSlices, unit: unit, convert: vm.toUnit),
-                  HoldingsSection(unit: unit),
-                  const _FooterCaption(),
-                ],
-              ]),
             ),
             // The empty state has its own call to action instead.
             if (hasHoldings)

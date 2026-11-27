@@ -16,6 +16,18 @@ import '../../domain/services/portfolio_calculator.dart';
 
 enum PriceStatus { live, refreshing, offline, stale, partialFailure }
 
+/// How a price refresh ended, so the screen can confirm it (US-2.5).
+enum RefreshOutcome {
+  /// New prices arrived (some instruments may still have failed).
+  updated,
+
+  /// No held instrument could be priced; the last known prices stay.
+  failed,
+
+  /// Not attempted: the device is offline.
+  offline,
+}
+
 /// App-level portfolio state for the signed-in user: holdings, transactions,
 /// prices, TÜFE and connectivity, plus everything derived from them (spec §8).
 /// Screens read from here; form screens have their own ViewModels.
@@ -57,6 +69,8 @@ class PortfolioViewModel extends ChangeNotifier {
   final PriceRepository prices;
   final Connectivity _connectivity;
   final _subs = <StreamSubscription<Object?>>[];
+  Future<RefreshOutcome>? _inFlight;
+  bool _disposed = false;
 
   List<Holding> holdings = const [];
   List<PortfolioTransaction> transactions = const [];
@@ -90,8 +104,8 @@ class PortfolioViewModel extends ChangeNotifier {
   int get failedHoldingCount => holdings.where(priceFailed).length;
 
   PriceStatus get status {
-    if (refreshing) return PriceStatus.refreshing;
     if (offline) return PriceStatus.offline;
+    if (refreshing) return PriceStatus.refreshing;
     if (priceSnapshot.isStale(DateTime.now())) return PriceStatus.stale;
     if (priceSnapshot.failed.isNotEmpty) return PriceStatus.partialFailure;
     return PriceStatus.live;
@@ -100,19 +114,41 @@ class PortfolioViewModel extends ChangeNotifier {
   Future<void> _init() async {
     offline = (await _connectivity.checkConnectivity()).every((c) => c == ConnectivityResult.none);
     priceSnapshot = await prices.loadCached();
+    if (_disposed) return;
     _recompute();
     if (!offline) await refreshPrices();
   }
 
-  /// ↻ / pull-to-refresh. Keeps last values visible while loading.
-  Future<void> refreshPrices() async {
-    if (refreshing) return;
+  /// ↻ / pull-to-refresh. Keeps last values visible while loading. Calls
+  /// made while a refresh runs share it, so every caller waits for the
+  /// prices that are actually on screen.
+  Future<RefreshOutcome> refreshPrices() {
+    if (offline) return Future.value(RefreshOutcome.offline);
+    return _inFlight ??= _refresh().whenComplete(() => _inFlight = null);
+  }
+
+  Future<RefreshOutcome> _refresh() async {
     refreshing = true;
     notifyListeners();
-    final snap = await prices.refresh();
-    if (snap.prices.isNotEmpty) priceSnapshot = snap;
-    refreshing = false;
-    _recompute();
+    try {
+      final snap = await prices.refresh();
+      if (snap.prices.isNotEmpty) priceSnapshot = snap;
+      return _allHeldFailed(snap) ? RefreshOutcome.failed : RefreshOutcome.updated;
+    } catch (_) {
+      return RefreshOutcome.failed; // PriceRepository shouldn't throw; keep the old prices
+    } finally {
+      refreshing = false;
+      _recompute();
+    }
+  }
+
+  /// True if the user holds priced instruments and none of them got a price.
+  bool _allHeldFailed(PriceSnapshot snap) {
+    final held = {
+      for (final h in holdings.whereType<MarketHolding>())
+        if (h.instrument.source != PriceSource.fixed) h.instrumentId,
+    };
+    return held.isNotEmpty && snap.failed.containsAll(held);
   }
 
   List<PortfolioTransaction> transactionsOf(String holdingId) =>
@@ -165,8 +201,16 @@ class PortfolioViewModel extends ChangeNotifier {
   // TODO(US-2.6): chart series — daily total value and net invested for the
   // selected range, converted per day (§8.5) and optionally restated (§8.3).
 
+  /// A refresh or stream event can land after the provider is gone (e.g. on
+  /// sign-out); there is no one left to tell.
+  @override
+  void notifyListeners() {
+    if (!_disposed) super.notifyListeners();
+  }
+
   @override
   void dispose() {
+    _disposed = true;
     for (final s in _subs) {
       s.cancel();
     }

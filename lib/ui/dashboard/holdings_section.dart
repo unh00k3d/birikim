@@ -11,6 +11,7 @@ import '../../domain/services/portfolio_calculator.dart';
 import '../shared/birikim_card.dart';
 import '../shared/birikim_row.dart';
 import '../shared/portfolio_view_model.dart';
+import '../shared/refresh_pulse.dart';
 import '../shared/section_header.dart';
 
 /// "Varlıklar" (US-2.8): every holding, grouped by asset type in
@@ -74,6 +75,7 @@ class _HoldingRow extends StatelessWidget {
       subtitle: r == null ? null : _subtitle(vm, h, r),
       note: _note(vm, h),
       value: f.money(vm.toUnit(r?.value, unit), unit),
+      valueOpacity: RefreshPulse.of(context),
       // A closed position has no unrealised gain; its sub-line shows the realised one.
       secondary: closed ? null : f.pct(r?.unrealisedPct),
       secondaryColor: c.gain(r?.unrealised),

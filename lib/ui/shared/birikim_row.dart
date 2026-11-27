@@ -21,6 +21,7 @@ class BirikimListRow extends StatelessWidget {
     this.badge,
     this.onTap,
     this.dense = false,
+    this.valueOpacity,
   });
 
   /// Holding name (15/600), or "{qty} × {price}" when [dense].
@@ -53,6 +54,9 @@ class BirikimListRow extends StatelessWidget {
 
   /// Transaction layout: 14/12 text, top-aligned, no secondary value.
   final bool dense;
+
+  /// Fades [value], e.g. the S2 pulse while prices refresh (RefreshPulse).
+  final Animation<double>? valueOpacity;
 
   @override
   Widget build(BuildContext context) {
@@ -91,7 +95,11 @@ class BirikimListRow extends StatelessWidget {
                 spacing: _lineGap,
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
-                  if (value != null) Text(value!, style: ui(titleSize, FontWeight.w600, c.ink)),
+                  if (value != null)
+                    FadeTransition(
+                      opacity: valueOpacity ?? kAlwaysCompleteAnimation,
+                      child: Text(value!, style: ui(titleSize, FontWeight.w600, c.ink)),
+                    ),
                   if (secondary != null)
                     Text(
                       secondary!,

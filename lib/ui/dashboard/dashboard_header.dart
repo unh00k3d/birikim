@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/routing/routes.dart';
 import '../../core/theme/birikim_theme.dart';
 import '../../domain/models/display_unit.dart';
 import '../shared/birikim_segmented.dart';
+import '../shared/birikim_toast.dart';
 import '../shared/portfolio_view_model.dart' as pvm;
 import '../shared/preferences_view_model.dart';
 import '../shared/status_chip.dart';
@@ -25,8 +27,8 @@ class DashboardHeader extends StatelessWidget {
           Expanded(child: Text('Birikim', style: display(28, c.ink, height: 1, ls: -0.01))),
           _OutlinedPill(
             label: 'Fiyatları yenile',
-            onTap: context.read<pvm.PortfolioViewModel>().refreshPrices,
-            child: Text('↻', style: ui(18, FontWeight.w500, c.ink, height: 1)),
+            onTap: () => refreshPricesWithFeedback(context),
+            child: const _RefreshGlyph(),
           ),
           _OutlinedPill(
             label: 'Ayarlar',
@@ -36,6 +38,76 @@ class DashboardHeader extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// ↻ and pull to refresh (US-2.5): refreshes the prices, then confirms with
+/// a light haptic and a toast. Refreshes started elsewhere (app start,
+/// reconnect) stay quiet, and a second tap during a refresh adds no second
+/// toast.
+Future<void> refreshPricesWithFeedback(BuildContext context) async {
+  final refresh = context.read<pvm.PortfolioViewModel>().refreshPrices();
+  if (_feedbackPending) {
+    await refresh;
+    return;
+  }
+  _feedbackPending = true;
+  final pvm.RefreshOutcome outcome;
+  try {
+    outcome = await refresh;
+  } finally {
+    _feedbackPending = false;
+  }
+  if (!context.mounted) return;
+  switch (outcome) {
+    case pvm.RefreshOutcome.updated:
+      HapticFeedback.lightImpact();
+      showBirikimToast(context, 'Fiyatlar güncellendi.');
+    case pvm.RefreshOutcome.failed:
+      showBirikimToast(
+        context,
+        'Güncel fiyatlar alınamadı. Son fiyatlar kullanılıyor.',
+        success: false,
+      );
+    case pvm.RefreshOutcome.offline:
+      showBirikimToast(context, 'Çevrimdışısınız — kayıtlı fiyatlar gösteriliyor.', success: false);
+  }
+}
+
+bool _feedbackPending = false;
+
+/// The "↻" glyph, turning once per 900 ms while prices refresh. When the
+/// refresh ends it finishes its turn instead of snapping back.
+class _RefreshGlyph extends StatefulWidget {
+  const _RefreshGlyph();
+
+  @override
+  State<_RefreshGlyph> createState() => _RefreshGlyphState();
+}
+
+class _RefreshGlyphState extends State<_RefreshGlyph> with SingleTickerProviderStateMixin {
+  late final _turn = AnimationController(vsync: this, duration: BirikimMotion.refreshSpin);
+  bool _spinning = false;
+
+  @override
+  void dispose() {
+    _turn.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final spin =
+        context.select<pvm.PortfolioViewModel, bool>((vm) => vm.refreshing) &&
+        !MediaQuery.disableAnimationsOf(context);
+    if (spin != _spinning) {
+      _spinning = spin;
+      spin ? _turn.repeat() : _turn.forward();
+    }
+    return RotationTransition(
+      turns: _turn,
+      child: Text('↻', style: ui(18, FontWeight.w500, context.colors.ink, height: 1)),
     );
   }
 }

@@ -8,6 +8,7 @@ import 'package:birikim/domain/models/price_snapshot.dart';
 import 'package:birikim/ui/dashboard/holdings_section.dart';
 import 'package:birikim/ui/shared/birikim_row.dart';
 import 'package:birikim/ui/shared/section_header.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/dashboard_harness.dart';
@@ -101,7 +102,13 @@ void main() {
     final repo = FakePriceRepository(samplePrices(), cached: PriceSnapshot.empty)
       ..pending = Completer();
     await pumpDashboard(tester, priceRepository: repo, settle: false);
-    await scrollTo(tester, find.text('Bitcoin'));
+    // No pumpAndSettle while ↻ spins.
+    await tester.scrollUntilVisible(
+      find.text('Bitcoin'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pump();
     expect(find.textContaining('Fiyat alınamadı'), findsNothing);
 
     repo.pending!.complete(samplePrices());
