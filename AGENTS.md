@@ -26,8 +26,8 @@ flutter pub get
 dart format .          # page width 100 (analysis_options.yaml)
 flutter analyze        # must be clean
 flutter test           # must pass
-flutter run            # stage 1: in-memory portfolio + sample prices, no setup
-flutter run --dart-define=PRICES=live
+flutter run            # stage 2: in-memory portfolio + live prices, no setup
+flutter run --dart-define=PRICES=sample
 flutter run --dart-define=BACKEND=sqlite --dart-define=PRICES=live
 ```
 
@@ -64,7 +64,8 @@ Run `dart format . && flutter analyze && flutter test` before every commit.
   `lib/data/repositories/`) → `remote/`, `local/`. Widgets never call HTTP,
   sqflite or Firebase directly.
 - **Stages stay runnable.** `flutter run` with no flags (memory backend,
-  sample prices) must always work; Firebase is only initialised when
+  live prices) must always work, and `--dart-define=PRICES=sample` gives the
+  fixed sample prices; Firebase is only initialised when
   `BACKEND=firebase`. New backends go behind the existing repository
   interface and are picked in `lib/app.dart` from `AppConfig`.
 - **Money math** lives in `lib/domain/services/portfolio_calculator.dart`

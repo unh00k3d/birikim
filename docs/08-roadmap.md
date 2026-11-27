@@ -26,8 +26,8 @@ Switch stages with build flags (defaults move forward as each stage lands, in
 `lib/core/app_config.dart`):
 
 ```bash
-flutter run                                                 # stage 1: memory + sample prices
-flutter run --dart-define=PRICES=live                       # stage 2
+flutter run                                                 # stage 2: memory + live prices
+flutter run --dart-define=PRICES=sample                     # stage 1: sample prices
 flutter run --dart-define=BACKEND=sqlite --dart-define=PRICES=live     # stage 4
 flutter run --dart-define=BACKEND=firebase --dart-define=PRICES=live   # stage 5+
 ```

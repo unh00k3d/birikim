@@ -2,6 +2,14 @@
 
 All free. None needs a key except TCMB EVDS, which only the monthly GitHub Action uses.
 
+## Timeouts and retry
+
+Truncgil, CoinGecko and Frankfurter requests go through `getWithRetry`
+(`lib/data/remote/http_retry.dart`): **8 s per attempt and one retry after 1 s**
+on timeouts, network errors and 5xx answers, so a dead source holds ↻ for about
+17 s at most. Any other status, a 429 included, fails at once and the app falls
+back to the last known prices.
+
 ## Truncgil — live gold & FX in ₺
 
 `GET https://finans.truncgil.com/v4/today.json` (client: `TruncgilApi`)
@@ -19,11 +27,21 @@ All free. None needs a key except TCMB EVDS, which only the monthly GitHub Actio
 - We use the **mid price** `(Buying + Selling) / 2`.
 - Keys used: `GRA, CEYREKALTIN, YARIMALTIN, TAMALTIN, CUMHURIYETALTINI, YIA, GUMUS, USD, EUR, GBP` (verified live on 21.10.2026).
 - **Unofficial**: send a `User-Agent`; expect occasional downtime → fallbacks in `PriceRepository`.
+- ⚠️ The server can announce a longer body than it sends and close early, so the
+  body arrives cut short: sometimes only the final `}` is missing, sometimes
+  part of the last entry. The client keeps the bytes received
+  (`keepPartialBody`) and `TruncgilApi.decodeFeed` drops the cut-off last
+  entry; the keys we use arrive before the cut. A body with no complete entry
+  still fails.
 - Snapshot only, **no history**.
 
 ## CoinGecko — crypto in ₺
 
 Client: `CoinGeckoApi`. Free public tier (rate-limited, ~5–15 calls/min; no key).
+
+Observed in testing: on a Turkish mobile network the connection to CoinGecko
+was reset, while the API was reachable from other networks. Crypto prices then
+fall back like any failed source.
 
 - Live: `GET https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum&vs_currencies=try`
   → `{"bitcoin":{"try":4190673},"ethereum":{"try":123592}}`

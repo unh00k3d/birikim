@@ -11,12 +11,12 @@ flutter analyze
 flutter test
 ```
 
-`flutter run` works **without any setup**: stage 1 runs on an in-memory
-portfolio seeded with the design's sample data and sample prices. Other stages:
+`flutter run` works **without any setup**: stage 2 runs on an in-memory
+portfolio seeded with the design's sample data and live prices. Other stages:
 
 ```bash
 flutter run --dart-define=SEED_SAMPLE=false            # empty portfolio (empty state)
-flutter run --dart-define=PRICES=live                  # stage 2: live prices
+flutter run --dart-define=PRICES=sample                # stage 1: fixed sample prices, no network
 flutter run --dart-define=BACKEND=sqlite --dart-define=PRICES=live     # stage 4
 flutter run --dart-define=BACKEND=firebase --dart-define=PRICES=live   # stage 5+ (needs step 2)
 ```

@@ -41,9 +41,9 @@ Requires Flutter 3.47 (stable) and an Android emulator or phone.
 
 ```bash
 flutter pub get
-flutter run                                     # sample portfolio and sample prices, no setup needed
+flutter run                                     # sample portfolio and live prices, no setup needed
 flutter run --dart-define=SEED_SAMPLE=false     # empty portfolio
-flutter run --dart-define=PRICES=live           # live prices
+flutter run --dart-define=PRICES=sample         # fixed sample prices, no network
 flutter test
 ```
 
