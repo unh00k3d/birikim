@@ -1,5 +1,7 @@
 // The stage-1 setup (in-memory portfolio + sample prices + bundled TÜFE)
 // must reproduce the design's numbers, so the UI can be built against it.
+// PRICES=sample keeps it available now that live prices are the default.
+import 'package:birikim/core/app_config.dart';
 import 'package:birikim/data/repositories/in_memory_portfolio_repository.dart';
 import 'package:birikim/data/repositories/inflation_repository.dart';
 import 'package:birikim/data/repositories/price_repository.dart';
@@ -28,6 +30,10 @@ void main() {
     expect(s.totalValue, closeTo(633669.38, 0.005));
     expect(s.realGain, isNotNull); // real TCMB series covers 2024+
     expect(samplePricesComplete, isTrue);
+  });
+
+  test('live prices are the default', () {
+    expect(AppConfig.prices, PriceMode.live);
   });
 
   test('bundled TÜFE is the official series', () async {

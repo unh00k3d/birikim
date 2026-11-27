@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:birikim/core/format/tr_format.dart' as f;
 import 'package:birikim/domain/models/display_unit.dart';
 import 'package:birikim/domain/models/holding.dart';
 import 'package:birikim/domain/models/portfolio_transaction.dart';
+import 'package:birikim/domain/models/price_snapshot.dart';
 import 'package:birikim/ui/dashboard/holdings_section.dart';
 import 'package:birikim/ui/shared/birikim_row.dart';
 import 'package:birikim/ui/shared/section_header.dart';
@@ -91,5 +94,19 @@ void main() {
     await scrollTo(tester, find.text('Bitcoin'));
     expect(find.text('Fiyat alınamadı · son fiyat 20.10.2026 18:40'), findsOneWidget);
     expect(find.textContaining('Fiyat alınamadı'), findsOneWidget);
+  });
+
+  testWidgets('holdings waiting for their first live price are not flagged', (tester) async {
+    // Live prices on a fresh install: no cache yet, the first fetch still running.
+    final repo = FakePriceRepository(samplePrices(), cached: PriceSnapshot.empty)
+      ..pending = Completer();
+    await pumpDashboard(tester, priceRepository: repo, settle: false);
+    await scrollTo(tester, find.text('Bitcoin'));
+    expect(find.textContaining('Fiyat alınamadı'), findsNothing);
+
+    repo.pending!.complete(samplePrices());
+    await tester.pumpAndSettle();
+    expect(find.text('77.250,00 ₺'), findsWidgets);
+    expect(find.textContaining('Fiyat alınamadı'), findsNothing);
   });
 }

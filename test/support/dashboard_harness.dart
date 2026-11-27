@@ -1,5 +1,7 @@
 // Pumps the S2 dashboard with fakes for every repository, so widget tests
 // run without platform channels, timers or bundled assets.
+import 'dart:async';
+
 import 'package:birikim/core/theme/birikim_theme.dart';
 import 'package:birikim/data/repositories/in_memory_portfolio_repository.dart';
 import 'package:birikim/data/repositories/inflation_repository.dart';
@@ -28,17 +30,30 @@ class FakeConnectivity implements Connectivity {
   Stream<List<ConnectivityResult>> get onConnectivityChanged => const Stream.empty();
 }
 
-/// Returns [snapshot] at once, for both the cache and a refresh.
+/// Returns [snapshot] at once, for both the cache and a refresh, unless
+/// [cached] or [pending] say otherwise.
 class FakePriceRepository implements PriceRepository {
-  FakePriceRepository(this.snapshot);
+  FakePriceRepository(this.snapshot, {PriceSnapshot? cached}) : cached = cached ?? snapshot;
 
-  final PriceSnapshot snapshot;
+  PriceSnapshot snapshot;
+
+  /// What [loadCached] returns; defaults to [snapshot].
+  final PriceSnapshot cached;
+
+  /// When set, [refresh] waits for it instead of answering at once.
+  Completer<PriceSnapshot>? pending;
+
+  /// Number of [refresh] calls so far.
+  int refreshCount = 0;
 
   @override
-  Future<PriceSnapshot> loadCached() async => snapshot;
+  Future<PriceSnapshot> loadCached() async => cached;
 
   @override
-  Future<PriceSnapshot> refresh() async => snapshot;
+  Future<PriceSnapshot> refresh() async {
+    refreshCount++;
+    return pending?.future ?? snapshot;
+  }
 
   @override
   Future<PriceHistory> history(String instrumentId, {DateTime? from}) async =>
@@ -80,16 +95,19 @@ TufeSeries syntheticTufe({String first = '2024-01', double monthly = 0.02}) {
 }
 
 /// Pumps [DashboardScreen] with the given portfolio (the design's sample by
-/// default). Named routes render a `route:<name>:<args>` text so tests can
+/// default). Pass [settle] false while a refresh is held by
+/// [FakePriceRepository.pending]. Named routes render a `route:<name>:<args>` text so tests can
 /// check navigation.
 Future<PortfolioViewModel> pumpDashboard(
   WidgetTester tester, {
   List<Holding>? holdings,
   List<PortfolioTransaction>? transactions,
   PriceSnapshot? prices,
+  FakePriceRepository? priceRepository,
   TufeSeries? tufe,
   DisplayUnit unit = DisplayUnit.tryLira,
   Brightness brightness = Brightness.light,
+  bool settle = true,
 }) async {
   SharedPreferences.setMockInitialValues({'unit': unit.code});
   final settings = SettingsRepository(await SharedPreferences.getInstance());
@@ -99,7 +117,7 @@ Future<PortfolioViewModel> pumpDashboard(
       holdings: holdings ?? sampleHoldings,
       transactions: transactions ?? sampleTransactions,
     ),
-    prices: FakePriceRepository(prices ?? samplePrices()),
+    prices: priceRepository ?? FakePriceRepository(prices ?? samplePrices()),
     inflation: FakeInflationRepository(tufe ?? syntheticTufe()),
     connectivity: FakeConnectivity(),
   );
@@ -122,7 +140,11 @@ Future<PortfolioViewModel> pumpDashboard(
       ),
     ),
   );
-  await tester.pumpAndSettle();
+  if (settle) {
+    await tester.pumpAndSettle();
+  } else {
+    await tester.pump();
+  }
   return vm;
 }
 

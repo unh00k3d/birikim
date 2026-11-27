@@ -12,8 +12,10 @@ class AppConfig {
     const String.fromEnvironment('BACKEND', defaultValue: 'memory'),
   );
 
+  /// Live prices by default; `PRICES=sample` gives the design's fixed prices
+  /// without network access.
   static final prices = PriceMode.values.byName(
-    const String.fromEnvironment('PRICES', defaultValue: 'sample'),
+    const String.fromEnvironment('PRICES', defaultValue: 'live'),
   );
 
   /// Start the in-memory backend with the design's sample portfolio, so the

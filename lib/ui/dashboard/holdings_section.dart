@@ -72,7 +72,7 @@ class _HoldingRow extends StatelessWidget {
     return BirikimListRow(
       title: h.displayName,
       subtitle: r == null ? null : _subtitle(vm, h, r),
-      note: _note(vm, h, r),
+      note: _note(vm, h),
       value: f.money(vm.toUnit(r?.value, unit), unit),
       // A closed position has no unrealised gain; its sub-line shows the realised one.
       secondary: closed ? null : f.pct(r?.unrealisedPct),
@@ -98,9 +98,10 @@ class _HoldingRow extends StatelessWidget {
     }
   }
 
-  /// Red line for a holding whose live price could not be fetched.
-  String? _note(PortfolioViewModel vm, Holding h, HoldingResult? r) {
-    if (!vm.priceFailed(h) && r?.value != null) return null;
+  /// Red line for a holding whose live price could not be fetched. A holding
+  /// still waiting for its first price is not flagged.
+  String? _note(PortfolioViewModel vm, Holding h) {
+    if (!vm.priceFailed(h)) return null;
     final at = vm.lastPriceAt(h);
     return at == null ? 'Fiyat alınamadı' : 'Fiyat alınamadı · son fiyat ${f.dateTime(at)}';
   }
