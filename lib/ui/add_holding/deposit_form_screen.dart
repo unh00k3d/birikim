@@ -11,6 +11,7 @@ import '../shared/birikim_input.dart';
 import '../shared/birikim_row.dart';
 import '../shared/birikim_toast.dart';
 import '../shared/birikim_top_bar.dart';
+import '../shared/hit_slop.dart';
 import 'deposit_form_view_model.dart';
 
 /// S4 deposit form (design handoff "Deposit form"): bank, principal and rate,
@@ -104,8 +105,13 @@ class _DepositFormScreenState extends State<DepositFormScreen> {
                   onChanged: vm.setStartDate,
                 ),
                 const SizedBox(height: _gap),
-                _TermPicker(custom: _custom),
-                const SizedBox(height: _gap),
+                // The gap is part of the picker's list item so the chips'
+                // hit area can reach into it (a list item only takes taps
+                // inside its own bounds).
+                Padding(
+                  padding: const EdgeInsets.only(bottom: _gap),
+                  child: _TermPicker(custom: _custom),
+                ),
                 BirikimTextField(
                   label: 'Not (isteğe bağlı)',
                   controller: _note,
@@ -242,35 +248,43 @@ class _TermPicker extends StatelessWidget {
   Widget build(BuildContext context) {
     final vm = context.watch<DepositFormViewModel>();
     final c = context.colors;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: BirikimSpace.labelGap,
-      children: [
-        Text('Vade (gün)', style: ui(13, FontWeight.w500, c.inkMuted)),
-        Row(
-          spacing: _chipGap,
-          children: [
-            for (final days in [...DepositFormViewModel.presets, null])
-              Expanded(
-                child: _TermChip(
-                  label: days == null ? 'Özel' : f.n0(days),
-                  semanticLabel: days == null ? 'Özel vade' : '${f.n0(days)} gün',
-                  selected: vm.preset == days,
-                  onTap: () => vm.choosePreset(days),
-                ),
-              ),
-          ],
-        ),
-        if (vm.isCustom)
-          BirikimTextField(
-            semanticLabel: 'Vade, gün sayısı',
-            hint: 'Gün sayısı',
-            controller: custom,
-            keyboardType: TextInputType.number,
-            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-            textInputAction: TextInputAction.next,
+    // The 44 dp chips take taps 2 dp above and below (48 dp), in the gaps
+    // around the row; the outer slop reaches into the gap under the picker.
+    return HitSlop(
+      margin: const EdgeInsets.only(bottom: _chipSlop),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: BirikimSpace.labelGap,
+        children: [
+          Text('Vade (gün)', style: ui(13, FontWeight.w500, c.inkMuted)),
+          HitSlop(
+            margin: const EdgeInsets.symmetric(vertical: _chipSlop),
+            child: Row(
+              spacing: _chipGap,
+              children: [
+                for (final days in [...DepositFormViewModel.presets, null])
+                  Expanded(
+                    child: _TermChip(
+                      label: days == null ? 'Özel' : f.n0(days),
+                      semanticLabel: days == null ? 'Özel vade' : '${f.n0(days)} gün',
+                      selected: vm.preset == days,
+                      onTap: () => vm.choosePreset(days),
+                    ),
+                  ),
+              ],
+            ),
           ),
-      ],
+          if (vm.isCustom)
+            BirikimTextField(
+              semanticLabel: 'Vade, gün sayısı',
+              hint: 'Gün sayısı',
+              controller: custom,
+              keyboardType: TextInputType.number,
+              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+              textInputAction: TextInputAction.next,
+            ),
+        ],
+      ),
     );
   }
 }
@@ -377,6 +391,7 @@ class _SummaryRow extends StatelessWidget {
 const _contentPad = EdgeInsets.fromLTRB(BirikimSpace.screenX, 4, BirikimSpace.screenX, 24);
 const _gap = 14.0;
 const _chipGap = 6.0, _chipRadius = 10.0;
+const _chipSlop = (kMinInteractiveDimension - BirikimSize.minTouch) / 2;
 const _iconSize = 18.0;
 const _summaryPad = EdgeInsets.symmetric(horizontal: 16, vertical: 14);
 const _summaryGap = 8.0;

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/theme/birikim_theme.dart';
+import 'hit_slop.dart';
 
 /// 56 dp top bar for sub-screens (design handoff "Screens"). Two layouts:
 ///
@@ -93,6 +94,8 @@ class BirikimTopBar extends StatelessWidget implements PreferredSizeWidget {
         children: [
           _TapTarget(
             label: 'Geri',
+            // 44 dp wide; the rest of 48 comes out of the gap to the title.
+            slop: const EdgeInsets.only(right: kMinInteractiveDimension - BirikimSize.backButton),
             onTap: onBack ?? () => Navigator.maybePop(context),
             child: SizedBox.square(
               dimension: BirikimSize.backButton,
@@ -130,26 +133,37 @@ class BirikimTopBar extends StatelessWidget implements PreferredSizeWidget {
   }
 }
 
-/// A 44 dp-high tappable area with a button semantics label.
+/// A 48 dp-high tappable area with a button semantics label; [slop] widens
+/// it past [child] without moving anything.
 class _TapTarget extends StatelessWidget {
-  const _TapTarget({required this.label, required this.onTap, required this.child});
+  const _TapTarget({
+    required this.label,
+    required this.onTap,
+    required this.child,
+    this.slop = EdgeInsets.zero,
+  });
 
   final String label;
   final VoidCallback onTap;
   final Widget child;
+  final EdgeInsets slop;
 
   @override
-  Widget build(BuildContext context) => Semantics(
-    button: true,
-    label: label,
-    onTap: onTap,
-    excludeSemantics: true,
-    child: GestureDetector(
-      behavior: HitTestBehavior.opaque,
+  Widget build(BuildContext context) => HitSlop(
+    margin: slop,
+    child: Semantics(
+      button: true,
+      label: label,
       onTap: onTap,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: BirikimSize.minTouch),
-        child: Center(widthFactor: 1, child: child),
+      excludeSemantics: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: ConstrainedBox(
+          // Centred in the 56 dp bar, so the extra height moves nothing.
+          constraints: const BoxConstraints(minHeight: kMinInteractiveDimension),
+          child: Center(widthFactor: 1, child: child),
+        ),
       ),
     ),
   );

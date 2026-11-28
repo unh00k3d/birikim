@@ -33,7 +33,7 @@ void main() {
       await tester.pumpWidget(_app(const BirikimButton(label: 'Kaydet', onPressed: null)));
       await tester.tap(find.text('Kaydet'), warnIfMissed: false);
       expect(
-        tester.getSemantics(find.byType(BirikimButton)),
+        tester.getSemantics(find.bySemanticsLabel('Kaydet')),
         matchesSemantics(label: 'Kaydet', isButton: true, hasEnabledState: true, isEnabled: false),
       );
       semantics.dispose();

@@ -47,19 +47,33 @@ class DashboardScreen extends StatelessWidget {
                     BirikimSpace.screenX,
                     hasHoldings ? _bottomWithFab : _bottom,
                   ),
-                  children: _gapped([
-                    const DashboardHeader(),
-                    const PriceStatusChip(),
-                    const UnitSwitcher(),
-                    if (vm.isEmpty) const EmptyDashboard(),
-                    if (s != null) ...[
-                      TotalHero(value: vm.toUnit(s.totalValue, unit), unit: unit),
-                      GainCard(summary: s, unit: unit, convert: vm.toUnit, tufe: vm.tufe),
-                      AllocationSection(slices: s.allocationSlices, unit: unit, convert: vm.toUnit),
-                      HoldingsSection(unit: unit),
-                      const _FooterCaption(),
-                    ],
-                  ]),
+                  children: [
+                    // One list item, so the header pills and the unit
+                    // switcher can take taps in the gaps around them (48 dp
+                    // hit areas); a list item only takes taps inside its
+                    // own bounds.
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        ..._gapped(const [DashboardHeader(), PriceStatusChip(), UnitSwitcher()]),
+                        if (vm.isEmpty || s != null) const SizedBox(height: BirikimSpace.stack),
+                      ],
+                    ),
+                    ..._gapped([
+                      if (vm.isEmpty) const EmptyDashboard(),
+                      if (s != null) ...[
+                        TotalHero(value: vm.toUnit(s.totalValue, unit), unit: unit),
+                        GainCard(summary: s, unit: unit, convert: vm.toUnit, tufe: vm.tufe),
+                        AllocationSection(
+                          slices: s.allocationSlices,
+                          unit: unit,
+                          convert: vm.toUnit,
+                        ),
+                        HoldingsSection(unit: unit),
+                        const _FooterCaption(),
+                      ],
+                    ]),
+                  ],
                 ),
               ),
             ),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/theme/birikim_theme.dart';
 import 'birikim_card.dart';
+import 'hit_slop.dart';
 
 /// Two-line list row with a value column on the right (design handoff S2
 /// "Varlıklar", S3 "İşlemler"). Put several in a [BirikimRowCard].
@@ -167,31 +168,38 @@ class BirikimSettingRow extends StatelessWidget {
           horizontal: BirikimSpace.rowPadX,
           vertical: BirikimSpace.rowPadY,
         ),
-        child: Row(
-          spacing: BirikimSpace.fieldGap,
-          children: [
-            Expanded(
-              child: Column(
-                spacing: 2,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(title, style: ui(15, FontWeight.w600, titleColor ?? c.ink)),
-                  if (subtitle != null)
-                    Text(subtitle!, style: ui(12, FontWeight.w400, c.inkFaint, height: 1.35)),
-                ],
-              ),
-            ),
-            if (value != null)
-              ExcludeSemantics(
-                excluding: selected != null,
-                child: Text(
-                  value!,
-                  style: ui(14, FontWeight.w500, c.inkMuted),
-                  textAlign: TextAlign.right,
+        // A [trailing] control may take taps in the row's padding (the
+        // 34 dp theme control reaches 48 dp this way).
+        child: HitSlop(
+          margin: trailing == null
+              ? EdgeInsets.zero
+              : const EdgeInsets.symmetric(vertical: BirikimSpace.rowPadY),
+          child: Row(
+            spacing: BirikimSpace.fieldGap,
+            children: [
+              Expanded(
+                child: Column(
+                  spacing: 2,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(title, style: ui(15, FontWeight.w600, titleColor ?? c.ink)),
+                    if (subtitle != null)
+                      Text(subtitle!, style: ui(12, FontWeight.w400, c.inkFaint, height: 1.35)),
+                  ],
                 ),
               ),
-            ?trailing,
-          ],
+              if (value != null)
+                ExcludeSemantics(
+                  excluding: selected != null,
+                  child: Text(
+                    value!,
+                    style: ui(14, FontWeight.w500, c.inkMuted),
+                    textAlign: TextAlign.right,
+                  ),
+                ),
+              ?trailing,
+            ],
+          ),
         ),
       ),
     );

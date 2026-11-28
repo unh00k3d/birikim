@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/theme/birikim_theme.dart';
+import 'hit_slop.dart';
 
 /// Visual style of a [BirikimButton] (design handoff, S1/S3/S5 and sheets).
 enum BirikimButtonVariant {
@@ -168,24 +169,29 @@ class _BirikimButtonState extends State<BirikimButton> {
       child: content,
     );
 
-    return Semantics(
-      button: true,
-      enabled: _enabled,
-      label: widget.label,
-      // excludeSemantics drops the GestureDetector's tap, so the node needs
-      // its own action for TalkBack and Switch Access.
-      onTap: _enabled ? widget.onPressed : null,
-      excludeSemantics: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: widget.onPressed,
-        onTapDown: (_) => _setPressed(true),
-        onTapUp: (_) => _setPressed(false),
-        onTapCancel: () => _setPressed(false),
-        child: AnimatedOpacity(
-          opacity: _enabled ? 1 : 0.4,
-          duration: BirikimMotion.toastIn,
-          child: AnimatedScale(scale: _pressed ? 0.98 : 1, duration: _pressDuration, child: box),
+    // The 44 dp text variants take taps up to 48 dp, in the space around
+    // them. Outside the Semantics: it may only grow past a box it wraps.
+    return HitSlop(
+      minSize: isText ? const Size(0, kMinInteractiveDimension) : Size.zero,
+      child: Semantics(
+        button: true,
+        enabled: _enabled,
+        label: widget.label,
+        // excludeSemantics drops the GestureDetector's tap, so the node needs
+        // its own action for TalkBack and Switch Access.
+        onTap: _enabled ? widget.onPressed : null,
+        excludeSemantics: true,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: widget.onPressed,
+          onTapDown: (_) => _setPressed(true),
+          onTapUp: (_) => _setPressed(false),
+          onTapCancel: () => _setPressed(false),
+          child: AnimatedOpacity(
+            opacity: _enabled ? 1 : 0.4,
+            duration: BirikimMotion.toastIn,
+            child: AnimatedScale(scale: _pressed ? 0.98 : 1, duration: _pressDuration, child: box),
+          ),
         ),
       ),
     );

@@ -7,6 +7,7 @@ import '../../core/theme/birikim_theme.dart';
 import '../../domain/models/display_unit.dart';
 import '../shared/birikim_segmented.dart';
 import '../shared/birikim_toast.dart';
+import '../shared/hit_slop.dart';
 import '../shared/portfolio_view_model.dart' as pvm;
 import '../shared/preferences_view_model.dart';
 import '../shared/status_chip.dart';
@@ -19,24 +20,32 @@ class DashboardHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    return Padding(
-      padding: const EdgeInsets.only(top: _headerTop),
-      child: Row(
-        spacing: BirikimSpace.fieldGap,
-        children: [
-          Expanded(child: Text('Birikim', style: display(28, c.ink, height: 1, ls: -0.01))),
-          _OutlinedPill(
-            label: 'Fiyatları yenile',
-            onTap: () => refreshPricesWithFeedback(context),
-            child: const _RefreshGlyph(),
+    // The 40 dp pills take taps 4 dp above and below (48 dp): the slop
+    // reaches into the space above the row and the gap under the header.
+    return HitSlop(
+      margin: const EdgeInsets.only(bottom: _pillSlop),
+      child: Padding(
+        padding: const EdgeInsets.only(top: _headerTop),
+        child: HitSlop(
+          margin: const EdgeInsets.only(top: _pillSlop),
+          child: Row(
+            spacing: BirikimSpace.fieldGap,
+            children: [
+              Expanded(child: Text('Birikim', style: display(28, c.ink, height: 1, ls: -0.01))),
+              _OutlinedPill(
+                label: 'Fiyatları yenile',
+                onTap: () => refreshPricesWithFeedback(context),
+                child: const _RefreshGlyph(),
+              ),
+              _OutlinedPill(
+                label: 'Ayarlar',
+                onTap: () => Navigator.pushNamed(context, Routes.settings),
+                padding: const EdgeInsets.symmetric(horizontal: _pillPadX),
+                child: Text('Ayarlar', style: ui(13, FontWeight.w600, c.ink)),
+              ),
+            ],
           ),
-          _OutlinedPill(
-            label: 'Ayarlar',
-            onTap: () => Navigator.pushNamed(context, Routes.settings),
-            padding: const EdgeInsets.symmetric(horizontal: _pillPadX),
-            child: Text('Ayarlar', style: ui(13, FontWeight.w600, c.ink)),
-          ),
-        ],
+        ),
       ),
     );
   }
@@ -175,25 +184,28 @@ class _OutlinedPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    return Semantics(
-      button: true,
-      label: label,
-      onTap: onTap,
-      excludeSemantics: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
+    return HitSlop(
+      minSize: const Size.square(kMinInteractiveDimension),
+      child: Semantics(
+        button: true,
+        label: label,
         onTap: onTap,
-        child: Container(
-          height: BirikimSize.iconButton,
-          constraints: const BoxConstraints(minWidth: BirikimSize.iconButton),
-          padding: padding,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: c.surface,
-            border: Border.all(color: c.borderInput),
-            borderRadius: BorderRadius.circular(BirikimSize.iconButton / 2),
+        excludeSemantics: true,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: onTap,
+          child: Container(
+            height: BirikimSize.iconButton,
+            constraints: const BoxConstraints(minWidth: BirikimSize.iconButton),
+            padding: padding,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: c.surface,
+              border: Border.all(color: c.borderInput),
+              borderRadius: BorderRadius.circular(BirikimSize.iconButton / 2),
+            ),
+            child: child,
           ),
-          child: child,
         ),
       ),
     );
@@ -202,4 +214,7 @@ class _OutlinedPill extends StatelessWidget {
 
 // Prototype header values without a token of their own.
 const _headerTop = 6.0;
+
+/// How far the pills' hit area reaches past their drawn height.
+const _pillSlop = (kMinInteractiveDimension - BirikimSize.iconButton) / 2;
 const _pillPadX = 14.0;

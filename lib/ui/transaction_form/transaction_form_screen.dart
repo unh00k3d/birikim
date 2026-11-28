@@ -16,6 +16,7 @@ import '../shared/birikim_row.dart';
 import '../shared/birikim_segmented.dart';
 import '../shared/birikim_toast.dart';
 import '../shared/confirm_sheet.dart';
+import '../shared/hit_slop.dart';
 import '../shared/birikim_top_bar.dart';
 import 'transaction_form_view_model.dart';
 
@@ -104,10 +105,15 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
             // into view when it appears below the fold.
             child: SingleChildScrollView(
               padding: _contentPad,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                spacing: _gap,
-                children: _fields(vm, c),
+              // "İşlemi sil" ends the column; its 48 dp hit area reaches 2 dp
+              // into the bottom padding.
+              child: HitSlop(
+                margin: const EdgeInsets.only(bottom: _deleteSlop),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  spacing: _gap,
+                  children: _fields(vm, c),
+                ),
               ),
             ),
           ),
@@ -485,4 +491,5 @@ const _summaryPad = EdgeInsets.symmetric(horizontal: 16, vertical: 14);
 const _summaryGap = 10.0;
 const _barPad = EdgeInsets.fromLTRB(BirikimSpace.screenX, 12, BirikimSpace.screenX, 20);
 const _firstYear = 1950;
+const _deleteSlop = (kMinInteractiveDimension - BirikimSize.minTouch) / 2;
 const _errorPad = EdgeInsets.symmetric(horizontal: 14, vertical: 12);

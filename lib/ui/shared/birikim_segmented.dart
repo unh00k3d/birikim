@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../core/theme/birikim_theme.dart';
+import 'hit_slop.dart';
 
 /// One option of a [BirikimSegmented]: the [value] it stands for and its
 /// visible [label].
@@ -81,33 +82,45 @@ class BirikimSegmented<T> extends StatelessWidget {
       ),
     );
 
-    return Container(
-      padding: const EdgeInsets.all(_trackPad),
-      decoration: BoxDecoration(
-        color: c.track,
-        borderRadius: BorderRadius.circular(BirikimRadius.segment),
-      ),
-      child: SizedBox(
-        height: height,
+    // Each segment takes taps over the track padding too, and the whole
+    // control at least 48 dp high (in the space around it), without
+    // changing what is drawn.
+    return HitSlop(
+      minSize: const Size(0, kMinInteractiveDimension),
+      child: Container(
+        decoration: BoxDecoration(
+          color: c.track,
+          borderRadius: BorderRadius.circular(BirikimRadius.segment),
+        ),
         child: Stack(
           children: [
-            Positioned.fill(child: thumb),
-            Row(
-              children: [
-                for (final (i, s) in segments.indexed)
-                  Expanded(
-                    child: _Segment(
-                      label: s.label,
-                      selected: i == index,
-                      style: ui(fontSize, FontWeight.w600, i == index && filled ? c.onInk : c.ink),
-                      onTap: () {
-                        if (i == index) return;
-                        HapticFeedback.selectionClick();
-                        onChanged(s.value);
-                      },
+            Positioned.fill(
+              child: Padding(padding: const EdgeInsets.all(_trackPad), child: thumb),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: _trackPad),
+              child: Row(
+                children: [
+                  for (final (i, s) in segments.indexed)
+                    Expanded(
+                      child: _Segment(
+                        label: s.label,
+                        selected: i == index,
+                        height: height,
+                        style: ui(
+                          fontSize,
+                          FontWeight.w600,
+                          i == index && filled ? c.onInk : c.ink,
+                        ),
+                        onTap: () {
+                          if (i == index) return;
+                          HapticFeedback.selectionClick();
+                          onChanged(s.value);
+                        },
+                      ),
                     ),
-                  ),
-              ],
+                ],
+              ),
             ),
           ],
         ),
@@ -126,12 +139,14 @@ class _Segment extends StatelessWidget {
   const _Segment({
     required this.label,
     required this.selected,
+    required this.height,
     required this.style,
     required this.onTap,
   });
 
   final String label;
   final bool selected;
+  final double height;
   final TextStyle style;
   final VoidCallback onTap;
 
@@ -146,16 +161,22 @@ class _Segment extends StatelessWidget {
     child: GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
-      child: Center(
-        child: AnimatedDefaultTextStyle(
-          style: style,
-          duration: BirikimMotion.unitThumb,
-          curve: BirikimMotion.thumbCurve,
-          child: Text(
-            label,
-            textAlign: TextAlign.center,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: _trackPad),
+        child: SizedBox(
+          height: height,
+          child: Center(
+            child: AnimatedDefaultTextStyle(
+              style: style,
+              duration: BirikimMotion.unitThumb,
+              curve: BirikimMotion.thumbCurve,
+              child: Text(
+                label,
+                textAlign: TextAlign.center,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
           ),
         ),
       ),
