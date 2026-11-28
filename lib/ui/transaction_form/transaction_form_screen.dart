@@ -12,6 +12,7 @@ import '../holding_detail/holding_detail_screen.dart';
 import '../shared/birikim_button.dart';
 import '../shared/birikim_card.dart';
 import '../shared/birikim_input.dart';
+import '../shared/birikim_row.dart';
 import '../shared/birikim_segmented.dart';
 import '../shared/birikim_toast.dart';
 import '../shared/confirm_sheet.dart';
@@ -222,18 +223,20 @@ class _InstrumentRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    return Container(
-      padding: _instrumentPad,
-      decoration: BoxDecoration(
-        color: c.track,
-        borderRadius: BorderRadius.circular(BirikimRadius.input),
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Text('Enstrüman', style: ui(14, FontWeight.w500, c.inkMuted)),
-          Text(name, style: ui(14, FontWeight.w600, c.ink)),
-        ],
+    return MergeSemantics(
+      child: Container(
+        padding: _instrumentPad,
+        decoration: BoxDecoration(
+          color: c.track,
+          borderRadius: BorderRadius.circular(BirikimRadius.input),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text('Enstrüman', style: ui(14, FontWeight.w500, c.inkMuted)),
+            Text(name, style: ui(14, FontWeight.w600, c.ink)),
+          ],
+        ),
       ),
     );
   }
@@ -253,7 +256,8 @@ class _DateField extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: BirikimSpace.labelGap,
       children: [
-        Text('Tarih', style: ui(13, FontWeight.w500, c.inkMuted)),
+        // The field below says it with the date.
+        ExcludeSemantics(child: Text('Tarih', style: ui(13, FontWeight.w500, c.inkMuted))),
         Semantics(
           button: true,
           label: 'Tarih ${f.date(date)}',
@@ -319,35 +323,44 @@ class _Summary extends StatelessWidget {
         spacing: _summaryGap,
         children: [
           for (final (k, v, color) in rows)
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              spacing: BirikimSpace.fieldGap,
-              children: [
-                Flexible(child: Text(k, style: ui(14, FontWeight.w500, c.inkMuted))),
-                Text(v, style: ui(14, FontWeight.w600, color)),
-              ],
+            MergeSemantics(
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                spacing: BirikimSpace.fieldGap,
+                children: [
+                  Flexible(child: Text(k, style: ui(14, FontWeight.w500, c.inkMuted))),
+                  Text(
+                    v,
+                    style: ui(14, FontWeight.w600, color),
+                    semanticsLabel: unknownSemantics(v),
+                  ),
+                ],
+              ),
             ),
-          Container(
-            padding: EdgeInsets.only(top: rows.isEmpty ? 0 : _summaryGap),
-            decoration: rows.isEmpty
-                ? null
-                : BoxDecoration(
-                    border: Border(top: BorderSide(color: c.divider)),
+          MergeSemantics(
+            child: Container(
+              padding: EdgeInsets.only(top: rows.isEmpty ? 0 : _summaryGap),
+              decoration: rows.isEmpty
+                  ? null
+                  : BoxDecoration(
+                      border: Border(top: BorderSide(color: c.divider)),
+                    ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                crossAxisAlignment: CrossAxisAlignment.baseline,
+                textBaseline: TextBaseline.alphabetic,
+                children: [
+                  Text('Toplam', style: ui(14, FontWeight.w600, c.ink)),
+                  Flexible(
+                    child: Text(
+                      total == null ? '—' : f.tl(total),
+                      style: display(26, c.ink),
+                      textAlign: TextAlign.end,
+                      semanticsLabel: total == null ? unknownSemantics('—') : null,
+                    ),
                   ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              crossAxisAlignment: CrossAxisAlignment.baseline,
-              textBaseline: TextBaseline.alphabetic,
-              children: [
-                Text('Toplam', style: ui(14, FontWeight.w600, c.ink)),
-                Flexible(
-                  child: Text(
-                    total == null ? '—' : f.tl(total),
-                    style: display(26, c.ink),
-                    textAlign: TextAlign.end,
-                  ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ],

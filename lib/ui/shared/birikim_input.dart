@@ -12,6 +12,7 @@ class BirikimTextField extends StatefulWidget {
   const BirikimTextField({
     super.key,
     this.label,
+    this.semanticLabel,
     this.hint,
     this.controller,
     this.focusNode,
@@ -32,6 +33,10 @@ class BirikimTextField extends StatefulWidget {
 
   /// Text above the box; null for a bare box such as the S4 search field.
   final String? label;
+
+  /// The field's name for screen readers when it has no [label], e.g.
+  /// "Kripto ara"; defaults to [label].
+  final String? semanticLabel;
 
   /// Placeholder shown while the field is empty, e.g. "ornek@eposta.com".
   final String? hint;
@@ -109,6 +114,8 @@ class _BirikimTextFieldState extends State<BirikimTextField> {
     final box = GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: widget.enabled ? _focus.requestFocus : null,
+      // Only widens the tap area; the TextField is the screen-reader stop.
+      excludeFromSemantics: true,
       child: Container(
         height: BirikimSize.input,
         padding: const EdgeInsets.symmetric(horizontal: BirikimSpace.inputPadX),
@@ -121,26 +128,31 @@ class _BirikimTextFieldState extends State<BirikimTextField> {
           spacing: 8,
           children: [
             Expanded(
-              child: TextField(
-                controller: widget.controller,
-                focusNode: _focus,
-                onChanged: widget.onChanged,
-                onSubmitted: widget.onSubmitted,
-                obscureText: widget.obscureText,
-                keyboardType: widget.keyboardType,
-                textInputAction: widget.textInputAction,
-                inputFormatters: widget.inputFormatters,
-                maxLength: widget.maxLength,
-                autofillHints: widget.autofillHints,
-                enabled: widget.enabled,
-                style: ui(size, weight, c.ink),
-                cursorColor: c.ink,
-                decoration: InputDecoration(
-                  isCollapsed: true,
-                  border: InputBorder.none,
-                  counterText: '',
-                  hintText: widget.hint,
-                  hintStyle: ui(size, weight, c.placeholder),
+              // The visible label is a sibling, so name the field here
+              // (InputDecoration.labelText would change the look).
+              child: Semantics(
+                label: widget.semanticLabel ?? widget.label,
+                child: TextField(
+                  controller: widget.controller,
+                  focusNode: _focus,
+                  onChanged: widget.onChanged,
+                  onSubmitted: widget.onSubmitted,
+                  obscureText: widget.obscureText,
+                  keyboardType: widget.keyboardType,
+                  textInputAction: widget.textInputAction,
+                  inputFormatters: widget.inputFormatters,
+                  maxLength: widget.maxLength,
+                  autofillHints: widget.autofillHints,
+                  enabled: widget.enabled,
+                  style: ui(size, weight, c.ink),
+                  cursorColor: c.ink,
+                  decoration: InputDecoration(
+                    isCollapsed: true,
+                    border: InputBorder.none,
+                    counterText: '',
+                    hintText: widget.hint,
+                    hintStyle: ui(size, weight, c.placeholder),
+                  ),
                 ),
               ),
             ),
@@ -156,7 +168,8 @@ class _BirikimTextFieldState extends State<BirikimTextField> {
       mainAxisSize: MainAxisSize.min,
       spacing: BirikimSpace.labelGap,
       children: [
-        if (widget.label != null) Text(widget.label!, style: ui(13, FontWeight.w500, c.inkMuted)),
+        if (widget.label != null)
+          ExcludeSemantics(child: Text(widget.label!, style: ui(13, FontWeight.w500, c.inkMuted))),
         box,
         if (message != null && message.isNotEmpty)
           Text(

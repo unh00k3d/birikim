@@ -100,7 +100,10 @@ class GainCard extends StatelessWidget {
                   spacing: 8,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    _ComparisonBar(nominal: s.gainBar.nominal, real: s.gainBar.real),
+                    // Decorative: the figures above and the sentence below say it.
+                    ExcludeSemantics(
+                      child: _ComparisonBar(nominal: s.gainBar.nominal, real: s.gainBar.real),
+                    ),
                     Text(
                       realGain < 0
                           ? 'Nominal olarak kârdasınız, ama enflasyondan sonra alım gücünüz '

@@ -32,24 +32,32 @@ class HoldingsSection extends StatelessWidget {
       spacing: _groupGap,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('Varlıklar', style: ui(15, FontWeight.w600, c.ink)),
+        Semantics(
+          header: true,
+          container: true,
+          child: Text('Varlıklar', style: ui(15, FontWeight.w600, c.ink)),
+        ),
         for (final type in AssetType.values)
           if (vm.holdings.any((h) => h.type == type))
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                SectionHeader(
-                  title: type.label,
-                  // Priced holdings only, like the total (spec §9).
-                  trailing: f.money(vm.toUnit(allocation[type], unit), unit),
-                ),
-                BirikimRowCard(
-                  children: [
-                    for (final h in vm.holdings.where((h) => h.type == type))
-                      _HoldingRow(holding: h, unit: unit),
-                  ],
-                ),
-              ],
+            // One node per group, so its overline isn't merged with its neighbours.
+            Semantics(
+              container: true,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  SectionHeader(
+                    title: type.label,
+                    // Priced holdings only, like the total (spec §9).
+                    trailing: f.money(vm.toUnit(allocation[type], unit), unit),
+                  ),
+                  BirikimRowCard(
+                    children: [
+                      for (final h in vm.holdings.where((h) => h.type == type))
+                        _HoldingRow(holding: h, unit: unit),
+                    ],
+                  ),
+                ],
+              ),
             ),
       ],
     );
@@ -89,8 +97,8 @@ class _HoldingRow extends StatelessWidget {
         h.displayName,
         ?subtitle,
         ?note,
-        'değer $value',
-        if (gain != null) 'getiri $gain',
+        'değer ${unknownSemantics(value) ?? value}',
+        if (gain != null) 'getiri ${unknownSemantics(gain) ?? gain}',
       ].join(', '),
       onTap: () => Navigator.pushNamed(context, Routes.holding, arguments: h.id),
     );

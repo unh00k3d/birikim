@@ -31,7 +31,11 @@ class AllocationSection extends StatelessWidget {
       spacing: BirikimSpace.fieldGap,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('Dağılım', style: ui(15, FontWeight.w600, c.ink)),
+        Semantics(
+          header: true,
+          container: true,
+          child: Text('Dağılım', style: ui(15, FontWeight.w600, c.ink)),
+        ),
         if (slices.isNotEmpty)
           ClipRRect(
             borderRadius: BorderRadius.circular(_barHeight / 2),

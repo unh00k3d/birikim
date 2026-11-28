@@ -172,7 +172,11 @@ class _Header extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       spacing: _headerGap,
       children: [
-        Text(name, style: display(30, c.ink, height: 1.1)),
+        Semantics(
+          header: true,
+          container: true,
+          child: Text(name, style: display(30, c.ink, height: 1.1)),
+        ),
         Text(subtitle, style: ui(14, FontWeight.w500, c.inkMuted)),
         Padding(
           padding: const EdgeInsets.only(top: _headerGap),
@@ -309,6 +313,8 @@ class _MaturityProgress extends StatelessWidget {
     final matured = d?.matured ?? false;
     final label = ui(14, FontWeight.w600, c.ink);
     final dates = ui(12, FontWeight.w500, c.inkMuted);
+    final progress = (d?.progress ?? 0).clamp(0.0, 1.0);
+    final start = f.date(deposit.startDate), end = f.date(deposit.maturityDate);
 
     return BirikimCard(
       child: Column(
@@ -319,11 +325,15 @@ class _MaturityProgress extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Flexible(
-                child: Text(
-                  'Vadeye ilerleme',
-                  style: label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+                child: Semantics(
+                  header: true,
+                  container: true,
+                  child: Text(
+                    'Vadeye ilerleme',
+                    style: label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ),
               ),
               if (d != null)
@@ -333,30 +343,43 @@ class _MaturityProgress extends StatelessWidget {
                 ),
             ],
           ),
-          Container(
-            height: _barHeight,
-            alignment: Alignment.centerLeft,
-            decoration: BoxDecoration(
-              color: c.track,
-              borderRadius: BorderRadius.circular(_barHeight / 2),
-            ),
-            child: FractionallySizedBox(
-              widthFactor: (d?.progress ?? 0).clamp(0.0, 1.0),
-              heightFactor: 1,
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  color: c.gold,
-                  borderRadius: BorderRadius.circular(_barHeight / 2),
+          // The bar and the dates under it are read as one progress value.
+          Semantics(
+            container: true,
+            label: 'Vadeye ilerleme',
+            value: '%${f.n0(progress * 100)}, $start – $end',
+            excludeSemantics: true,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: _progressGap,
+              children: [
+                Container(
+                  height: _barHeight,
+                  alignment: Alignment.centerLeft,
+                  decoration: BoxDecoration(
+                    color: c.track,
+                    borderRadius: BorderRadius.circular(_barHeight / 2),
+                  ),
+                  child: FractionallySizedBox(
+                    widthFactor: progress,
+                    heightFactor: 1,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: c.gold,
+                        borderRadius: BorderRadius.circular(_barHeight / 2),
+                      ),
+                    ),
+                  ),
                 ),
-              ),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(start, style: dates),
+                    Text(end, style: dates),
+                  ],
+                ),
+              ],
             ),
-          ),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(f.date(deposit.startDate), style: dates),
-              Text(f.date(deposit.maturityDate), style: dates),
-            ],
           ),
         ],
       ),

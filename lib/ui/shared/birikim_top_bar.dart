@@ -10,9 +10,14 @@ import '../../core/theme/birikim_theme.dart';
 ///
 /// Use it as `Scaffold.appBar`; it adds the status-bar inset itself.
 class BirikimTopBar extends StatelessWidget implements PreferredSizeWidget {
-  const BirikimTopBar({super.key, required this.title, this.onBack, this.caption})
-    : onCancel = null,
-      cancelLabel = 'Vazgeç';
+  const BirikimTopBar({
+    super.key,
+    required this.title,
+    this.onBack,
+    this.caption,
+    this.captionSemanticsLabel,
+  }) : onCancel = null,
+       cancelLabel = 'Vazgeç';
 
   const BirikimTopBar.cancel({
     super.key,
@@ -20,7 +25,8 @@ class BirikimTopBar extends StatelessWidget implements PreferredSizeWidget {
     required this.onCancel,
     this.cancelLabel = 'Vazgeç',
   }) : onBack = null,
-       caption = null;
+       caption = null,
+       captionSemanticsLabel = null;
 
   final String title;
 
@@ -29,6 +35,9 @@ class BirikimTopBar extends StatelessWidget implements PreferredSizeWidget {
 
   /// Small text on the right, e.g. the display unit or the step "1 / 2".
   final String? caption;
+
+  /// What a screen reader says for [caption], e.g. "Adım 1 / 2".
+  final String? captionSemanticsLabel;
 
   /// Set only by [BirikimTopBar.cancel].
   final VoidCallback? onCancel;
@@ -43,6 +52,9 @@ class BirikimTopBar extends StatelessWidget implements PreferredSizeWidget {
   Widget build(BuildContext context) {
     final c = context.colors;
     final titleStyle = ui(15, FontWeight.w600, c.ink);
+    // The screen's heading, and the name TalkBack reads when the route opens.
+    Widget heading(Widget text) =>
+        Semantics(header: true, namesRoute: true, container: true, child: text);
 
     final Widget content;
     if (_isCancel) {
@@ -52,12 +64,14 @@ class BirikimTopBar extends StatelessWidget implements PreferredSizeWidget {
           // Truly centred on the screen, whatever the width of "Vazgeç".
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 80),
-            child: Text(
-              title,
-              style: titleStyle,
-              textAlign: TextAlign.center,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
+            child: heading(
+              Text(
+                title,
+                style: titleStyle,
+                textAlign: TextAlign.center,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
             ),
           ),
           Align(
@@ -86,12 +100,18 @@ class BirikimTopBar extends StatelessWidget implements PreferredSizeWidget {
             ),
           ),
           Expanded(
-            child: Text(title, style: titleStyle, maxLines: 1, overflow: TextOverflow.ellipsis),
+            child: heading(
+              Text(title, style: titleStyle, maxLines: 1, overflow: TextOverflow.ellipsis),
+            ),
           ),
           if (caption != null)
             Padding(
               padding: const EdgeInsets.only(right: BirikimSpace.fieldGap),
-              child: Text(caption!, style: ui(12, FontWeight.w600, c.inkMuted)),
+              child: Text(
+                caption!,
+                style: ui(12, FontWeight.w600, c.inkMuted),
+                semanticsLabel: captionSemanticsLabel,
+              ),
             ),
         ],
       );

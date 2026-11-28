@@ -220,30 +220,33 @@ class BirikimLegendRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.colors;
     final style = ui(14, FontWeight.w500, c.ink);
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: _legendPadY),
-      child: Row(
-        spacing: BirikimSpace.gridGap,
-        children: [
-          Container(
-            width: _swatch,
-            height: _swatch,
-            decoration: BoxDecoration(
-              color: color,
-              borderRadius: BorderRadius.circular(_swatchRadius),
+    // Type, amount and share are read as one line.
+    return MergeSemantics(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: _legendPadY),
+        child: Row(
+          spacing: BirikimSpace.gridGap,
+          children: [
+            Container(
+              width: _swatch,
+              height: _swatch,
+              decoration: BoxDecoration(
+                color: color,
+                borderRadius: BorderRadius.circular(_swatchRadius),
+              ),
             ),
-          ),
-          Expanded(child: Text(label, style: style)),
-          Text(value, style: style.copyWith(color: c.inkMuted)),
-          SizedBox(
-            width: _shareWidth,
-            child: Text(
-              share,
-              style: style.copyWith(fontWeight: FontWeight.w600),
-              textAlign: TextAlign.right,
+            Expanded(child: Text(label, style: style)),
+            Text(value, style: style.copyWith(color: c.inkMuted)),
+            SizedBox(
+              width: _shareWidth,
+              child: Text(
+                share,
+                style: style.copyWith(fontWeight: FontWeight.w600),
+                textAlign: TextAlign.right,
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -331,19 +334,26 @@ class _StatCell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    return ColoredBox(
-      color: stat.highlighted ? c.surfaceHighlight : Colors.transparent,
-      child: Padding(
-        padding: _statPad,
-        child: Column(
-          spacing: 4,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(stat.label, style: ui(12, FontWeight.w500, c.inkMuted)),
-            Text(stat.value, style: ui(15, FontWeight.w600, stat.valueColor ?? c.ink)),
-            if (stat.note != null)
-              Text(stat.note!, style: ui(11, FontWeight.w400, c.inkFaint, height: 1.3)),
-          ],
+    // Label, value and note are read as one stop.
+    return MergeSemantics(
+      child: ColoredBox(
+        color: stat.highlighted ? c.surfaceHighlight : Colors.transparent,
+        child: Padding(
+          padding: _statPad,
+          child: Column(
+            spacing: 4,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(stat.label, style: ui(12, FontWeight.w500, c.inkMuted)),
+              Text(
+                stat.value,
+                style: ui(15, FontWeight.w600, stat.valueColor ?? c.ink),
+                semanticsLabel: unknownSemantics(stat.value),
+              ),
+              if (stat.note != null)
+                Text(stat.note!, style: ui(11, FontWeight.w400, c.inkFaint, height: 1.3)),
+            ],
+          ),
         ),
       ),
     );
@@ -395,6 +405,10 @@ class _RowTap extends StatelessWidget {
     );
   }
 }
+
+/// What a screen reader says for a figure: "hesaplanamadı" for the "—"
+/// shown when it can't be computed, otherwise the text itself (null).
+String? unknownSemantics(String value) => value == '—' ? 'hesaplanamadı' : null;
 
 // Layout values from the prototype that have no token of their own.
 const _lineGap = 3.0;

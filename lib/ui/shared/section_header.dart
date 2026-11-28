@@ -35,7 +35,13 @@ class SectionHeader extends StatelessWidget {
       child: Row(
         spacing: BirikimSpace.fieldGap,
         children: [
-          Expanded(child: Text(trUpper(title), style: style)),
+          Expanded(
+            child: Semantics(
+              header: true,
+              container: true,
+              child: Text(trUpper(title), style: style),
+            ),
+          ),
           if (trailing != null) Text(trUpper(trailing!), style: style),
         ],
       ),

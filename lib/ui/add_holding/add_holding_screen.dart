@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/theme/birikim_theme.dart';
@@ -23,20 +24,25 @@ class AddHoldingScreen extends StatelessWidget {
     return PopScope(
       canPop: vm.step == 1,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) vm.back();
+        if (!didPop) _back(context, vm);
       },
       child: Scaffold(
         appBar: BirikimTopBar(
           title: 'Varlık ekle',
           caption: vm.stepCaption,
-          onBack: type == null ? null : vm.back,
+          captionSemanticsLabel: 'Adım ${vm.stepCaption}',
+          onBack: type == null ? null : () => _back(context, vm),
         ),
         body: ListView(
           padding: _contentPad,
           children: [
-            Text(
-              type == null ? 'Ne eklemek istersiniz?' : type.label,
-              style: display(30, c.ink, height: 1.15),
+            Semantics(
+              header: true,
+              container: true,
+              child: Text(
+                type == null ? 'Ne eklemek istersiniz?' : type.label,
+                style: display(30, c.ink, height: 1.15),
+              ),
             ),
             const SizedBox(height: _gap),
             if (type == null) const _TypeList() else const _InstrumentList(),
@@ -46,6 +52,16 @@ class AddHoldingScreen extends StatelessWidget {
     );
   }
 }
+
+/// Step 2 → step 1, telling screen-reader users the step changed.
+void _back(BuildContext context, AddHoldingViewModel vm) {
+  vm.back();
+  _announceStep(context, 'Adım ${vm.stepCaption}');
+}
+
+/// The list below the heading changes in place, so say so.
+void _announceStep(BuildContext context, String message) =>
+    SemanticsService.sendAnnouncement(View.of(context), message, Directionality.of(context));
 
 /// Opens where the ViewModel says S4 continues, replacing S4 so saving
 /// returns to wherever S4 was opened from.
@@ -68,7 +84,11 @@ class _TypeList extends StatelessWidget {
             type: t,
             onTap: () {
               final next = vm.chooseType(t);
-              if (next != null) _go(context, next);
+              if (next != null) {
+                _go(context, next);
+              } else {
+                _announceStep(context, 'Adım ${vm.stepCaption}, ${t.label}');
+              }
             },
           ),
       ],
@@ -149,6 +169,7 @@ class _InstrumentList extends StatelessWidget {
       children: [
         if (vm.hasSearch)
           BirikimTextField(
+            semanticLabel: 'Kripto ara',
             hint: 'Ara: BTC, Ethereum…',
             onChanged: vm.setQuery,
             textInputAction: TextInputAction.search,
@@ -176,7 +197,11 @@ class _InstrumentList extends StatelessWidget {
                 ),
             ],
           ),
-        Text(vm.footnote, style: ui(12, FontWeight.w400, c.inkFaint, height: 1.4)),
+        // Its own stop, read after the list.
+        Semantics(
+          container: true,
+          child: Text(vm.footnote, style: ui(12, FontWeight.w400, c.inkFaint, height: 1.4)),
+        ),
       ],
     );
   }

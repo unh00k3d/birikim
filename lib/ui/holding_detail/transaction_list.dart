@@ -36,7 +36,11 @@ class TransactionList extends StatelessWidget {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text('İşlemler', style: ui(15, FontWeight.w600, c.ink)),
+            Semantics(
+              header: true,
+              container: true,
+              child: Text('İşlemler', style: ui(15, FontWeight.w600, c.ink)),
+            ),
             Flexible(
               child: Text(
                 'Düzenlemek için dokunun',

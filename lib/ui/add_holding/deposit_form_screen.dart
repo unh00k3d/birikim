@@ -8,6 +8,7 @@ import '../../core/theme/birikim_theme.dart';
 import '../shared/birikim_button.dart';
 import '../shared/birikim_card.dart';
 import '../shared/birikim_input.dart';
+import '../shared/birikim_row.dart';
 import '../shared/birikim_toast.dart';
 import '../shared/birikim_top_bar.dart';
 import 'deposit_form_view_model.dart';
@@ -198,7 +199,8 @@ class _DateField extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: BirikimSpace.labelGap,
       children: [
-        Text(label, style: ui(13, FontWeight.w500, c.inkMuted)),
+        // The field below says it with the date.
+        ExcludeSemantics(child: Text(label, style: ui(13, FontWeight.w500, c.inkMuted))),
         Semantics(
           button: true,
           label: '$label ${f.date(value)}',
@@ -252,6 +254,7 @@ class _TermPicker extends StatelessWidget {
               Expanded(
                 child: _TermChip(
                   label: days == null ? 'Özel' : f.n0(days),
+                  semanticLabel: days == null ? 'Özel vade' : '${f.n0(days)} gün',
                   selected: vm.preset == days,
                   onTap: () => vm.choosePreset(days),
                 ),
@@ -260,6 +263,7 @@ class _TermPicker extends StatelessWidget {
         ),
         if (vm.isCustom)
           BirikimTextField(
+            semanticLabel: 'Vade, gün sayısı',
             hint: 'Gün sayısı',
             controller: custom,
             keyboardType: TextInputType.number,
@@ -273,9 +277,14 @@ class _TermPicker extends StatelessWidget {
 
 /// One 44 dp term chip; the selected one has an `ink` fill.
 class _TermChip extends StatelessWidget {
-  const _TermChip({required this.label, required this.selected, required this.onTap});
+  const _TermChip({
+    required this.label,
+    required this.semanticLabel,
+    required this.selected,
+    required this.onTap,
+  });
 
-  final String label;
+  final String label, semanticLabel;
   final bool selected;
   final VoidCallback onTap;
 
@@ -285,7 +294,8 @@ class _TermChip extends StatelessWidget {
     return Semantics(
       button: true,
       selected: selected,
-      label: label,
+      inMutuallyExclusiveGroup: true,
+      label: semanticLabel,
       onTap: onTap,
       excludeSemantics: true,
       child: GestureDetector(
@@ -346,13 +356,19 @@ class _SummaryRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      spacing: BirikimSpace.fieldGap,
-      children: [
-        Flexible(child: Text(label, style: ui(14, FontWeight.w500, c.inkMuted))),
-        Text(value, style: ui(14, FontWeight.w600, color ?? c.ink)),
-      ],
+    return MergeSemantics(
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        spacing: BirikimSpace.fieldGap,
+        children: [
+          Flexible(child: Text(label, style: ui(14, FontWeight.w500, c.inkMuted))),
+          Text(
+            value,
+            style: ui(14, FontWeight.w600, color ?? c.ink),
+            semanticsLabel: unknownSemantics(value),
+          ),
+        ],
+      ),
     );
   }
 }
