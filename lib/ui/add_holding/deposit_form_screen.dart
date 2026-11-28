@@ -202,6 +202,7 @@ class _DateField extends StatelessWidget {
         Semantics(
           button: true,
           label: '$label ${f.date(value)}',
+          onTap: () => _pick(context),
           excludeSemantics: true,
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
@@ -285,6 +286,7 @@ class _TermChip extends StatelessWidget {
       button: true,
       selected: selected,
       label: label,
+      onTap: onTap,
       excludeSemantics: true,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,

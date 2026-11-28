@@ -119,6 +119,7 @@ class _TransactionRowState extends State<_TransactionRow> with SingleTickerProvi
       note: t.pendingSync ? 'Senkronizasyon bekliyor' : null,
       noteColor: c.link,
       value: cash ? null : f.tl(total),
+      tapHint: 'Düzenle',
       onTap: () => Navigator.pushNamed(
         context,
         Routes.transaction,

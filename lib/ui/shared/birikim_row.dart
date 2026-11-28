@@ -22,6 +22,8 @@ class BirikimListRow extends StatelessWidget {
     this.onTap,
     this.dense = false,
     this.valueOpacity,
+    this.semanticsLabel,
+    this.tapHint,
   });
 
   /// Holding name (15/600), or "{qty} × {price}" when [dense].
@@ -58,6 +60,13 @@ class BirikimListRow extends StatelessWidget {
   /// Fades [value], e.g. the S2 pulse while prices refresh (RefreshPulse).
   final Animation<double>? valueOpacity;
 
+  /// Replaces what a screen reader says for the row, e.g. to put words
+  /// around bare figures ("değer …, getiri …").
+  final String? semanticsLabel;
+
+  /// What a screen reader says the tap does, e.g. "Düzenle".
+  final String? tapHint;
+
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
@@ -66,6 +75,8 @@ class BirikimListRow extends StatelessWidget {
 
     return _RowTap(
       onTap: onTap,
+      tapHint: tapHint,
+      label: semanticsLabel,
       child: Padding(
         padding: const EdgeInsets.symmetric(
           horizontal: BirikimSpace.rowPadX,
@@ -125,11 +136,16 @@ class BirikimSettingRow extends StatelessWidget {
     this.trailing,
     this.titleColor,
     this.onTap,
+    this.selected,
   });
 
   final String title;
   final String? subtitle;
   final String? value;
+
+  /// Marks the row as one choice of a set (the S6 units): screen readers
+  /// say "selected" instead of reading the "✓" [value]. Null for other rows.
+  final bool? selected;
 
   /// A control in place of [value], e.g. the S6 "Tema" segmented control.
   final Widget? trailing;
@@ -145,6 +161,7 @@ class BirikimSettingRow extends StatelessWidget {
     final c = context.colors;
     return _RowTap(
       onTap: onTap,
+      selected: selected,
       child: Padding(
         padding: const EdgeInsets.symmetric(
           horizontal: BirikimSpace.rowPadX,
@@ -165,7 +182,14 @@ class BirikimSettingRow extends StatelessWidget {
               ),
             ),
             if (value != null)
-              Text(value!, style: ui(14, FontWeight.w500, c.inkMuted), textAlign: TextAlign.right),
+              ExcludeSemantics(
+                excluding: selected != null,
+                child: Text(
+                  value!,
+                  style: ui(14, FontWeight.w500, c.inkMuted),
+                  textAlign: TextAlign.right,
+                ),
+              ),
             ?trailing,
           ],
         ),
@@ -327,23 +351,46 @@ class _StatCell extends StatelessWidget {
 }
 
 /// Pressed rows tint `surfaceHighlight` (the prototype's hover colour); no
-/// ripple. Static rows skip the ink layer entirely.
+/// ripple. Static rows skip the ink layer entirely. Tappable rows are
+/// buttons to screen readers, with [tapHint] as the action's name; [label]
+/// replaces the row's own text.
 class _RowTap extends StatelessWidget {
-  const _RowTap({required this.onTap, required this.child});
+  const _RowTap({
+    required this.onTap,
+    required this.child,
+    this.tapHint,
+    this.label,
+    this.selected,
+  });
 
   final VoidCallback? onTap;
   final Widget child;
+  final String? tapHint;
+  final String? label;
+  final bool? selected;
 
   @override
   Widget build(BuildContext context) {
-    if (onTap == null) return child;
-    return Material(
-      type: MaterialType.transparency,
-      child: InkWell(
-        onTap: onTap,
-        highlightColor: context.colors.surfaceHighlight,
-        splashFactory: NoSplash.splashFactory,
-        child: child,
+    final content = label == null
+        ? child
+        : Semantics(label: label, excludeSemantics: true, child: child);
+    if (onTap == null) return content;
+    return Semantics(
+      button: true,
+      selected: selected,
+      inMutuallyExclusiveGroup: selected != null ? true : null,
+      onTap: onTap,
+      onTapHint: tapHint,
+      child: Material(
+        type: MaterialType.transparency,
+        child: InkWell(
+          onTap: onTap,
+          // The Semantics above carries the tap, with its hint.
+          excludeFromSemantics: true,
+          highlightColor: context.colors.surfaceHighlight,
+          splashFactory: NoSplash.splashFactory,
+          child: content,
+        ),
       ),
     );
   }

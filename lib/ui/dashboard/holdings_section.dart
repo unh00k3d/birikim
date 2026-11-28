@@ -70,15 +70,28 @@ class _HoldingRow extends StatelessWidget {
     final r = vm.results[h.id];
     final closed = h is MarketHolding && r != null && r.quantity == 0;
 
+    final subtitle = r == null ? null : _subtitle(vm, h, r);
+    final note = _note(vm, h);
+    final value = f.money(vm.toUnit(r?.value, unit), unit);
+    // A closed position has no unrealised gain; its sub-line shows the realised one.
+    final gain = closed ? null : f.pct(r?.unrealisedPct);
+
     return BirikimListRow(
       title: h.displayName,
-      subtitle: r == null ? null : _subtitle(vm, h, r),
-      note: _note(vm, h),
-      value: f.money(vm.toUnit(r?.value, unit), unit),
+      subtitle: subtitle,
+      note: note,
+      value: value,
       valueOpacity: RefreshPulse.of(context),
-      // A closed position has no unrealised gain; its sub-line shows the realised one.
-      secondary: closed ? null : f.pct(r?.unrealisedPct),
+      secondary: gain,
       secondaryColor: c.gain(r?.unrealised),
+      // Bare figures read badly; name them.
+      semanticsLabel: [
+        h.displayName,
+        ?subtitle,
+        ?note,
+        'değer $value',
+        if (gain != null) 'getiri $gain',
+      ].join(', '),
       onTap: () => Navigator.pushNamed(context, Routes.holding, arguments: h.id),
     );
   }

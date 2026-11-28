@@ -172,6 +172,9 @@ class _BirikimButtonState extends State<BirikimButton> {
       button: true,
       enabled: _enabled,
       label: widget.label,
+      // excludeSemantics drops the GestureDetector's tap, so the node needs
+      // its own action for TalkBack and Switch Access.
+      onTap: _enabled ? widget.onPressed : null,
       excludeSemantics: true,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,

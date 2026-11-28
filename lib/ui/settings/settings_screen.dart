@@ -37,6 +37,7 @@ class SettingsScreen extends StatelessWidget {
                   title: u.label,
                   subtitle: u == DisplayUnit.tryLira ? _unitHint : null,
                   value: u == prefs.unit ? '✓' : null,
+                  selected: u == prefs.unit,
                   onTap: () {
                     prefs.setUnit(u);
                     showBirikimToast(context, 'Varsayılan birim: ${u.label}');

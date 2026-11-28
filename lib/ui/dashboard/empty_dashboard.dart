@@ -86,15 +86,18 @@ class _AddHoldingFabState extends State<AddHoldingFab> {
     if (v != _pressed) setState(() => _pressed = v);
   }
 
+  void _open() => Navigator.pushNamed(context, Routes.addHolding);
+
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
     return Semantics(
       button: true,
       label: 'Varlık ekle',
+      onTap: _open,
       excludeSemantics: true,
       child: GestureDetector(
-        onTap: () => Navigator.pushNamed(context, Routes.addHolding),
+        onTap: _open,
         onTapDown: (_) => _press(true),
         onTapUp: (_) => _press(false),
         onTapCancel: () => _press(false),

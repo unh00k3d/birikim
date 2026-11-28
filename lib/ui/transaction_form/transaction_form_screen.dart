@@ -257,6 +257,7 @@ class _DateField extends StatelessWidget {
         Semantics(
           button: true,
           label: 'Tarih ${f.date(date)}',
+          onTap: onTap,
           excludeSemantics: true,
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,

@@ -171,6 +171,7 @@ class _InstrumentList extends StatelessWidget {
                   subtitle: o.subtitle,
                   badge: o.held ? const _HeldChip() : null,
                   value: o.price,
+                  tapHint: o.held ? 'Alış ekle' : null,
                   onTap: () => _go(context, vm.chooseInstrument(o.instrument)),
                 ),
             ],
