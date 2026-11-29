@@ -59,7 +59,12 @@ class HoldingDetailScreen extends StatelessWidget {
     final unit = context.watch<PreferencesViewModel>().unit;
     final h = vm.holdingById(holdingId);
     final r = vm.results[holdingId];
-    if (h == null || r == null) return const Scaffold(body: SizedBox()); // deleted
+    if (h == null || r == null) {
+      // "Varlığı sil" leaves this page before deleting; keep it plain on the
+      // way out. Otherwise the holding was deleted on another device.
+      final leaving = !(ModalRoute.of(context)?.isActive ?? true);
+      return h != null || leaving ? const Scaffold(body: SizedBox()) : const _Missing();
+    }
     final txs = vm.transactionsOf(holdingId);
     // TL cash is added from S4 and deposits have no trades, so neither has
     // the buy/sell bar (handoff S3).
@@ -96,19 +101,20 @@ class HoldingDetailScreen extends StatelessWidget {
 
     return Scaffold(
       appBar: BirikimTopBar(title: h.type.label, caption: unitCaption(unit)),
-      body: Stack(
-        children: [
-          ListView(
-            padding: const EdgeInsets.fromLTRB(
-              BirikimSpace.screenX,
-              _top,
-              BirikimSpace.screenX,
-              _bottom,
-            ),
-            children: _gapped(content),
+      // The list runs under the bar's fade; the Scaffold measures the bar
+      // (taller with large text or a gesture bar) and reports it as padding.
+      extendBody: true,
+      bottomNavigationBar: tradeBar,
+      body: Builder(
+        builder: (context) => ListView(
+          padding: EdgeInsets.fromLTRB(
+            BirikimSpace.screenX,
+            _top,
+            BirikimSpace.screenX,
+            tradeBar == null ? _bottom : MediaQuery.paddingOf(context).bottom + _barClearance,
           ),
-          if (tradeBar != null) Positioned(left: 0, right: 0, bottom: 0, child: tradeBar),
-        ],
+          children: _gapped(content),
+        ),
       ),
     );
   }
@@ -133,8 +139,14 @@ class _MarketHeader extends StatelessWidget {
     final r = result;
     final i = holding.instrument;
     final closed = r.quantity == 0;
+    final failedAt = vm.lastPriceAt(holding);
 
     return _Header(
+      alert: !vm.priceFailed(holding)
+          ? null
+          : failedAt == null
+          ? 'Güncel fiyat alınamadı.'
+          : 'Güncel fiyat alınamadı. ${f.dateTime(failedAt)} tarihli son fiyat kullanılıyor.',
       name: holding.displayName,
       subtitle: '${f.quantity(r.quantity, maxDecimals: i.maxDecimals)} ${i.unit} elde',
       value: f.money(vm.toUnit(r.value, unit), unit),
@@ -158,10 +170,14 @@ class _Header extends StatelessWidget {
     required this.subtitle,
     required this.value,
     required this.gainLine,
+    this.alert,
   });
 
   final String name, subtitle, value;
   final Widget gainLine;
+
+  /// The red box under the gain line when the live price failed (US-2.4).
+  final String? alert;
 
   @override
   Widget build(BuildContext context) {
@@ -186,7 +202,16 @@ class _Header extends StatelessWidget {
           ),
         ),
         gainLine,
-        // TODO(US-2.4): the red "Güncel fiyat alınamadı…" box goes here (stage 2).
+        if (alert != null)
+          Container(
+            width: double.infinity,
+            padding: _alertPad,
+            decoration: BoxDecoration(
+              color: c.negativeBg,
+              borderRadius: BorderRadius.circular(_alertRadius),
+            ),
+            child: Text(alert!, style: ui(13, FontWeight.w500, c.negativeInk)),
+          ),
       ],
     );
   }
@@ -486,42 +511,70 @@ class _TradeBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [c.bg.withValues(alpha: 0), c.bg],
-          stops: const [0, _fadeStop],
-        ),
-      ),
-      child: SafeArea(
-        top: false,
-        child: Padding(
-          padding: _barPad,
-          child: Row(
-            spacing: BirikimSpace.gridGap,
-            children: [
-              Expanded(
-                child: BirikimButton(
-                  label: 'Alış ekle',
-                  fontSize: _barFont,
-                  onPressed: () => _open(context, TxSide.buy),
+    return Stack(
+      children: [
+        // Only the buttons take taps; the fade lets them through to the list.
+        Positioned.fill(
+          child: IgnorePointer(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [c.bg.withValues(alpha: 0), c.bg],
+                  stops: const [0, _fadeStop],
                 ),
               ),
-              Expanded(
-                child: BirikimButton.outline(
-                  label: 'Satış ekle',
-                  fontSize: _barFont,
-                  onPressed: () => _open(context, TxSide.sell),
-                ),
-              ),
-            ],
+            ),
           ),
         ),
-      ),
+        SafeArea(
+          top: false,
+          child: Padding(
+            padding: _barPad,
+            child: Row(
+              spacing: BirikimSpace.gridGap,
+              children: [
+                Expanded(
+                  child: BirikimButton(
+                    label: 'Alış ekle',
+                    fontSize: _barFont,
+                    onPressed: () => _open(context, TxSide.buy),
+                  ),
+                ),
+                Expanded(
+                  child: BirikimButton.outline(
+                    label: 'Satış ekle',
+                    fontSize: _barFont,
+                    onPressed: () => _open(context, TxSide.sell),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
     );
   }
+}
+
+/// S3 for a holding that no longer exists (deleted on another device): a
+/// way back and a short note instead of a blank page.
+class _Missing extends StatelessWidget {
+  const _Missing();
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    // A real title: it is the heading and the name TalkBack reads for the page.
+    appBar: const BirikimTopBar(title: 'Varlık bulunamadı'),
+    body: Padding(
+      padding: const EdgeInsets.fromLTRB(BirikimSpace.screenX, _top, BirikimSpace.screenX, 0),
+      child: Text(
+        'Bu varlık artık portföyünüzde yok.',
+        style: ui(15, FontWeight.w500, context.colors.inkMuted),
+      ),
+    ),
+  );
 }
 
 /// Puts the S3 stack gap between [children].
@@ -537,7 +590,13 @@ List<Widget> _gapped(List<Widget> children) => [
 // header's 6 dp gaps and the bar's fade, which reaches solid paper at 30 %.
 const _top = 4.0;
 const _bottom = 110.0;
+
+/// Space between the last block and the top of the trade bar, which is
+/// 86 dp at normal text size (110 in all).
+const _barClearance = 24.0;
 const _headerGap = 6.0;
+const _alertPad = EdgeInsets.symmetric(horizontal: 12, vertical: 10);
+const _alertRadius = 10.0;
 const _fadeStop = 0.3;
 const _barFont = 15.0;
 const _actionHeight = 50.0;

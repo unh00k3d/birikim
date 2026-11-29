@@ -218,6 +218,8 @@ devices.
 **Rules:**
 - Deleting/editing a transaction must not make the quantity held negative at
   any point in time; if it would, block with an explanation.
+- A holding deleted on another device shows "Varlık bulunamadı", a way back
+  and "Bu varlık artık portföyünüzde yok." instead of a blank page.
 
 ---
 

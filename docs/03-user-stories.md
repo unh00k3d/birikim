@@ -58,7 +58,7 @@ inflation. She is not a finance professional.
 - 2.1 Hero "Toplam birikim" with integer part large and decimals + unit small; counts up when the value changes (700 ms, from previous value).
 - 2.2 3-segment control; thumb slides 280 ms; total counts up from 0.82× (450 ms); selection persists across launches (SharedPreferences); haptic `selectionClick`.
 - 2.3 Gain card: left *Nominal getiri* (% + amount), right *Reel getiri · TÜFE sonrası* on a tinted cell; comparison bar; insight sentence (two variants in the handoff). If real is unavailable: "Hesaplanamıyor" + reason, footer hidden — **never** a nominal number in its place.
-- 2.4 Status chip variants and copy exactly as in the handoff (live, refreshing, offline, stale > 24 h, 1 failed).
+- 2.4 Status chip variants and copy exactly as in the handoff (live, refreshing, offline, stale > 24 h, 1 failed). S3 shows the red failed-price box with the last price time (`35-state-price-failed-detail.png`).
 - 2.5 ↻ spins and values pulse to 40 % while refreshing; toast "Fiyatlar güncellendi."; `RefreshIndicator` in gold, haptic at threshold.
 - 2.6 Value line (gold, area) + dashed net-invested line; each day converted at **that day's** USD/gram rate; Reel restates both lines; caption when TÜFE coverage is missing. Range + mode persist. Needs US-7.2 (price history).
 - 2.7 Stacked bar + rows (colour, name, amount, %). Asset-type colours from tokens.
