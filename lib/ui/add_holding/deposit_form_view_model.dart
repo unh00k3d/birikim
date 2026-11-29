@@ -50,6 +50,10 @@ class DepositFormViewModel extends ChangeNotifier {
   int? preset = 92;
   String? error;
 
+  /// True while a save is under way; the button is disabled so a second
+  /// tap can't add the deposit twice.
+  bool saving = false;
+
   bool get isEditing => editing != null;
   bool get isCustom => preset == null;
 
@@ -108,6 +112,7 @@ class DepositFormViewModel extends ChangeNotifier {
   /// Saves the deposit and returns its id, or null on a validation error
   /// (then shown in the error box).
   Future<String?> save() async {
+    if (saving) return null;
     error = validate();
     if (error != null) {
       notifyListeners();
@@ -127,6 +132,13 @@ class DepositFormViewModel extends ChangeNotifier {
       _repo.updateDeposit(uid, d);
       return editing!.id;
     }
-    return _repo.addDeposit(uid, d);
+    saving = true;
+    notifyListeners();
+    try {
+      return await _repo.addDeposit(uid, d);
+    } finally {
+      saving = false;
+      notifyListeners();
+    }
   }
 }

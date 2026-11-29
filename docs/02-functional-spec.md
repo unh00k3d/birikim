@@ -420,6 +420,7 @@ last (§8.5).
 | Inflation data missing for the period | Real figures "unavailable" + reason |
 | Session expired / signed out elsewhere | Return to S1 with a message; local cache cleared on sign-out |
 | Sync conflict (edited on two devices offline) | Last write wins; no user prompt needed |
+| The server rejects a save that already showed as saved | The change is rolled back; toast "Değişiklik kaydedilemedi ve geri alındı." |
 | Fund has not published today's price yet (TEFAS shows 0) | Use the previous business day's price; never value at 0 |
 | Unknown fund code / stock ticker | "Bulunamadı" in the search; nothing is created |
 

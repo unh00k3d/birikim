@@ -9,6 +9,10 @@ import '../../domain/models/portfolio_transaction.dart';
 /// | 1–3 | [InMemoryPortfolioRepository] (lost on restart) |
 /// | 4   | `SqlitePortfolioRepository` (TODO, docs/08-roadmap.md) |
 /// | 5+  | `FirestorePortfolioRepository` (sync + offline) |
+///
+/// Adds, updates and transaction deletes complete once the change is stored
+/// on the device, without waiting for a server; a write the server rejects
+/// later is reported on [writeErrors].
 abstract class PortfolioRepository {
   Stream<List<Holding>> watchHoldings(String uid);
 
@@ -31,6 +35,9 @@ abstract class PortfolioRepository {
   Future<void> addTransaction(String uid, PortfolioTransaction t);
   Future<void> updateTransaction(String uid, PortfolioTransaction t);
   Future<void> deleteTransaction(String uid, String txId);
+
+  /// One event per write that was rejected after it had already completed.
+  Stream<Object> get writeErrors;
 
   /// "Hesabı ve tüm verileri sil".
   Future<void> deleteAllUserData(String uid);

@@ -134,7 +134,10 @@ class _DepositFormScreenState extends State<DepositFormScreen> {
             ),
             child: SafeArea(
               top: false,
-              child: BirikimButton(label: 'Mevduatı kaydet', onPressed: () => _save(context)),
+              child: BirikimButton(
+                label: 'Mevduatı kaydet',
+                onPressed: vm.saving ? null : () => _save(context),
+              ),
             ),
           ),
         ],

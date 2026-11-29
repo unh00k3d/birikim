@@ -50,6 +50,7 @@ class PortfolioViewModel extends ChangeNotifier {
         transactions = t;
         _recompute();
       }),
+      portfolio.writeErrors.listen((_) => _writeFailures.add(null)),
       inflation.watch().listen((t) {
         tufe = t;
         _recompute();
@@ -69,6 +70,7 @@ class PortfolioViewModel extends ChangeNotifier {
   final PriceRepository prices;
   final Connectivity _connectivity;
   final _subs = <StreamSubscription<Object?>>[];
+  final _writeFailures = StreamController<void>.broadcast();
   Future<RefreshOutcome>? _inFlight;
   bool _disposed = false;
 
@@ -86,6 +88,10 @@ class PortfolioViewModel extends ChangeNotifier {
   PortfolioSummary? summary;
 
   PortfolioRepository get repository => _portfolio;
+
+  /// A save that already showed as done was rejected by the server and
+  /// rolled back (saves don't wait for the server, see PortfolioRepository).
+  Stream<void> get writeFailures => _writeFailures.stream;
   bool get isEmpty => loaded && holdings.isEmpty;
   bool get hasPendingSync => transactions.any((t) => t.pendingSync);
 
@@ -220,6 +226,7 @@ class PortfolioViewModel extends ChangeNotifier {
     for (final s in _subs) {
       s.cancel();
     }
+    _writeFailures.close();
     super.dispose();
   }
 }

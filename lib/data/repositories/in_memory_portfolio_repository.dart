@@ -38,6 +38,10 @@ class InMemoryPortfolioRepository implements PortfolioRepository {
 
   void _changed() => _changes.add(null);
 
+  /// Memory writes cannot fail.
+  @override
+  Stream<Object> get writeErrors => const Stream.empty();
+
   @override
   Stream<List<Holding>> watchHoldings(String uid) => _watch(() => List.unmodifiable(_holdings));
 

@@ -5,6 +5,7 @@ import 'dart:async';
 import 'package:birikim/core/theme/birikim_theme.dart';
 import 'package:birikim/data/repositories/in_memory_portfolio_repository.dart';
 import 'package:birikim/data/repositories/inflation_repository.dart';
+import 'package:birikim/data/repositories/portfolio_repository.dart';
 import 'package:birikim/data/repositories/price_repository.dart';
 import 'package:birikim/data/repositories/settings_repository.dart';
 import 'package:birikim/data/sample/sample_portfolio.dart';
@@ -108,6 +109,7 @@ Future<PortfolioViewModel> pumpDashboard(
   WidgetTester tester, {
   List<Holding>? holdings,
   List<PortfolioTransaction>? transactions,
+  PortfolioRepository? portfolio,
   PriceSnapshot? prices,
   FakePriceRepository? priceRepository,
   TufeSeries? tufe,
@@ -120,10 +122,12 @@ Future<PortfolioViewModel> pumpDashboard(
   final settings = SettingsRepository(await SharedPreferences.getInstance());
   final vm = PortfolioViewModel(
     uid: 'local',
-    portfolio: InMemoryPortfolioRepository(
-      holdings: holdings ?? sampleHoldings,
-      transactions: transactions ?? sampleTransactions,
-    ),
+    portfolio:
+        portfolio ??
+        InMemoryPortfolioRepository(
+          holdings: holdings ?? sampleHoldings,
+          transactions: transactions ?? sampleTransactions,
+        ),
     prices: priceRepository ?? FakePriceRepository(prices ?? samplePrices()),
     inflation: FakeInflationRepository(tufe ?? syntheticTufe()),
     connectivity: FakeConnectivity(offline: offline),

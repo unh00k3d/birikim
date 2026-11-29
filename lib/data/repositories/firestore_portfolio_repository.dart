@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../../domain/models/holding.dart';
 import '../../domain/models/portfolio_transaction.dart';
+import 'background_writes.dart';
 import 'portfolio_repository.dart';
 
 /// Firestore implementation (stage 5). The user's holdings and transactions:
@@ -11,12 +12,18 @@ import 'portfolio_repository.dart';
 ///
 /// Firestore's offline persistence (on by default on Android/iOS) makes all
 /// writes work offline; `hasPendingWrites` drives the "Senkronizasyon
-/// bekliyor" marker. See docs/06-data-model.md.
+/// bekliyor" marker. Saves return once the write is queued on the device
+/// and never wait for the server ([BackgroundWrites]). See
+/// docs/06-data-model.md.
 class FirestorePortfolioRepository implements PortfolioRepository {
   FirestorePortfolioRepository({FirebaseFirestore? firestore})
     : _db = firestore ?? FirebaseFirestore.instance;
 
   final FirebaseFirestore _db;
+  final _writes = BackgroundWrites();
+
+  @override
+  Stream<Object> get writeErrors => _writes.errors;
 
   CollectionReference<Map<String, dynamic>> _holdings(String uid) =>
       _db.collection('users/$uid/holdings');
@@ -50,23 +57,26 @@ class FirestorePortfolioRepository implements PortfolioRepository {
   @override
   Future<String> addMarketHolding(String uid, String instrumentId) async {
     final ref = _holdings(uid).doc();
-    await ref.set({
-      ...MarketHolding(id: ref.id, instrumentId: instrumentId).toMap(),
-      'createdAt': FieldValue.serverTimestamp(),
-    });
+    _writes.start(
+      'addMarketHolding',
+      ref.set({
+        ...MarketHolding(id: ref.id, instrumentId: instrumentId).toMap(),
+        'createdAt': FieldValue.serverTimestamp(),
+      }),
+    );
     return ref.id;
   }
 
   @override
   Future<String> addDeposit(String uid, DepositHolding d) async {
     final ref = _holdings(uid).doc();
-    await ref.set({...d.toMap(), 'createdAt': FieldValue.serverTimestamp()});
+    _writes.start('addDeposit', ref.set({...d.toMap(), 'createdAt': FieldValue.serverTimestamp()}));
     return ref.id;
   }
 
   @override
-  Future<void> updateDeposit(String uid, DepositHolding d) =>
-      _holdings(uid).doc(d.id).update(d.toMap());
+  Future<void> updateDeposit(String uid, DepositHolding d) async =>
+      _writes.start('updateDeposit', _holdings(uid).doc(d.id).update(d.toMap()));
 
   /// Deletes a holding and all of its transactions in one batch.
   @override
@@ -85,15 +95,18 @@ class FirestorePortfolioRepository implements PortfolioRepository {
   String newTransactionId(String uid) => _txs(uid).doc().id;
 
   @override
-  Future<void> addTransaction(String uid, PortfolioTransaction t) =>
-      _txs(uid).doc(t.id).set({...t.toMap(), 'createdAt': FieldValue.serverTimestamp()});
+  Future<void> addTransaction(String uid, PortfolioTransaction t) async => _writes.start(
+    'addTransaction',
+    _txs(uid).doc(t.id).set({...t.toMap(), 'createdAt': FieldValue.serverTimestamp()}),
+  );
 
   @override
-  Future<void> updateTransaction(String uid, PortfolioTransaction t) =>
-      _txs(uid).doc(t.id).update(t.toMap());
+  Future<void> updateTransaction(String uid, PortfolioTransaction t) async =>
+      _writes.start('updateTransaction', _txs(uid).doc(t.id).update(t.toMap()));
 
   @override
-  Future<void> deleteTransaction(String uid, String txId) => _txs(uid).doc(txId).delete();
+  Future<void> deleteTransaction(String uid, String txId) async =>
+      _writes.start('deleteTransaction', _txs(uid).doc(txId).delete());
 
   /// "Hesabı ve tüm verileri sil" — removes every document of the user.
   @override

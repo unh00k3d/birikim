@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/theme/birikim_theme.dart';
+import '../shared/birikim_toast.dart';
 import '../shared/portfolio_view_model.dart';
 import '../shared/preferences_view_model.dart';
 import '../shared/refresh_pulse.dart';
@@ -27,68 +30,106 @@ class DashboardScreen extends StatelessWidget {
 
     final hasHoldings = s != null;
 
-    return Scaffold(
-      body: SafeArea(
-        bottom: false,
-        child: Stack(
-          children: [
-            RefreshPulse(
-              active: vm.refreshing,
-              child: RefreshIndicator(
-                onRefresh: () => _pullToRefresh(context),
-                color: context.colors.gold,
-                backgroundColor: context.colors.surface,
-                child: ListView(
-                  // Short content (the empty state) can be pulled too.
-                  physics: const AlwaysScrollableScrollPhysics(),
-                  padding: EdgeInsets.fromLTRB(
-                    BirikimSpace.screenX,
-                    _top,
-                    BirikimSpace.screenX,
-                    hasHoldings ? _bottomWithFab : _bottom,
-                  ),
-                  children: [
-                    // One list item, so the header pills and the unit
-                    // switcher can take taps in the gaps around them (48 dp
-                    // hit areas); a list item only takes taps inside its
-                    // own bounds.
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        ..._gapped(const [DashboardHeader(), PriceStatusChip(), UnitSwitcher()]),
-                        if (vm.isEmpty || s != null) const SizedBox(height: BirikimSpace.stack),
-                      ],
+    return _WriteFailureToast(
+      child: Scaffold(
+        body: SafeArea(
+          bottom: false,
+          child: Stack(
+            children: [
+              RefreshPulse(
+                active: vm.refreshing,
+                child: RefreshIndicator(
+                  onRefresh: () => _pullToRefresh(context),
+                  color: context.colors.gold,
+                  backgroundColor: context.colors.surface,
+                  child: ListView(
+                    // Short content (the empty state) can be pulled too.
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: EdgeInsets.fromLTRB(
+                      BirikimSpace.screenX,
+                      _top,
+                      BirikimSpace.screenX,
+                      hasHoldings ? _bottomWithFab : _bottom,
                     ),
-                    ..._gapped([
-                      if (vm.isEmpty) const EmptyDashboard(),
-                      if (s != null) ...[
-                        TotalHero(value: vm.toUnit(s.totalValue, unit), unit: unit),
-                        GainCard(summary: s, unit: unit, convert: vm.toUnit, tufe: vm.tufe),
-                        AllocationSection(
-                          slices: s.allocationSlices,
-                          unit: unit,
-                          convert: vm.toUnit,
-                        ),
-                        HoldingsSection(unit: unit),
-                        const _FooterCaption(),
-                      ],
-                    ]),
-                  ],
+                    children: [
+                      // One list item, so the header pills and the unit
+                      // switcher can take taps in the gaps around them (48 dp
+                      // hit areas); a list item only takes taps inside its
+                      // own bounds.
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          ..._gapped(const [DashboardHeader(), PriceStatusChip(), UnitSwitcher()]),
+                          if (vm.isEmpty || s != null) const SizedBox(height: BirikimSpace.stack),
+                        ],
+                      ),
+                      ..._gapped([
+                        if (vm.isEmpty) const EmptyDashboard(),
+                        if (s != null) ...[
+                          TotalHero(value: vm.toUnit(s.totalValue, unit), unit: unit),
+                          GainCard(summary: s, unit: unit, convert: vm.toUnit, tufe: vm.tufe),
+                          AllocationSection(
+                            slices: s.allocationSlices,
+                            unit: unit,
+                            convert: vm.toUnit,
+                          ),
+                          HoldingsSection(unit: unit),
+                          const _FooterCaption(),
+                        ],
+                      ]),
+                    ],
+                  ),
                 ),
               ),
-            ),
-            // The empty state has its own call to action instead.
-            if (hasHoldings)
-              Positioned(
-                right: BirikimSpace.screenX,
-                bottom: _fabBottom + MediaQuery.paddingOf(context).bottom,
-                child: const AddHoldingFab(),
-              ),
-          ],
+              // The empty state has its own call to action instead.
+              if (hasHoldings)
+                Positioned(
+                  right: BirikimSpace.screenX,
+                  bottom: _fabBottom + MediaQuery.paddingOf(context).bottom,
+                  child: const AddHoldingFab(),
+                ),
+            ],
+          ),
         ),
       ),
     );
   }
+}
+
+/// Says so when a save that already showed as done is rejected by the
+/// server and rolled back. The dashboard is the root route, so it is
+/// mounted under whichever screen is open.
+class _WriteFailureToast extends StatefulWidget {
+  const _WriteFailureToast({required this.child});
+
+  final Widget child;
+
+  @override
+  State<_WriteFailureToast> createState() => _WriteFailureToastState();
+}
+
+class _WriteFailureToastState extends State<_WriteFailureToast> {
+  StreamSubscription<void>? _sub;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _sub?.cancel();
+    _sub = context.read<PortfolioViewModel>().writeFailures.listen((_) {
+      if (mounted) {
+        showBirikimToast(context, 'Değişiklik kaydedilemedi ve geri alındı.', success: false);
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _sub?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }
 
 /// Pull to refresh (US-2.5): a tick when the pull arms the refresh, then the
