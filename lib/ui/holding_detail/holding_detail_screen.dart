@@ -82,13 +82,11 @@ class HoldingDetailScreen extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: BirikimSpace.gridGap,
           children: [
-            SizedBox(
+            BirikimButton.secondary(
+              label: 'Mevduat koşullarını düzenle',
+              fontSize: _barFont,
               height: _actionHeight,
-              child: BirikimButton.secondary(
-                label: 'Mevduat koşullarını düzenle',
-                fontSize: _barFont,
-                onPressed: () => Navigator.pushNamed(context, Routes.depositForm, arguments: h),
-              ),
+              onPressed: () => Navigator.pushNamed(context, Routes.depositForm, arguments: h),
             ),
             _DeleteButton(holding: h),
           ],
@@ -180,7 +178,12 @@ class _Header extends StatelessWidget {
         Text(subtitle, style: ui(14, FontWeight.w500, c.inkMuted)),
         Padding(
           padding: const EdgeInsets.only(top: _headerGap),
-          child: Text(value, style: display(40, c.ink, height: 1.1, ls: -0.02)),
+          // Shrinks rather than breaking the figure with large text.
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(value, style: display(40, c.ink, height: 1.1, ls: -0.02)),
+          ),
         ),
         gainLine,
         // TODO(US-2.4): the red "Güncel fiyat alınamadı…" box goes here (stage 2).
@@ -456,13 +459,11 @@ class _DeleteButton extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) => SizedBox(
+  Widget build(BuildContext context) => BirikimButton.textDanger(
+    label: 'Varlığı sil',
+    fontSize: _barFont,
     height: _actionHeight,
-    child: BirikimButton.textDanger(
-      label: 'Varlığı sil',
-      fontSize: _barFont,
-      onPressed: () => _delete(context),
-    ),
+    onPressed: () => _delete(context),
   );
 }
 

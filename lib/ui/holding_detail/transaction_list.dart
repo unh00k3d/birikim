@@ -165,8 +165,9 @@ class _SideChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    return SizedBox(
-      width: _chipColumn,
+    // At least the column width; wider with large text, so the label fits.
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minWidth: _chipColumn),
       child: Padding(
         padding: const EdgeInsets.only(top: 2),
         child: Align(

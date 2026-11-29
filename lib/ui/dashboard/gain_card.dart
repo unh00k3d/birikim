@@ -7,6 +7,7 @@ import '../../domain/models/tufe_series.dart';
 import '../../domain/services/portfolio_calculator.dart';
 import '../shared/birikim_card.dart';
 import '../shared/gain_text.dart';
+import '../shared/text_scale.dart';
 
 /// Nominal and real (after TÜFE) return side by side, a comparison bar and
 /// one sentence on the gap (US-2.3). The real cell is tinted on purpose: it
@@ -70,22 +71,33 @@ class GainCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Expanded(
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      border: Border(right: BorderSide(color: c.border)),
-                    ),
-                    child: nominal,
-                  ),
-                ),
-                Expanded(child: real),
-              ],
+          // Large text: one return under the other, so the figures don't break.
+          if (isLargeText(context))
+            DecoratedBox(
+              decoration: BoxDecoration(
+                border: Border(bottom: BorderSide(color: c.border)),
+              ),
+              child: nominal,
             ),
-          ),
+          if (isLargeText(context))
+            real
+          else
+            IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        border: Border(right: BorderSide(color: c.border)),
+                      ),
+                      child: nominal,
+                    ),
+                  ),
+                  Expanded(child: real),
+                ],
+              ),
+            ),
           if (realGain != null)
             DecoratedBox(
               decoration: BoxDecoration(

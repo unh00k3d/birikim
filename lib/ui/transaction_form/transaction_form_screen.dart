@@ -17,6 +17,7 @@ import '../shared/birikim_segmented.dart';
 import '../shared/birikim_toast.dart';
 import '../shared/confirm_sheet.dart';
 import '../shared/hit_slop.dart';
+import '../shared/text_scale.dart';
 import '../shared/birikim_top_bar.dart';
 import 'transaction_form_view_model.dart';
 
@@ -163,22 +164,17 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: _gap + _hintPull,
           children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: BirikimSpace.gridGap,
-              children: [
-                Expanded(flex: 100, child: quantity),
-                Expanded(
-                  flex: 125,
-                  child: BirikimNumberField(
-                    label: 'Birim fiyat (₺)',
-                    controller: _price,
-                    onChanged: (_) => vm.setPrice(_price.text),
-                    errorText: vm.priceInvalid ? '' : null,
-                    large: true,
-                  ),
-                ),
-              ],
+            BirikimFieldPair(
+              flex: (100, 125),
+              stackGap: _gap,
+              first: quantity,
+              second: BirikimNumberField(
+                label: 'Birim fiyat (₺)',
+                controller: _price,
+                onChanged: (_) => vm.setPrice(_price.text),
+                errorText: vm.priceInvalid ? '' : null,
+                large: true,
+              ),
             ),
             if (market != null)
               Text(
@@ -188,30 +184,22 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
           ],
         ),
       if (!vm.isCash)
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          spacing: BirikimSpace.gridGap,
-          children: [
-            Expanded(
-              flex: 100,
-              child: BirikimNumberField(
-                label: 'Komisyon (₺)',
-                hint: '0',
-                controller: _fee,
-                onChanged: (_) => vm.setFee(_fee.text),
-              ),
-            ),
-            Expanded(
-              flex: 160,
-              child: BirikimTextField(
-                label: 'Not',
-                hint: 'ör. Kuyumcu',
-                controller: _note,
-                onChanged: vm.setNote,
-                maxLength: _noteMax,
-              ),
-            ),
-          ],
+        BirikimFieldPair(
+          flex: (100, 160),
+          stackGap: _gap,
+          first: BirikimNumberField(
+            label: 'Komisyon (₺)',
+            hint: '0',
+            controller: _fee,
+            onChanged: (_) => vm.setFee(_fee.text),
+          ),
+          second: BirikimTextField(
+            label: 'Not',
+            hint: 'ör. Kuyumcu',
+            controller: _note,
+            onChanged: vm.setNote,
+            maxLength: _noteMax,
+          ),
         ),
       _Summary(vm: vm),
       if (vm.error != null) _ErrorBox(message: vm.error!, shakes: vm.errorCount),
@@ -240,7 +228,14 @@ class _InstrumentRow extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Text('Enstrüman', style: ui(14, FontWeight.w500, c.inkMuted)),
-            Text(name, style: ui(14, FontWeight.w600, c.ink)),
+            // Wraps instead of overflowing with large text.
+            Flexible(
+              child: Text(
+                name,
+                style: ui(14, FontWeight.w600, c.ink),
+                textAlign: isLargeText(context) ? TextAlign.end : null,
+              ),
+            ),
           ],
         ),
       ),
@@ -358,11 +353,16 @@ class _Summary extends StatelessWidget {
                 children: [
                   Text('Toplam', style: ui(14, FontWeight.w600, c.ink)),
                   Flexible(
-                    child: Text(
-                      total == null ? '—' : f.tl(total),
-                      style: display(26, c.ink),
-                      textAlign: TextAlign.end,
-                      semanticsLabel: total == null ? unknownSemantics('—') : null,
+                    // Shrinks rather than breaking the figure with large text.
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerRight,
+                      child: Text(
+                        total == null ? '—' : f.tl(total),
+                        style: display(26, c.ink),
+                        textAlign: TextAlign.end,
+                        semanticsLabel: total == null ? unknownSemantics('—') : null,
+                      ),
                     ),
                   ),
                 ],

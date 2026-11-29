@@ -72,20 +72,20 @@ void main() {
 
       testWidgets('positive amount and percent', (tester) async {
         await pump(tester, const GainText(amount: 148659.38, percent: 0.307));
-        expect(find.text('+148.659,38 ₺ (+30,7 %)'), findsOneWidget);
-        expect(_color(tester, '+148.659,38 ₺ (+30,7 %)'), c.positive);
+        expect(find.text('+148.659,38 ₺ (+30,7 %)'), findsOneWidget);
+        expect(_color(tester, '+148.659,38 ₺ (+30,7 %)'), c.positive);
       });
 
       testWidgets('negative uses the true minus and the loss colour', (tester) async {
         await pump(tester, const GainText(percent: -0.009));
-        expect(find.text('${minus}0,9 %'), findsOneWidget);
-        expect(find.text('-0,9 %'), findsNothing);
-        expect(_color(tester, '${minus}0,9 %'), c.negative);
+        expect(find.text('${minus}0,9 %'), findsOneWidget);
+        expect(find.text('-0,9 %'), findsNothing);
+        expect(_color(tester, '${minus}0,9 %'), c.negative);
       });
 
-      testWidgets('zero reads as +0,0 % in the gain colour', (tester) async {
+      testWidgets('zero reads as +0,0 % in the gain colour', (tester) async {
         await pump(tester, const GainText(percent: 0));
-        expect(_color(tester, '+0,0 %'), c.positive);
+        expect(_color(tester, '+0,0 %'), c.positive);
       });
 
       testWidgets('amount in another unit with a prefix', (tester) async {
@@ -93,7 +93,7 @@ void main() {
           tester,
           const GainText(amount: -12.5, unit: DisplayUnit.usd, prefix: 'Gerçekleşmemiş '),
         );
-        expect(_color(tester, 'Gerçekleşmemiş ${minus}12,50 \$'), c.negative);
+        expect(_color(tester, 'Gerçekleşmemiş ${minus}12,50 \$'), c.negative);
       });
 
       testWidgets('unknown gain says Hesaplanamıyor in the neutral colour', (tester) async {

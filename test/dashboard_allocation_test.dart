@@ -22,8 +22,8 @@ void main() {
       expect(inSection(find.text(f.share(s.share))), findsOneWidget);
     }
     // Per type, not per holding: çeyrek + gram.
-    expect(inSection(find.text('62.880,00 ₺')), findsNothing);
-    expect(inSection(find.text('159.030,00 ₺')), findsOneWidget);
+    expect(inSection(find.text('62.880,00 ₺')), findsNothing);
+    expect(inSection(find.text('159.030,00 ₺')), findsOneWidget);
   });
 
   testWidgets('amounts follow the display unit', (tester) async {
@@ -50,6 +50,6 @@ void main() {
     );
     await scrollTo(tester, find.byType(AllocationSection));
     expect(inSection(find.text('Altın')), findsOneWidget);
-    expect(inSection(find.text('100,0 %')), findsOneWidget);
+    expect(inSection(find.text('100,0 %')), findsOneWidget);
   });
 }

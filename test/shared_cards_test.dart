@@ -23,10 +23,10 @@ void main() {
       tester,
     ) async {
       await tester.pumpWidget(
-        _app(const SectionHeader(title: 'Altın ve madenler', trailing: '159.030,00 ₺')),
+        _app(const SectionHeader(title: 'Altın ve madenler', trailing: '159.030,00 ₺')),
       );
       expect(find.text('ALTIN VE MADENLER'), findsOneWidget);
-      expect(find.text('159.030,00 ₺'), findsOneWidget);
+      expect(find.text('159.030,00 ₺'), findsOneWidget);
       expect(
         tester.widget<Text>(find.text('ALTIN VE MADENLER')).style!.color,
         BirikimColors.light.inkFaint,
@@ -45,13 +45,13 @@ void main() {
         _app(
           const BirikimListRow(
             title: 'Çeyrek altın',
-            subtitle: '6 adet · ort. 6.793,33 ₺',
-            value: '62.880,00 ₺',
-            secondary: '+54,3 %',
+            subtitle: '6 adet · ort. 6.793,33 ₺',
+            value: '62.880,00 ₺',
+            secondary: '+54,3 %',
           ),
         ),
       );
-      for (final s in ['Çeyrek altın', '6 adet · ort. 6.793,33 ₺', '62.880,00 ₺', '+54,3 %']) {
+      for (final s in ['Çeyrek altın', '6 adet · ort. 6.793,33 ₺', '62.880,00 ₺', '+54,3 %']) {
         expect(find.text(s), findsOneWidget);
       }
     });
@@ -63,21 +63,21 @@ void main() {
             title: 'Gram altın',
             subtitle: '15 gram elde',
             badge: Text('Portföyde'),
-            value: '6.410,00 ₺',
+            value: '6.410,00 ₺',
           ),
         ),
       );
       final badge = tester.getCenter(find.text('Portföyde')).dx;
       expect(badge, greaterThan(tester.getCenter(find.text('Gram altın')).dx));
-      expect(badge, lessThan(tester.getCenter(find.text('6.410,00 ₺')).dx));
+      expect(badge, lessThan(tester.getCenter(find.text('6.410,00 ₺')).dx));
     });
 
     testWidgets('calls onTap when tapped', (tester) async {
       var taps = 0;
       await tester.pumpWidget(
-        _app(BirikimListRow(title: 'Gram altın', value: '96.150,00 ₺', onTap: () => taps++)),
+        _app(BirikimListRow(title: 'Gram altın', value: '96.150,00 ₺', onTap: () => taps++)),
       );
-      await tester.tap(find.text('96.150,00 ₺'));
+      await tester.tap(find.text('96.150,00 ₺'));
       expect(taps, 1);
     });
 
@@ -119,14 +119,14 @@ void main() {
               BirikimLegendRow(
                 color: AssetTypeColors.gold,
                 label: 'Altın',
-                value: '159.030,00 ₺',
-                share: '25,1 %',
+                value: '159.030,00 ₺',
+                share: '25,1 %',
               ),
               BirikimLegendRow(
                 color: AssetTypeColors.fx,
                 label: 'Döviz',
-                value: '210.825,00 ₺',
-                share: '33,3 %',
+                value: '210.825,00 ₺',
+                share: '33,3 %',
               ),
             ],
           ),
@@ -157,9 +157,9 @@ void main() {
         _app(
           const BirikimStatGrid(
             stats: [
-              BirikimStat(label: 'Birim fiyat', value: '10.480,00 ₺', note: 'Bugün 14:02'),
-              BirikimStat(label: 'Ortalama maliyet', value: '6.793,33 ₺'),
-              BirikimStat(label: 'Reel getiri', value: '+10.330,86 ₺', highlighted: true),
+              BirikimStat(label: 'Birim fiyat', value: '10.480,00 ₺', note: 'Bugün 14:02'),
+              BirikimStat(label: 'Ortalama maliyet', value: '6.793,33 ₺'),
+              BirikimStat(label: 'Reel getiri', value: '+10.330,86 ₺', highlighted: true),
             ],
           ),
         ),

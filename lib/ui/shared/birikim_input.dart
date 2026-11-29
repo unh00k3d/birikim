@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../../core/format/tr_format.dart';
 import '../../core/theme/birikim_theme.dart';
+import 'text_scale.dart';
 
 /// Labelled text input (design handoff "Fields", S1/S4/S5). The label (13/500,
 /// `inkMuted`) sits above a 52 dp box with 12 dp corners, a 1 dp `borderInput`
@@ -234,4 +235,40 @@ class BirikimNumberField extends StatelessWidget {
     enabled: enabled,
     large: large,
   );
+}
+
+/// Two fields side by side, sharing the width [flex.$1] : [flex.$2] (S4
+/// "Anapara | Faiz", S5 "Miktar | Birim fiyat"). With large text they stack,
+/// [stackGap] apart, so labels and figures keep their width.
+class BirikimFieldPair extends StatelessWidget {
+  const BirikimFieldPair({
+    super.key,
+    required this.first,
+    required this.second,
+    required this.flex,
+    required this.stackGap,
+  });
+
+  final Widget first, second;
+  final (int, int) flex;
+  final double stackGap;
+
+  @override
+  Widget build(BuildContext context) {
+    if (isLargeText(context)) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: stackGap,
+        children: [first, second],
+      );
+    }
+    return Row(
+      spacing: BirikimSpace.gridGap,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(flex: flex.$1, child: first),
+        Expanded(flex: flex.$2, child: second),
+      ],
+    );
+  }
 }

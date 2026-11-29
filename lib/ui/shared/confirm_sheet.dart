@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../../core/theme/birikim_theme.dart';
 import 'birikim_button.dart';
+import 'text_scale.dart';
 
 /// Layout values of the prototype's confirm sheet that have no shared token.
 const _sheetPadding = EdgeInsets.fromLTRB(22, 22, 22, 26);
@@ -121,83 +122,92 @@ class _ConfirmSheetState extends State<_ConfirmSheet> {
       borderSide: BorderSide(color: c.borderInput),
     );
 
+    final cancel = BirikimButton.secondary(
+      label: widget.cancelLabel,
+      fontSize: _buttonFontSize,
+      height: _buttonHeight,
+      onPressed: () => Navigator.pop(context, false),
+    );
+    final confirm = BirikimButton(
+      label: widget.confirmLabel,
+      variant: widget.destructive ? BirikimButtonVariant.danger : BirikimButtonVariant.primary,
+      fontSize: _buttonFontSize,
+      height: _buttonHeight,
+      onPressed: _canConfirm ? () => Navigator.pop(context, true) : null,
+    );
+
     final sheet = Material(
       color: c.bg,
       borderRadius: const BorderRadius.vertical(top: Radius.circular(BirikimRadius.sheet)),
       clipBehavior: Clip.antiAlias,
-      child: Padding(
-        padding: _sheetPadding.add(EdgeInsets.only(bottom: media.viewPadding.bottom)),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: _sheetGap,
-          children: [
-            Center(
-              child: Container(
-                width: _handleSize.width,
-                height: _handleSize.height,
-                decoration: BoxDecoration(
-                  color: c.sheetHandle,
-                  borderRadius: BorderRadius.circular(_handleSize.height / 2),
-                ),
-              ),
-            ),
-            Text(widget.title, style: display(26, c.ink, height: 1.15)),
-            Text(widget.body, style: ui(15, FontWeight.w400, c.inkMuted, height: 1.45)),
-            if (word != null)
-              SizedBox(
-                height: BirikimSize.input,
-                child: TextField(
-                  controller: _typed,
-                  autocorrect: false,
-                  enableSuggestions: false,
-                  textCapitalization: TextCapitalization.characters,
-                  cursorColor: c.ink,
-                  style: ui(16, FontWeight.w600, c.ink),
-                  expands: true,
-                  maxLines: null,
-                  textAlignVertical: TextAlignVertical.center,
-                  decoration: InputDecoration(
-                    hintText: word,
-                    hintStyle: ui(16, FontWeight.w600, c.placeholder),
-                    filled: true,
-                    fillColor: c.surface,
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 14),
-                    border: inputBorder,
-                    enabledBorder: inputBorder,
-                    focusedBorder: inputBorder,
-                  ),
-                ),
-              ),
-            Row(
-              spacing: BirikimSpace.gridGap,
+      // Scrolls when large text or the keyboard leave it too little room.
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxHeight: media.size.height - media.viewInsets.bottom - media.viewPadding.top,
+        ),
+        child: SingleChildScrollView(
+          child: Padding(
+            padding: _sheetPadding.add(EdgeInsets.only(bottom: media.viewPadding.bottom)),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: _sheetGap,
               children: [
-                Expanded(
-                  child: SizedBox(
-                    height: _buttonHeight,
-                    child: BirikimButton.secondary(
-                      label: widget.cancelLabel,
-                      fontSize: _buttonFontSize,
-                      onPressed: () => Navigator.pop(context, false),
+                Center(
+                  child: Container(
+                    width: _handleSize.width,
+                    height: _handleSize.height,
+                    decoration: BoxDecoration(
+                      color: c.sheetHandle,
+                      borderRadius: BorderRadius.circular(_handleSize.height / 2),
                     ),
                   ),
                 ),
-                Expanded(
-                  child: SizedBox(
-                    height: _buttonHeight,
-                    child: BirikimButton(
-                      label: widget.confirmLabel,
-                      variant: widget.destructive
-                          ? BirikimButtonVariant.danger
-                          : BirikimButtonVariant.primary,
-                      fontSize: _buttonFontSize,
-                      onPressed: _canConfirm ? () => Navigator.pop(context, true) : null,
+                Text(widget.title, style: display(26, c.ink, height: 1.15)),
+                Text(widget.body, style: ui(15, FontWeight.w400, c.inkMuted, height: 1.45)),
+                if (word != null)
+                  SizedBox(
+                    height: BirikimSize.input,
+                    child: TextField(
+                      controller: _typed,
+                      autocorrect: false,
+                      enableSuggestions: false,
+                      textCapitalization: TextCapitalization.characters,
+                      cursorColor: c.ink,
+                      style: ui(16, FontWeight.w600, c.ink),
+                      expands: true,
+                      maxLines: null,
+                      textAlignVertical: TextAlignVertical.center,
+                      decoration: InputDecoration(
+                        hintText: word,
+                        hintStyle: ui(16, FontWeight.w600, c.placeholder),
+                        filled: true,
+                        fillColor: c.surface,
+                        contentPadding: const EdgeInsets.symmetric(horizontal: 14),
+                        border: inputBorder,
+                        enabledBorder: inputBorder,
+                        focusedBorder: inputBorder,
+                      ),
                     ),
                   ),
-                ),
+                if (isLargeText(context))
+                  // Stacked with large text, so neither label is cut.
+                  Column(
+                    spacing: BirikimSpace.gridGap,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [cancel, confirm],
+                  )
+                else
+                  Row(
+                    spacing: BirikimSpace.gridGap,
+                    children: [
+                      Expanded(child: cancel),
+                      Expanded(child: confirm),
+                    ],
+                  ),
               ],
             ),
-          ],
+          ),
         ),
       ),
     );

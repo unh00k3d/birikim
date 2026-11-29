@@ -96,7 +96,7 @@ void main() {
         expect(find.text('Fiyat alınamadı · son fiyat 20.10.2026 18:40'), findsOneWidget);
         expect(find.textContaining('Fiyat alınamadı'), findsOneWidget);
         // Valued at the last known price, so the totals still include it.
-        expect(find.text('77.250,00 ₺'), findsWidgets);
+        expect(find.text('77.250,00 ₺'), findsWidgets);
         expect(tester.takeException(), isNull);
       });
     });

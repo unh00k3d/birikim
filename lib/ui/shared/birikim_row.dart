@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/theme/birikim_theme.dart';
 import 'birikim_card.dart';
 import 'hit_slop.dart';
+import 'text_scale.dart';
 
 /// Two-line list row with a value column on the right (design handoff S2
 /// "Varlıklar", S3 "İşlemler"). Put several in a [BirikimRowCard].
@@ -73,6 +74,20 @@ class BirikimListRow extends StatelessWidget {
     final c = context.colors;
     final titleSize = dense ? 14.0 : 15.0;
     final subSize = dense ? 12.0 : 13.0;
+    final texts = [
+      Text(title, style: ui(titleSize, FontWeight.w600, c.ink)),
+      if (subtitle != null) Text(subtitle!, style: ui(subSize, FontWeight.w500, c.inkMuted)),
+      if (note != null) Text(note!, style: ui(12, FontWeight.w600, noteColor ?? c.negative)),
+    ];
+    final values = <Widget>[
+      if (value != null)
+        FadeTransition(
+          opacity: valueOpacity ?? kAlwaysCompleteAnimation,
+          child: Text(value!, style: ui(titleSize, FontWeight.w600, c.ink)),
+        ),
+      if (secondary != null)
+        Text(secondary!, style: ui(subSize, FontWeight.w600, secondaryColor ?? c.inkMuted)),
+    ];
 
     return _RowTap(
       onTap: onTap,
@@ -83,44 +98,44 @@ class BirikimListRow extends StatelessWidget {
           horizontal: BirikimSpace.rowPadX,
           vertical: BirikimSpace.rowPadY,
         ),
-        child: Row(
-          spacing: BirikimSpace.fieldGap,
-          crossAxisAlignment: dense ? CrossAxisAlignment.start : CrossAxisAlignment.center,
-          children: [
-            ?leading,
-            Expanded(
-              child: Column(
-                spacing: _lineGap,
+        child: isLargeText(context)
+            // Large text: the value column goes under the title, so neither
+            // squeezes the other.
+            ? Row(
+                spacing: BirikimSpace.fieldGap,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(title, style: ui(titleSize, FontWeight.w600, c.ink)),
-                  if (subtitle != null)
-                    Text(subtitle!, style: ui(subSize, FontWeight.w500, c.inkMuted)),
-                  if (note != null)
-                    Text(note!, style: ui(12, FontWeight.w600, noteColor ?? c.negative)),
+                  ?leading,
+                  Expanded(
+                    child: Column(
+                      spacing: _lineGap,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [...texts, ?badge, ...values],
+                    ),
+                  ),
                 ],
-              ),
-            ),
-            ?badge,
-            if (value != null || secondary != null)
-              Column(
-                spacing: _lineGap,
-                crossAxisAlignment: CrossAxisAlignment.end,
+              )
+            : Row(
+                spacing: BirikimSpace.fieldGap,
+                crossAxisAlignment: dense ? CrossAxisAlignment.start : CrossAxisAlignment.center,
                 children: [
-                  if (value != null)
-                    FadeTransition(
-                      opacity: valueOpacity ?? kAlwaysCompleteAnimation,
-                      child: Text(value!, style: ui(titleSize, FontWeight.w600, c.ink)),
+                  ?leading,
+                  Expanded(
+                    child: Column(
+                      spacing: _lineGap,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: texts,
                     ),
-                  if (secondary != null)
-                    Text(
-                      secondary!,
-                      style: ui(subSize, FontWeight.w600, secondaryColor ?? c.inkMuted),
+                  ),
+                  ?badge,
+                  if (value != null || secondary != null)
+                    Column(
+                      spacing: _lineGap,
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: values,
                     ),
                 ],
               ),
-          ],
-        ),
       ),
     );
   }
@@ -174,34 +189,47 @@ class BirikimSettingRow extends StatelessWidget {
           margin: trailing == null
               ? EdgeInsets.zero
               : const EdgeInsets.symmetric(vertical: BirikimSpace.rowPadY),
-          child: Row(
-            spacing: BirikimSpace.fieldGap,
-            children: [
-              Expanded(
-                child: Column(
-                  spacing: 2,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(title, style: ui(15, FontWeight.w600, titleColor ?? c.ink)),
-                    if (subtitle != null)
-                      Text(subtitle!, style: ui(12, FontWeight.w400, c.inkFaint, height: 1.35)),
-                  ],
-                ),
-              ),
-              if (value != null)
-                ExcludeSemantics(
-                  excluding: selected != null,
-                  child: Text(
-                    value!,
-                    style: ui(14, FontWeight.w500, c.inkMuted),
-                    textAlign: TextAlign.right,
+          child: _stackTrailing(
+            context,
+            Row(
+              spacing: BirikimSpace.fieldGap,
+              children: [
+                Expanded(
+                  child: Column(
+                    spacing: 2,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(title, style: ui(15, FontWeight.w600, titleColor ?? c.ink)),
+                      if (subtitle != null)
+                        Text(subtitle!, style: ui(12, FontWeight.w400, c.inkFaint, height: 1.35)),
+                    ],
                   ),
                 ),
-              ?trailing,
-            ],
+                if (value != null)
+                  ExcludeSemantics(
+                    excluding: selected != null,
+                    child: Text(
+                      value!,
+                      style: ui(14, FontWeight.w500, c.inkMuted),
+                      textAlign: TextAlign.right,
+                    ),
+                  ),
+                if (!isLargeText(context)) ?trailing,
+              ],
+            ),
           ),
         ),
       ),
+    );
+  }
+
+  /// Large text: a [trailing] control goes under the title, full width.
+  Widget _stackTrailing(BuildContext context, Widget row) {
+    if (trailing == null || !isLargeText(context)) return row;
+    return Column(
+      spacing: BirikimSpace.fieldGap,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [row, trailing!],
     );
   }
 }
@@ -243,10 +271,24 @@ class BirikimLegendRow extends StatelessWidget {
                 borderRadius: BorderRadius.circular(_swatchRadius),
               ),
             ),
-            Expanded(child: Text(label, style: style)),
-            Text(value, style: style.copyWith(color: c.inkMuted)),
+            // Large text: the amount goes under the type name.
+            if (isLargeText(context))
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(label, style: style),
+                    Text(value, style: style.copyWith(color: c.inkMuted)),
+                  ],
+                ),
+              )
+            else ...[
+              Expanded(child: Text(label, style: style)),
+              Text(value, style: style.copyWith(color: c.inkMuted)),
+            ],
+            // Wider with large text, so the share doesn't break.
             SizedBox(
-              width: _shareWidth,
+              width: isLargeText(context) ? null : _shareWidth,
               child: Text(
                 share,
                 style: style.copyWith(fontWeight: FontWeight.w600),
@@ -298,6 +340,8 @@ class BirikimStatGrid extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
+    // Large text: one stat per line, so figures don't break.
+    final columns = isLargeText(context) ? 1 : this.columns;
     final lines = (stats.length / columns).ceil();
     final side = BorderSide(color: c.divider);
 

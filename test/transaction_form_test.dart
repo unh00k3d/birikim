@@ -29,7 +29,7 @@ void main() {
         'Komisyon (₺)',
         'Not',
         'Kaydet',
-        'Bugünün piyasa fiyatı: 10.480,00 ₺. Kuyumcu fiyatınız farklıysa değiştirin.',
+        'Bugünün piyasa fiyatı: 10.480,00 ₺. Kuyumcu fiyatınız farklıysa değiştirin.',
       ]) {
         expect(find.text(t), findsOneWidget, reason: t);
       }
@@ -43,11 +43,11 @@ void main() {
       await enterField(tester, 'Miktar (adet)', '2');
       expect(find.text('Tutar'), findsOneWidget);
       expect(find.text('Komisyon (eklenir)'), findsOneWidget);
-      expect(find.text('20.960,00 ₺'), findsNWidgets(2));
+      expect(find.text('20.960,00 ₺'), findsNWidgets(2));
       await enterField(tester, 'Komisyon (₺)', '40');
-      expect(find.text('20.960,00 ₺'), findsOneWidget);
-      expect(find.text('40,00 ₺'), findsOneWidget);
-      expect(find.text('21.000,00 ₺'), findsOneWidget);
+      expect(find.text('20.960,00 ₺'), findsOneWidget);
+      expect(find.text('40,00 ₺'), findsOneWidget);
+      expect(find.text('21.000,00 ₺'), findsOneWidget);
     });
 
     testWidgets('switching to Satış retitles the form', (tester) async {
@@ -88,12 +88,12 @@ void main() {
       expect(find.text('O tarihte elde'), findsOneWidget);
       expect(find.text('4.500 USD'), findsOneWidget);
       expect(find.text('Gerçekleşecek kâr/zarar'), findsOneWidget);
-      final gain = tester.widget<Text>(find.text('+5.555,00 ₺'));
+      final gain = tester.widget<Text>(find.text('+5.555,00 ₺'));
       expect(gain.style!.color, BirikimColors.light.positive);
-      expect(find.text('23.425,00 ₺'), findsNWidgets(2));
+      expect(find.text('23.425,00 ₺'), findsNWidgets(2));
 
       await enterField(tester, 'Birim fiyat (₺)', '30');
-      final loss = tester.widget<Text>(find.text('−2.870,00 ₺'));
+      final loss = tester.widget<Text>(find.text('−2.870,00 ₺'));
       expect(loss.style!.color, BirikimColors.light.negative);
 
       // More than is held: no gain to show.
@@ -156,7 +156,7 @@ void main() {
         expect(find.text(t), findsNothing, reason: t);
       }
       await enterField(tester, 'Tutar (₺)', '5.000');
-      expect(find.text('5.000,00 ₺'), findsOneWidget);
+      expect(find.text('5.000,00 ₺'), findsOneWidget);
       await tapSave(tester);
       final added = h.transactionsOf('h6').last;
       expect((added.quantity, added.price, added.side), (5000, 1, TxSide.buy));
@@ -180,7 +180,7 @@ void main() {
       expect(find.text('İşlemi düzenle'), findsOneWidget);
       expect(find.text('02.11.2025'), findsOneWidget);
       expect(find.text('9.080,00'), findsOneWidget);
-      expect(find.text('18.160,00 ₺'), findsNWidgets(2));
+      expect(find.text('18.160,00 ₺'), findsNWidgets(2));
       expect(find.text('İşlemi sil'), findsOneWidget);
       // Not today: no market price hint.
       expect(find.textContaining('Bugünün piyasa fiyatı'), findsNothing);

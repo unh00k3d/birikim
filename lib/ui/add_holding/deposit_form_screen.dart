@@ -12,6 +12,7 @@ import '../shared/birikim_row.dart';
 import '../shared/birikim_toast.dart';
 import '../shared/birikim_top_bar.dart';
 import '../shared/hit_slop.dart';
+import '../shared/text_scale.dart';
 import 'deposit_form_view_model.dart';
 
 /// S4 deposit form (design handoff "Deposit form"): bank, principal and rate,
@@ -73,29 +74,21 @@ class _DepositFormScreenState extends State<DepositFormScreen> {
                   textInputAction: TextInputAction.next,
                 ),
                 const SizedBox(height: _gap),
-                Row(
-                  spacing: BirikimSpace.gridGap,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      flex: 14,
-                      child: BirikimNumberField(
-                        label: 'Anapara (₺)',
-                        hint: '150.000',
-                        controller: _principal,
-                        textInputAction: TextInputAction.next,
-                      ),
-                    ),
-                    Expanded(
-                      flex: 10,
-                      child: BirikimNumberField(
-                        label: 'Yıllık brüt faiz (%)',
-                        hint: '42',
-                        controller: _rate,
-                        textInputAction: TextInputAction.next,
-                      ),
-                    ),
-                  ],
+                BirikimFieldPair(
+                  flex: (14, 10),
+                  stackGap: _gap,
+                  first: BirikimNumberField(
+                    label: 'Anapara (₺)',
+                    hint: '150.000',
+                    controller: _principal,
+                    textInputAction: TextInputAction.next,
+                  ),
+                  second: BirikimNumberField(
+                    label: 'Yıllık brüt faiz (%)',
+                    hint: '42',
+                    controller: _rate,
+                    textInputAction: TextInputAction.next,
+                  ),
                 ),
                 const SizedBox(height: _gap),
                 _DateField(
@@ -317,14 +310,19 @@ class _TermChip extends StatelessWidget {
         onTap: onTap,
         child: AnimatedContainer(
           duration: BirikimMotion.toastIn,
-          height: BirikimSize.minTouch,
+          // At least 44 dp; grows with large text.
+          constraints: const BoxConstraints(minHeight: BirikimSize.minTouch),
           alignment: Alignment.center,
           decoration: BoxDecoration(
             color: selected ? c.ink : c.surface,
             borderRadius: BorderRadius.circular(_chipRadius),
             border: Border.all(color: selected ? c.ink : c.borderInput),
           ),
-          child: Text(label, style: ui(14, FontWeight.w600, selected ? c.onInk : c.ink)),
+          child: Text(
+            label,
+            style: ui(14, FontWeight.w600, selected ? c.onInk : c.ink),
+            textAlign: isLargeText(context) ? TextAlign.center : null,
+          ),
         ),
       ),
     );

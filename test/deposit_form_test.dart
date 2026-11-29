@@ -180,13 +180,13 @@ void main() {
     await _pump(tester);
     await _fill(tester);
     expect(find.text('21.01.2027'), findsOneWidget);
-    expect(find.text('165.879,45 ₺'), findsOneWidget);
-    expect(find.text('+15.879,45 ₺'), findsOneWidget);
+    expect(find.text('165.879,45 ₺'), findsOneWidget);
+    expect(find.text('+15.879,45 ₺'), findsOneWidget);
 
     await tester.tap(find.text('365'));
     await tester.pump();
     expect(find.text('21.10.2027'), findsOneWidget);
-    expect(find.text('213.000,00 ₺'), findsOneWidget);
+    expect(find.text('213.000,00 ₺'), findsOneWidget);
   });
 
   testWidgets('Özel reveals the days field', (tester) async {

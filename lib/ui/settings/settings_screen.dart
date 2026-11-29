@@ -10,6 +10,7 @@ import '../shared/birikim_toast.dart';
 import '../shared/birikim_top_bar.dart';
 import '../shared/preferences_view_model.dart';
 import '../shared/section_header.dart';
+import '../shared/text_scale.dart';
 
 /// S6 — Settings (design handoff "S6"): overline sections, each a card of
 /// rows, and the about footer.
@@ -45,8 +46,9 @@ class SettingsScreen extends StatelessWidget {
                 ),
               BirikimSettingRow(
                 title: 'Tema',
+                // Full width under the title with large text.
                 trailing: SizedBox(
-                  width: _themeWidth,
+                  width: isLargeText(context) ? null : _themeWidth,
                   child: BirikimSegmented(
                     segments: _themes,
                     selected: prefs.themeMode,

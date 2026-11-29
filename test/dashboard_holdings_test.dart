@@ -35,25 +35,25 @@ void main() {
         .toList();
     expect(headers, ['Altın ve madenler', 'Döviz', 'Kripto', 'Vadeli mevduat', 'TL nakit']);
     final gold = tester.widget<SectionHeader>(inSection(find.byType(SectionHeader)).first);
-    expect(gold.trailing, '159.030,00 ₺');
+    expect(gold.trailing, '159.030,00 ₺');
   });
 
   testWidgets('rows show quantity, average cost, value and gain', (tester) async {
     await pumpDashboard(tester);
     await scrollTo(tester, find.text('Çeyrek altın'));
-    expect(find.text('6 adet · ort. 6.793,33 ₺'), findsOneWidget);
-    expect(find.text('62.880,00 ₺'), findsOneWidget);
-    expect(find.text('+54,3 %'), findsOneWidget);
+    expect(find.text('6 adet · ort. 6.793,33 ₺'), findsOneWidget);
+    expect(find.text('62.880,00 ₺'), findsOneWidget);
+    expect(find.text('+54,3 %'), findsOneWidget);
 
     await scrollTo(tester, find.text('Bitcoin'));
-    expect(find.text('0,015 BTC · ort. 3.610.000,00 ₺'), findsOneWidget);
+    expect(find.text('0,015 BTC · ort. 3.610.000,00 ₺'), findsOneWidget);
 
     await scrollTo(tester, find.text('Akbank mevduat'));
     expect(find.textContaining(RegExp(r'^%42,0 · (\d+ gün kaldı|Vadesi doldu)$')), findsOneWidget);
 
     await scrollTo(tester, find.text('Türk lirası'));
-    expect(find.text('25.000,00 ₺ · ort. 1,00 ₺'), findsOneWidget);
-    expect(find.text('+0,0 %'), findsOneWidget);
+    expect(find.text('25.000,00 ₺ · ort. 1,00 ₺'), findsOneWidget);
+    expect(find.text('+0,0 %'), findsOneWidget);
     expect(inSection(find.byType(BirikimListRow)), findsNWidgets(6));
   });
 
@@ -62,7 +62,7 @@ void main() {
     await scrollTo(tester, find.text('Çeyrek altın'));
     expect(find.text(f.money(62880 / 6410, DisplayUnit.gramGold)), findsOneWidget);
     // Average cost stays in ₺.
-    expect(find.text('6 adet · ort. 6.793,33 ₺'), findsOneWidget);
+    expect(find.text('6 adet · ort. 6.793,33 ₺'), findsOneWidget);
   });
 
   testWidgets('tapping a row opens the holding', (tester) async {
@@ -83,7 +83,7 @@ void main() {
       ],
     );
     await scrollTo(tester, find.text('ABD doları'));
-    expect(find.text('Kalmadı · gerçekleşen +500,00 ₺'), findsOneWidget);
+    expect(find.text('Kalmadı · gerçekleşen +500,00 ₺'), findsOneWidget);
     expect(inSection(find.textContaining('%')), findsNothing);
   });
 
@@ -113,7 +113,7 @@ void main() {
 
     repo.pending!.complete(samplePrices());
     await tester.pumpAndSettle();
-    expect(find.text('77.250,00 ₺'), findsWidgets);
+    expect(find.text('77.250,00 ₺'), findsWidgets);
     expect(find.textContaining('Fiyat alınamadı'), findsNothing);
   });
 
@@ -150,7 +150,7 @@ void main() {
     expect(inSection(find.text('—')), findsWidgets); // no value instead of a guess
 
     await scrollTo(tester, find.text('Türk lirası'));
-    expect(find.text('25.000,00 ₺ · ort. 1,00 ₺'), findsOneWidget); // cash needs no price
+    expect(find.text('25.000,00 ₺ · ort. 1,00 ₺'), findsOneWidget); // cash needs no price
   });
 
   testWidgets('↻ with nothing priced says the prices could not be fetched', (tester) async {

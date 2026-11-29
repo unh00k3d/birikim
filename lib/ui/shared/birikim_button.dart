@@ -36,6 +36,7 @@ class BirikimButton extends StatefulWidget {
     this.leading,
     this.expand = true,
     this.fontSize,
+    this.height,
   });
 
   const BirikimButton.danger({
@@ -45,6 +46,7 @@ class BirikimButton extends StatefulWidget {
     this.leading,
     this.expand = true,
     this.fontSize,
+    this.height,
   }) : variant = BirikimButtonVariant.danger;
 
   const BirikimButton.secondary({
@@ -54,6 +56,7 @@ class BirikimButton extends StatefulWidget {
     this.leading,
     this.expand = true,
     this.fontSize,
+    this.height,
   }) : variant = BirikimButtonVariant.secondary;
 
   const BirikimButton.outline({
@@ -63,6 +66,7 @@ class BirikimButton extends StatefulWidget {
     this.leading,
     this.expand = true,
     this.fontSize,
+    this.height,
   }) : variant = BirikimButtonVariant.outline;
 
   const BirikimButton.text({
@@ -72,6 +76,7 @@ class BirikimButton extends StatefulWidget {
     this.leading,
     this.expand = false,
     this.fontSize,
+    this.height,
   }) : variant = BirikimButtonVariant.text;
 
   const BirikimButton.textDanger({
@@ -81,6 +86,7 @@ class BirikimButton extends StatefulWidget {
     this.leading,
     this.expand = true,
     this.fontSize,
+    this.height,
   }) : variant = BirikimButtonVariant.textDanger;
 
   final String label;
@@ -98,6 +104,10 @@ class BirikimButton extends StatefulWidget {
   /// Overrides the label size: 16 by default, 15 in bottom bars and sheets,
   /// 14 for [BirikimButtonVariant.text].
   final double? fontSize;
+
+  /// Minimum height, e.g. 50 in S3 and 52 in sheets; 54 by default (44 for
+  /// the text variants). The button grows with large text.
+  final double? height;
 
   @override
   State<BirikimButton> createState() => _BirikimButtonState();
@@ -142,7 +152,8 @@ class _BirikimButtonState extends State<BirikimButton> {
       widget.label,
       style: ui(size, FontWeight.w600, fg),
       textAlign: TextAlign.center,
-      maxLines: 1,
+      // Two lines rather than an ellipsis with large text.
+      maxLines: 2,
       overflow: TextOverflow.ellipsis,
     );
     final content = widget.leading == null
@@ -157,16 +168,17 @@ class _BirikimButtonState extends State<BirikimButton> {
           );
 
     final box = Container(
-      height: isText ? BirikimSize.minTouch : BirikimSize.buttonPrimary,
+      constraints: BoxConstraints(
+        minHeight: widget.height ?? (isText ? BirikimSize.minTouch : BirikimSize.buttonPrimary),
+      ),
       width: widget.expand ? double.infinity : null,
       padding: EdgeInsets.symmetric(horizontal: isText ? 8 : BirikimSpace.cardPad),
-      alignment: Alignment.center,
       decoration: BoxDecoration(
         color: bg,
         borderRadius: BorderRadius.circular(BirikimRadius.button),
         border: border == null ? null : Border.all(color: border),
       ),
-      child: content,
+      child: Center(widthFactor: widget.expand ? null : 1, heightFactor: 1, child: content),
     );
 
     // The 44 dp text variants take taps up to 48 dp, in the space around

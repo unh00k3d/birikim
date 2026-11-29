@@ -173,9 +173,9 @@ void main() {
         'Cumhuriyet altını',
         '22 ayar bilezik',
         'Gram gümüş',
-        '6.410,00 ₺',
-        '20.960,00 ₺',
-        '78,40 ₺',
+        '6.410,00 ₺',
+        '20.960,00 ₺',
+        '78,40 ₺',
       ]) {
         expect(find.text(s), findsOneWidget);
       }
@@ -215,7 +215,7 @@ void main() {
       await pumpType(tester, 'Kripto');
       expect(find.text('Ara: BTC, Ethereum…'), findsOneWidget);
       expect(find.text('0,015 BTC elde'), findsOneWidget);
-      expect(find.text('5.150.000,00 ₺'), findsOneWidget);
+      expect(find.text('5.150.000,00 ₺'), findsOneWidget);
       expect(find.text('Avalanche'), findsOneWidget);
 
       await tester.enterText(find.byType(TextField), 'SOL');

@@ -23,18 +23,18 @@ void main() {
         expect(find.text('₺'), findsOneWidget);
         expect(find.text('Çeyrek altın'), findsOneWidget);
         expect(find.text('6 adet elde'), findsOneWidget);
-        expect(find.text('62.880,00 ₺'), findsOneWidget);
-        expect(find.text('Gerçekleşmemiş +22.120,00 ₺ (+54,3 %)'), findsOneWidget);
+        expect(find.text('62.880,00 ₺'), findsOneWidget);
+        expect(find.text('Gerçekleşmemiş +22.120,00 ₺ (+54,3 %)'), findsOneWidget);
 
-        expect(find.text('10.480,00 ₺'), findsOneWidget);
+        expect(find.text('10.480,00 ₺'), findsOneWidget);
         expect(find.textContaining(RegExp(r'^Bugün \d\d:\d\d$')), findsOneWidget);
-        expect(find.text('6.793,33 ₺'), findsOneWidget);
-        expect(find.text('40.760,00 ₺'), findsOneWidget);
+        expect(find.text('6.793,33 ₺'), findsOneWidget);
+        expect(find.text('40.760,00 ₺'), findsOneWidget);
         expect(find.text('Eldeki miktarın maliyeti'), findsOneWidget);
-        expect(find.text('+22.120,00 ₺'), findsOneWidget);
-        expect(find.text('+54,3 %'), findsOneWidget);
+        expect(find.text('+22.120,00 ₺'), findsOneWidget);
+        expect(find.text('+54,3 %'), findsOneWidget);
         expect(find.text('Satış yok'), findsOneWidget);
-        expect(find.text('+10.330,86 ₺'), findsOneWidget);
+        expect(find.text('+10.330,86 ₺'), findsOneWidget);
         expect(find.text('TÜFE Eylül 2026 ile'), findsOneWidget);
         expect(find.text('Alış ekle'), findsOneWidget);
         expect(find.text('Satış ekle'), findsOneWidget);
@@ -44,10 +44,10 @@ void main() {
         await pumpHoldingDetail(tester, 'h3', brightness: brightness);
         expect(find.text('Döviz'), findsOneWidget);
         expect(find.text('4.500 USD elde'), findsOneWidget);
-        expect(find.text('210.825,00 ₺'), findsOneWidget);
-        expect(find.text('+4.730,00 ₺'), findsOneWidget);
+        expect(find.text('210.825,00 ₺'), findsOneWidget);
+        expect(find.text('+4.730,00 ₺'), findsOneWidget);
         expect(find.text('Geçmiş satışlardan'), findsOneWidget);
-        expect(find.text('−38.521,39 ₺'), findsOneWidget);
+        expect(find.text('−38.521,39 ₺'), findsOneWidget);
       });
     });
   }
@@ -56,8 +56,8 @@ void main() {
     await pumpHoldingDetail(tester, 'h1', unit: DisplayUnit.gramGold);
     expect(find.text('gr altın'), findsOneWidget);
     // 62.880 / 6.410 per gram.
-    expect(find.text('9,81 gr'), findsOneWidget);
-    expect(find.text('10.480,00 ₺'), findsOneWidget);
+    expect(find.text('9,81 gr'), findsOneWidget);
+    expect(find.text('10.480,00 ₺'), findsOneWidget);
   });
 
   testWidgets('a sold-out holding says the position is closed', (tester) async {
@@ -85,7 +85,7 @@ void main() {
     );
     expect(find.text('0 adet elde'), findsOneWidget);
     expect(find.text('Pozisyon kapandı'), findsOneWidget);
-    expect(find.text('+2.000,00 ₺'), findsOneWidget);
+    expect(find.text('+2.000,00 ₺'), findsOneWidget);
   });
 
   testWidgets('real gain before the TÜFE series reads "Hesaplanamıyor"', (tester) async {
@@ -119,28 +119,28 @@ void main() {
   group('S3 transactions', () {
     testWidgets('lists them newest first with chip, meta and total', (tester) async {
       await pumpHoldingDetail(tester, 'h3');
-      await scrollDetailTo(tester, find.text('3.000 USD × 32,30 ₺'));
+      await scrollDetailTo(tester, find.text('3.000 USD × 32,30 ₺'));
       expect(find.text('İşlemler'), findsOneWidget);
       expect(find.text('Düzenlemek için dokunun'), findsOneWidget);
       final titles = [
-        '500 USD × 45,20 ₺',
-        '2.000 USD × 40,90 ₺',
-        '3.000 USD × 32,30 ₺',
+        '500 USD × 45,20 ₺',
+        '2.000 USD × 40,90 ₺',
+        '3.000 USD × 32,30 ₺',
       ].map((t) => tester.getTopLeft(find.text(t)).dy).toList();
       expect(titles, orderedEquals([...titles]..sort()));
       expect(find.text('Satış'), findsOneWidget);
       expect(find.text('Alış'), findsNWidgets(2));
       expect(find.text('14.05.2026 · Tatil'), findsOneWidget);
-      expect(find.text('22.600,00 ₺'), findsOneWidget);
-      expect(find.text('96.900,00 ₺'), findsOneWidget);
+      expect(find.text('22.600,00 ₺'), findsOneWidget);
+      expect(find.text('96.900,00 ₺'), findsOneWidget);
     });
 
     testWidgets('a fee shows in the meta and the total', (tester) async {
       await pumpHoldingDetail(tester, 'h4');
-      await scrollDetailTo(tester, find.text('20.01.2025 · Komisyon 150,00 ₺ · Borsa'));
+      await scrollDetailTo(tester, find.text('20.01.2025 · Komisyon 150,00 ₺ · Borsa'));
       // 0,015 × 3.600.000 + 150.
       // Same as "Toplam yatırılan" here: one buy, nothing sold.
-      expect(find.text('54.150,00 ₺'), findsNWidgets(2));
+      expect(find.text('54.150,00 ₺'), findsNWidgets(2));
     });
 
     testWidgets('TL cash rows read "Giriş" with the amount only', (tester) async {
@@ -178,8 +178,8 @@ void main() {
 
     testWidgets('tapping a row opens S5 to edit it', (tester) async {
       final h = await pumpHoldingDetail(tester, 'h1');
-      await scrollDetailTo(tester, find.text('4 adet × 5.650,00 ₺'));
-      await tester.tap(find.text('4 adet × 5.650,00 ₺'));
+      await scrollDetailTo(tester, find.text('4 adet × 5.650,00 ₺'));
+      await tester.tap(find.text('4 adet × 5.650,00 ₺'));
       await tester.pumpAndSettle();
       final s = h.pushed.single;
       expect(s.name, Routes.transaction);
@@ -211,10 +211,10 @@ void main() {
       );
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
-      expect(flashOf(tester, '2 adet × 9.080,00 ₺'), isNotNull);
-      expect(flashOf(tester, '4 adet × 5.650,00 ₺'), isNull);
+      expect(flashOf(tester, '2 adet × 9.080,00 ₺'), isNotNull);
+      expect(flashOf(tester, '4 adet × 5.650,00 ₺'), isNull);
       await tester.pumpAndSettle();
-      expect(flashOf(tester, '2 adet × 9.080,00 ₺'), isNull);
+      expect(flashOf(tester, '2 adet × 9.080,00 ₺'), isNull);
     });
   });
 
@@ -235,19 +235,19 @@ void main() {
       await pumpHoldingDetail(tester, 'h5', holdings: holdings);
       expect(find.text('Vadeli mevduat'), findsOneWidget);
       expect(find.text('Akbank vadeli mevduat'), findsOneWidget);
-      expect(find.text('Anapara 150.000,00 ₺ · %42,0 brüt'), findsOneWidget);
-      expect(find.text('161.564,38 ₺'), findsNWidgets(2)); // header and "Güncel değer"
-      expect(find.text('Birikmiş faiz +11.564,38 ₺ (+7,7 %)'), findsOneWidget);
+      expect(find.text('Anapara 150.000,00 ₺ · %42,0 brüt'), findsOneWidget);
+      expect(find.text('161.564,38 ₺'), findsNWidgets(2)); // header and "Güncel değer"
+      expect(find.text('Birikmiş faiz +11.564,38 ₺ (+7,7 %)'), findsOneWidget);
       expect(find.text('Vadeye ilerleme'), findsOneWidget);
       expect(find.text('25 gün kaldı'), findsOneWidget);
       expect(find.text(f.date(running.startDate)), findsNWidgets(2)); // bar and "Başlangıç"
       expect(find.text(f.date(running.maturityDate)), findsNWidgets(2));
 
-      expect(find.text('150.000,00 ₺'), findsOneWidget);
+      expect(find.text('150.000,00 ₺'), findsOneWidget);
       expect(find.text('%42,0 brüt'), findsOneWidget);
       expect(find.text('92 gün'), findsOneWidget);
-      expect(find.text('11.564,38 ₺'), findsOneWidget);
-      expect(find.text('165.879,45 ₺'), findsOneWidget);
+      expect(find.text('11.564,38 ₺'), findsOneWidget);
+      expect(find.text('165.879,45 ₺'), findsOneWidget);
       expect(find.text('Reel getiri'), findsOneWidget);
       expect(find.text('Brüt faiz, stopaj hariç'), findsOneWidget);
       expect(find.text('Mevduat koşullarını düzenle'), findsOneWidget);
@@ -259,8 +259,8 @@ void main() {
       await pumpHoldingDetail(tester, 'h5'); // sample deposit, matured 15.11.2026
       final done = tester.widget<Text>(find.text('Vadesi doldu'));
       expect(done.style!.color, BirikimColors.light.negative);
-      expect(find.text('Birikmiş faiz +15.879,45 ₺ (+10,6 %)'), findsOneWidget);
-      expect(find.text('165.879,45 ₺'), findsNWidgets(3));
+      expect(find.text('Birikmiş faiz +15.879,45 ₺ (+10,6 %)'), findsOneWidget);
+      expect(find.text('165.879,45 ₺'), findsNWidgets(3));
     });
 
     testWidgets('edit opens the deposit form on this deposit', (tester) async {

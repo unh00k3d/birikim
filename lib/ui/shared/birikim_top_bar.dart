@@ -59,34 +59,26 @@ class BirikimTopBar extends StatelessWidget implements PreferredSizeWidget {
 
     final Widget content;
     if (_isCancel) {
-      content = Stack(
-        alignment: Alignment.center,
-        children: [
-          // Truly centred on the screen, whatever the width of "Vazgeç".
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 80),
-            child: heading(
-              Text(
-                title,
-                style: titleStyle,
-                textAlign: TextAlign.center,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
+      // The title is centred on the screen while it fits beside "Vazgeç",
+      // and moves aside instead of under it with large text.
+      content = NavigationToolbar(
+        leading: _TapTarget(
+          label: cancelLabel,
+          onTap: onCancel!,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            child: Text(cancelLabel, style: ui(15, FontWeight.w600, c.inkMuted)),
           ),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: _TapTarget(
-              label: cancelLabel,
-              onTap: onCancel!,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 10),
-                child: Text(cancelLabel, style: ui(15, FontWeight.w600, c.inkMuted)),
-              ),
-            ),
+        ),
+        middle: heading(
+          Text(
+            title,
+            style: titleStyle,
+            textAlign: TextAlign.center,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
           ),
-        ],
+        ),
       );
     } else {
       content = Row(

@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../../core/theme/birikim_theme.dart';
 import 'hit_slop.dart';
+import 'text_scale.dart';
 
 /// One option of a [BirikimSegmented]: the [value] it stands for and its
 /// visible [label].
@@ -163,9 +164,11 @@ class _Segment extends StatelessWidget {
       onTap: onTap,
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: _trackPad),
-        child: SizedBox(
-          height: height,
+        // At least [height]; taller with large text.
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: height),
           child: Center(
+            heightFactor: 1,
             child: AnimatedDefaultTextStyle(
               style: style,
               duration: BirikimMotion.unitThumb,
@@ -173,7 +176,8 @@ class _Segment extends StatelessWidget {
               child: Text(
                 label,
                 textAlign: TextAlign.center,
-                maxLines: 1,
+                // "Gram altın" wraps rather than losing its end with large text.
+                maxLines: isLargeText(context) ? 2 : 1,
                 overflow: TextOverflow.ellipsis,
               ),
             ),
