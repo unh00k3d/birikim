@@ -50,6 +50,9 @@ class DepositFormViewModel extends ChangeNotifier {
   int? preset = 92;
   String? error;
 
+  /// Failed saves so far; each one announces the error again.
+  int errorCount = 0;
+
   /// True while a save is under way; the button is disabled so a second
   /// tap can't add the deposit twice.
   bool saving = false;
@@ -115,6 +118,7 @@ class DepositFormViewModel extends ChangeNotifier {
     if (saving) return null;
     error = validate();
     if (error != null) {
+      errorCount++;
       notifyListeners();
       return null;
     }

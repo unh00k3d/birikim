@@ -40,6 +40,7 @@ class SettingsScreen extends StatelessWidget {
                   value: u == prefs.unit ? '✓' : null,
                   selected: u == prefs.unit,
                   onTap: () {
+                    if (u == prefs.unit) return; // nothing changes, nothing to say
                     prefs.setUnit(u);
                     showBirikimToast(context, 'Varsayılan birim: ${u.label}');
                   },

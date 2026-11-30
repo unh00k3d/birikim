@@ -177,10 +177,14 @@ class _InstrumentList extends StatelessWidget {
         if (vm.noResults)
           Padding(
             padding: const EdgeInsets.all(_emptyPad),
-            child: Text(
-              'Sonuç yok',
-              style: ui(14, FontWeight.w500, c.inkFaint),
-              textAlign: TextAlign.center,
+            // Announced as the list empties while typing.
+            child: Semantics(
+              liveRegion: true,
+              child: Text(
+                'Sonuç yok',
+                style: ui(14, FontWeight.w500, c.inkFaint),
+                textAlign: TextAlign.center,
+              ),
             ),
           )
         else

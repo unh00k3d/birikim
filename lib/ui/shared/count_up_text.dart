@@ -73,7 +73,12 @@ class _CountUpTextState extends State<CountUpText> with SingleTickerProviderStat
     final shown = _from + (old.value - _from) * _curve.value;
     _from = restart ? widget.value * _restartFrom : shown;
     _controller.duration = restart ? BirikimMotion.countUpUnit : BirikimMotion.countUpValue;
-    _controller.forward(from: 0);
+    // Reduced motion: show the new value at once.
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _controller.value = 1;
+    } else {
+      _controller.forward(from: 0);
+    }
   }
 
   @override

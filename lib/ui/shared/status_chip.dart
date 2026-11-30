@@ -86,8 +86,13 @@ class StatusChip extends StatelessWidget {
       PriceStatus.stale || PriceStatus.failed => (c.negativeBg, c.negativeInk, c.negative),
     };
 
+    // Only the states that need attention are announced when they appear;
+    // "canlı" and "güncelleniyor" would talk over every refresh.
     return Semantics(
-      liveRegion: true,
+      liveRegion: switch (status) {
+        PriceStatus.offline || PriceStatus.stale || PriceStatus.failed => true,
+        PriceStatus.live || PriceStatus.refreshing => false,
+      },
       child: AnimatedContainer(
         duration: _transition,
         width: double.infinity,

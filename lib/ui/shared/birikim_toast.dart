@@ -20,6 +20,9 @@ final _shadow = BoxShadow(
 /// The ✓ starts popping 80 ms after the toast appears (tokens.json `checkPop`).
 const _checkDelay = Duration(milliseconds: 80);
 
+/// How long the toast stays while a screen reader is on.
+const _accessibleDwell = Duration(seconds: 6);
+
 OverlayEntry? _current;
 
 /// Shows a short message near the bottom of the screen for 2.6 s
@@ -78,10 +81,19 @@ class _ToastState extends State<_Toast> with TickerProviderStateMixin {
     super.initState();
     _show.forward();
     _pop.forward();
-    _dwell = Timer(BirikimMotion.toastDwell, () async {
-      await _show.reverse();
-      widget.onDone();
-    });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // A screen reader needs longer to reach and read the message.
+    _dwell ??= Timer(
+      MediaQuery.accessibleNavigationOf(context) ? _accessibleDwell : BirikimMotion.toastDwell,
+      () async {
+        await _show.reverse();
+        widget.onDone();
+      },
+    );
   }
 
   @override
@@ -113,7 +125,10 @@ class _ToastState extends State<_Toast> with TickerProviderStateMixin {
         decoration: BoxDecoration(color: c.gold, shape: BoxShape.circle),
         alignment: Alignment.center,
         // The prototype keeps the tick light in both themes.
-        child: Text('✓', style: ui(13, FontWeight.w700, BirikimColors.light.surface)),
+        // Decoration: the message says it.
+        child: ExcludeSemantics(
+          child: Text('✓', style: ui(13, FontWeight.w700, BirikimColors.light.surface)),
+        ),
       ),
     );
 

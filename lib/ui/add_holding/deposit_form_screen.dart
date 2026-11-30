@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
@@ -114,14 +115,7 @@ class _DepositFormScreenState extends State<DepositFormScreen> {
                 const _Summary(),
                 if (error != null) ...[
                   const SizedBox(height: _gap),
-                  Container(
-                    padding: _errorPad,
-                    decoration: BoxDecoration(
-                      color: c.negativeBg,
-                      borderRadius: BorderRadius.circular(BirikimRadius.input),
-                    ),
-                    child: Text(error, style: ui(14, FontWeight.w500, c.negativeInk)),
-                  ),
+                  _ErrorBox(message: error, count: vm.errorCount),
                 ],
               ],
             ),
@@ -398,3 +392,56 @@ const _summaryPad = EdgeInsets.symmetric(horizontal: 16, vertical: 14);
 const _summaryGap = 8.0;
 const _errorPad = EdgeInsets.symmetric(horizontal: 14, vertical: 12);
 const _barPad = EdgeInsets.fromLTRB(BirikimSpace.screenX, 12, BirikimSpace.screenX, 20);
+
+/// The validation error on a `negativeBg` fill. The save button is out of
+/// sight of it, so every failed save (a new [count]) announces the message,
+/// also when it is the same as last time, which a live region would not.
+class _ErrorBox extends StatefulWidget {
+  const _ErrorBox({required this.message, required this.count});
+
+  final String message;
+  final int count;
+
+  @override
+  State<_ErrorBox> createState() => _ErrorBoxState();
+}
+
+class _ErrorBoxState extends State<_ErrorBox> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _announce());
+  }
+
+  @override
+  void didUpdateWidget(_ErrorBox old) {
+    super.didUpdateWidget(old);
+    if (old.count != widget.count || old.message != widget.message) _announce();
+  }
+
+  void _announce() {
+    if (!mounted) return;
+    SemanticsService.sendAnnouncement(
+      View.of(context),
+      widget.message,
+      Directionality.of(context),
+      assertiveness: Assertiveness.assertive,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Semantics(
+      container: true,
+      child: Container(
+        padding: _errorPad,
+        decoration: BoxDecoration(
+          color: c.negativeBg,
+          borderRadius: BorderRadius.circular(BirikimRadius.input),
+        ),
+        child: Text(widget.message, style: ui(14, FontWeight.w500, c.negativeInk)),
+      ),
+    );
+  }
+}

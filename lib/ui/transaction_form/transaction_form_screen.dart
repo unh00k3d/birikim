@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
@@ -132,6 +133,8 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
       onChanged: (_) => vm.setQuantity(_quantity.text),
       errorText: vm.quantityInvalid ? '' : null,
       large: true,
+      // The keyboard's key moves through the fields in order.
+      textInputAction: vm.isCash ? TextInputAction.done : TextInputAction.next,
     );
     final market = vm.marketPrice;
     return [
@@ -174,6 +177,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
                 onChanged: (_) => vm.setPrice(_price.text),
                 errorText: vm.priceInvalid ? '' : null,
                 large: true,
+                textInputAction: TextInputAction.next,
               ),
             ),
             if (market != null)
@@ -192,6 +196,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
             hint: '0',
             controller: _fee,
             onChanged: (_) => vm.setFee(_fee.text),
+            textInputAction: TextInputAction.next,
           ),
           second: BirikimTextField(
             label: 'Not',
@@ -199,6 +204,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
             controller: _note,
             onChanged: vm.setNote,
             maxLength: _noteMax,
+            textInputAction: TextInputAction.done,
           ),
         ),
       _Summary(vm: vm),
@@ -415,6 +421,14 @@ class _ErrorBoxState extends State<_ErrorBox> with SingleTickerProviderStateMixi
   void _signal() {
     if (!mounted) return;
     HapticFeedback.heavyImpact();
+    // Said on every failed save, also when the message is the same as last
+    // time (a live region only speaks when its text changes).
+    SemanticsService.sendAnnouncement(
+      View.of(context),
+      widget.message,
+      Directionality.of(context),
+      assertiveness: Assertiveness.assertive,
+    );
     Scrollable.ensureVisible(context, duration: BirikimMotion.shake, alignmentPolicy: _keepVisible);
     if (!MediaQuery.of(context).disableAnimations) _shake.forward(from: 0);
   }
@@ -434,8 +448,10 @@ class _ErrorBoxState extends State<_ErrorBox> with SingleTickerProviderStateMixi
         offset: Offset(_shake.isAnimating ? _offset.evaluate(_shake) : 0, 0),
         child: child,
       ),
+      // Announced by _signal; not a live region too, or the first error
+      // would be read twice.
       child: Semantics(
-        liveRegion: true,
+        container: true,
         child: Container(
           padding: _errorPad,
           decoration: BoxDecoration(
