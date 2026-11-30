@@ -232,7 +232,10 @@ class _MarketStats extends StatelessWidget {
     final c = context.colors;
     final r = result;
     final sold = r.realised != 0;
-    final asOf = vm.priceSnapshot.asOf;
+    // A failed live price falls back to the last known one; date it by
+    // when that was fetched, not by this refresh (handoff S3, screen 35).
+    final asOf =
+        (vm.priceFailed(holding) ? vm.lastPriceAt(holding) : null) ?? vm.priceSnapshot.asOf;
 
     return BirikimStatGrid(
       stats: [

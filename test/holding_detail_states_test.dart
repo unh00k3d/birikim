@@ -21,6 +21,24 @@ void main() {
     );
   });
 
+  testWidgets('a failed price shows the last known price, its date and the gain from it', (
+    tester,
+  ) async {
+    await pumpHoldingDetail(
+      tester,
+      'h1',
+      prices: samplePrices(
+        failed: {'ceyrek'},
+        lastKnownAt: {'ceyrek': DateTime(2026, 10, 20, 18, 40)},
+      ),
+    );
+    expect(find.text('20.10.2026 18:40'), findsOneWidget);
+    expect(find.textContaining('Bugün'), findsNothing);
+    expect(find.text('10.480,00\u00a0₺'), findsWidgets);
+    expect(find.text('+22.120,00\u00a0₺'), findsWidgets);
+    expect(find.text('Hesaplanamıyor'), findsNothing);
+  });
+
   testWidgets('no box while the price is live', (tester) async {
     await pumpHoldingDetail(tester, 'h1');
     expect(find.textContaining('Güncel fiyat alınamadı'), findsNothing);
