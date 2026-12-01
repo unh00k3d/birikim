@@ -32,6 +32,9 @@ class TransactionFormArgs {
   final PortfolioTransaction? editing;
 }
 
+/// The S5 inputs, for marking the one an error is about.
+enum TxField { date, quantity, price, fee }
+
 /// S5 — add / edit a buy or sell (spec §5 S5, handoff "S5").
 class TransactionFormViewModel extends ChangeNotifier {
   TransactionFormViewModel({
@@ -79,12 +82,12 @@ class TransactionFormViewModel extends ChangeNotifier {
   /// message is the same.
   int errorCount = 0;
 
-  /// The quantity field turns `negative` while an error is shown and the
-  /// quantity is missing or not above zero (handoff "Validation").
-  bool get quantityInvalid => error != null && !((quantity ?? 0) > 0);
+  /// The field [error] is about; its border turns `negative` until the next
+  /// edit (handoff "Validation").
+  TxField? errorField;
 
-  /// Same for the unit price; cash has no price field.
-  bool get priceInvalid => error != null && !isCash && !((price ?? 0) > 0);
+  bool get quantityInvalid => errorField == TxField.quantity;
+  bool get priceInvalid => errorField == TxField.price;
 
   Instrument get instrument => instrumentById(args.instrumentId);
 
@@ -150,6 +153,7 @@ class TransactionFormViewModel extends ChangeNotifier {
   void setSide(TxSide s) {
     side = s;
     error = null;
+    errorField = null;
     notifyListeners();
   }
 
@@ -170,6 +174,7 @@ class TransactionFormViewModel extends ChangeNotifier {
   void _set(VoidCallback change) {
     change();
     error = null;
+    errorField = null;
     notifyListeners();
   }
 
@@ -192,26 +197,41 @@ class TransactionFormViewModel extends ChangeNotifier {
     createdAt: args.editing?.createdAt ?? DateTime.now(),
   );
 
-  /// First validation error (shown in the error box), or null. Rules and
-  /// copy in the prototype's order (handoff S5 "Error box").
-  String? validate() {
+  /// First validation error (shown in the error box) and the field it is
+  /// about, or null. Rules and copy in the prototype's order (handoff S5
+  /// "Error box"). Selling more than is held marks the quantity.
+  ({String message, TxField field})? validate() {
     final q = quantity, p = price;
-    if (date.isAfter(dayOnly(DateTime.now()))) return 'Tarih bugünden sonra olamaz.';
+    if (date.isAfter(dayOnly(DateTime.now()))) {
+      return (message: 'Tarih bugünden sonra olamaz.', field: TxField.date);
+    }
     if (q == null || q <= 0) {
-      return isCash ? 'Tutar sıfırdan büyük olmalı.' : 'Miktar sıfırdan büyük olmalı.';
+      return (
+        message: isCash ? 'Tutar sıfırdan büyük olmalı.' : 'Miktar sıfırdan büyük olmalı.',
+        field: TxField.quantity,
+      );
     }
     if (instrument.wholeUnits && q != q.roundToDouble()) {
-      return '${instrument.name} için miktar tam sayı olmalı.';
+      return (message: '${instrument.name} için miktar tam sayı olmalı.', field: TxField.quantity);
     }
-    if (p == null || p <= 0) return 'Birim fiyat sıfırdan büyük olmalı.';
-    if (fee < 0) return 'Komisyon negatif olamaz.';
+    if (p == null || p <= 0) {
+      return (message: 'Birim fiyat sıfırdan büyük olmalı.', field: TxField.price);
+    }
+    if (fee < 0) return (message: 'Komisyon negatif olamaz.', field: TxField.fee);
     if (side == TxSide.sell && q > heldOnDate + 1e-9) {
-      return 'Bu tarihte en fazla ${f.quantity(heldOnDate, maxDecimals: instrument.maxDecimals)} '
-          '${instrument.unit} satabilirsiniz.';
+      return (
+        message:
+            'Bu tarihte en fazla ${f.quantity(heldOnDate, maxDecimals: instrument.maxDecimals)} '
+            '${instrument.unit} satabilirsiniz.',
+        field: TxField.quantity,
+      );
     }
     final all = [..._others, _draft(_holdingId ?? '_new')];
     if (!PortfolioCalculator.quantityNeverNegative(all)) {
-      return 'Bu değişiklik sonraki bir satışta eldeki miktarı negatife düşürür.';
+      return (
+        message: 'Bu değişiklik sonraki bir satışta eldeki miktarı negatife düşürür.',
+        field: TxField.quantity,
+      );
     }
     return null;
   }
@@ -219,8 +239,10 @@ class TransactionFormViewModel extends ChangeNotifier {
   /// Returns the ids of the holding and of the saved transaction (new or
   /// edited), so S3 can flash its row; null on validation failure.
   Future<({String holdingId, String transactionId})?> save() async {
-    error = validate();
-    if (error != null) {
+    final invalid = validate();
+    error = invalid?.message;
+    errorField = invalid?.field;
+    if (invalid != null) {
       errorCount++;
       notifyListeners();
       return null;

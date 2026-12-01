@@ -6,6 +6,9 @@ import '../../domain/models/day.dart';
 import '../../domain/models/holding.dart';
 import '../../domain/services/portfolio_calculator.dart';
 
+/// The deposit form's inputs, for marking the one an error is about.
+enum DepositField { bank, principal, rate, startDate, term }
+
 /// S4 deposit form — create or edit a vadeli mevduat (US-4.3, US-3.6).
 class DepositFormViewModel extends ChangeNotifier {
   DepositFormViewModel({
@@ -49,6 +52,10 @@ class DepositFormViewModel extends ChangeNotifier {
   /// on 92 days.
   int? preset = 92;
   String? error;
+
+  /// The field [error] is about; its border turns `negative` until the next
+  /// edit.
+  DepositField? errorField;
 
   /// Failed saves so far; each one announces the error again.
   int errorCount = 0;
@@ -99,16 +106,26 @@ class DepositFormViewModel extends ChangeNotifier {
   void _set(VoidCallback change) {
     change();
     error = null;
+    errorField = null;
     notifyListeners();
   }
 
-  /// First validation error, in the order of the prototype, or null.
-  String? validate() {
-    if (bank.trim().isEmpty) return 'Banka adını girin.';
-    if (principal == null || principal! <= 0) return 'Anapara sıfırdan büyük olmalı.';
-    if (rate == null || rate! <= 0) return 'Faiz oranını girin.';
-    if (startDate.isAfter(today)) return 'Başlangıç tarihi bugünden sonra olamaz.';
-    if (termDays == null || termDays! <= 0) return 'Vade gün sayısını girin.';
+  /// First validation error, in the order of the prototype, and the field
+  /// it is about; null when the form is valid.
+  ({String message, DepositField field})? validate() {
+    if (bank.trim().isEmpty) return (message: 'Banka adını girin.', field: DepositField.bank);
+    if (principal == null || principal! <= 0) {
+      return (message: 'Anapara sıfırdan büyük olmalı.', field: DepositField.principal);
+    }
+    if (rate == null || rate! <= 0) {
+      return (message: 'Faiz oranını girin.', field: DepositField.rate);
+    }
+    if (startDate.isAfter(today)) {
+      return (message: 'Başlangıç tarihi bugünden sonra olamaz.', field: DepositField.startDate);
+    }
+    if (termDays == null || termDays! <= 0) {
+      return (message: 'Vade gün sayısını girin.', field: DepositField.term);
+    }
     return null;
   }
 
@@ -116,8 +133,10 @@ class DepositFormViewModel extends ChangeNotifier {
   /// (then shown in the error box).
   Future<String?> save() async {
     if (saving) return null;
-    error = validate();
-    if (error != null) {
+    final invalid = validate();
+    error = invalid?.message;
+    errorField = invalid?.field;
+    if (invalid != null) {
       errorCount++;
       notifyListeners();
       return null;

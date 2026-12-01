@@ -39,6 +39,9 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
   late final _fee = TextEditingController(text: _vm.feeText);
   late final _note = TextEditingController(text: _vm.note);
 
+  /// Each markable field, to scroll the one an error is about into view.
+  final _fieldKeys = {for (final f in TxField.values) f: GlobalKey()};
+
   @override
   void dispose() {
     _quantity.dispose();
@@ -64,7 +67,11 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
 
   Future<void> _save() async {
     final saved = await _vm.save();
-    if (saved == null || !mounted) return;
+    if (!mounted) return;
+    if (saved == null) {
+      _showField(_vm.errorField);
+      return;
+    }
     HapticFeedback.mediumImpact();
     // S3 flashes the saved row (handoff "Motion": save transaction).
     _done(
@@ -84,6 +91,22 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
     final id = await _vm.delete();
     if (id == null || !mounted) return;
     _done('İşlem silindi.', HoldingDetailArgs(id));
+  }
+
+  /// Scrolls the field an error is about into view once it is drawn with
+  /// its `negative` border. The error box scrolls itself too; when both
+  /// cannot be on screen, the box wins.
+  void _showField(TxField? field) {
+    if (field == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final target = _fieldKeys[field]!.currentContext;
+      if (target == null || !target.mounted) return;
+      Scrollable.ensureVisible(
+        target,
+        duration: BirikimMotion.shake,
+        alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtStart,
+      );
+    });
   }
 
   /// Shows the toast and lands on S3 of the holding, over the dashboard,
@@ -127,6 +150,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
 
   List<Widget> _fields(TransactionFormViewModel vm, BirikimColors c) {
     final quantity = BirikimNumberField(
+      key: _fieldKeys[TxField.quantity],
       label: vm.quantityLabel,
       hint: '0',
       controller: _quantity,
@@ -154,7 +178,12 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
         ),
         _InstrumentRow(name: vm.instrument.name),
       ],
-      _DateField(date: vm.date, onTap: _pickDate),
+      _DateField(
+        key: _fieldKeys[TxField.date],
+        date: vm.date,
+        invalid: vm.errorField == TxField.date,
+        onTap: _pickDate,
+      ),
       if (vm.dateIsVeryOld)
         Text(
           'Bu tarih 10 yıldan eski. Doğru olduğundan emin misiniz?',
@@ -172,6 +201,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
               stackGap: _gap,
               first: quantity,
               second: BirikimNumberField(
+                key: _fieldKeys[TxField.price],
                 label: 'Birim fiyat (₺)',
                 controller: _price,
                 onChanged: (_) => vm.setPrice(_price.text),
@@ -192,10 +222,12 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
           flex: (100, 160),
           stackGap: _gap,
           first: BirikimNumberField(
+            key: _fieldKeys[TxField.fee],
             label: 'Komisyon (₺)',
             hint: '0',
             controller: _fee,
             onChanged: (_) => vm.setFee(_fee.text),
+            errorText: vm.errorField == TxField.fee ? '' : null,
             textInputAction: TextInputAction.next,
           ),
           second: BirikimTextField(
@@ -251,9 +283,12 @@ class _InstrumentRow extends StatelessWidget {
 
 /// "Tarih": a field-styled box that opens the date picker (max today).
 class _DateField extends StatelessWidget {
-  const _DateField({required this.date, required this.onTap});
+  const _DateField({super.key, required this.date, required this.invalid, required this.onTap});
 
   final DateTime date;
+
+  /// `negative` border, like a text field in its error state.
+  final bool invalid;
   final VoidCallback onTap;
 
   @override
@@ -279,7 +314,7 @@ class _DateField extends StatelessWidget {
               decoration: BoxDecoration(
                 color: c.surface,
                 borderRadius: BorderRadius.circular(BirikimRadius.input),
-                border: Border.all(color: c.borderInput),
+                border: Border.all(color: invalid ? c.negative : c.borderInput),
               ),
               child: Row(
                 children: [

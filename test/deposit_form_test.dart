@@ -122,23 +122,23 @@ void main() {
 
     test('validates in the order of the form', () {
       final m = vm();
-      expect(m.validate(), 'Banka adını girin.');
+      expect(m.validate()?.message, 'Banka adını girin.');
       m.setBank('  ');
-      expect(m.validate(), 'Banka adını girin.');
+      expect(m.validate()?.message, 'Banka adını girin.');
       m.setBank('Akbank');
-      expect(m.validate(), 'Anapara sıfırdan büyük olmalı.');
+      expect(m.validate()?.message, 'Anapara sıfırdan büyük olmalı.');
       m.setPrincipal('0');
-      expect(m.validate(), 'Anapara sıfırdan büyük olmalı.');
+      expect(m.validate()?.message, 'Anapara sıfırdan büyük olmalı.');
       m.setPrincipal('150.000');
-      expect(m.validate(), 'Faiz oranını girin.');
+      expect(m.validate()?.message, 'Faiz oranını girin.');
       m.setRate('42');
       m.setStartDate(_today.add(const Duration(days: 1)));
-      expect(m.validate(), 'Başlangıç tarihi bugünden sonra olamaz.');
+      expect(m.validate()?.message, 'Başlangıç tarihi bugünden sonra olamaz.');
       m.setStartDate(_today);
       m.choosePreset(null);
-      expect(m.validate(), 'Vade gün sayısını girin.');
+      expect(m.validate()?.message, 'Vade gün sayısını girin.');
       m.setCustom('0');
-      expect(m.validate(), 'Vade gün sayısını girin.');
+      expect(m.validate()?.message, 'Vade gün sayısını girin.');
       m.setCustom('45');
       expect(m.validate(), isNull);
       expect(m.termDays, 45);

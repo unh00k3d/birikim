@@ -133,7 +133,7 @@ inflation. She is not a finance professional.
 - 5.1 Alış/Satış control (sell active = negative colour); read-only instrument row; date picker max today, warning if > 10 years ago; quantity + price side by side; fee + note (max 60 chars); live summary (Tutar, Komisyon eklenir/düşülür, Toplam); "Kaydet".
 - 5.2 Hint "Bugünün piyasa fiyatı: X. Kuyumcu fiyatınız farklıysa değiştirin." Past dates need US-7.2.
 - 5.3 Summary adds "O tarihte elde" and "Gerçekleşecek kâr/zarar" in gain colour.
-- 5.4 Messages (handoff): quantity > 0; whole coins integer; price > 0; "Bu tarihte en fazla X satabilirsiniz."; negative later quantity; error box shakes ±4 px, haptic heavy. Turkish number input (`5.650,00`).
+- 5.4 Messages (handoff): quantity > 0; whole coins integer; price > 0; "Bu tarihte en fazla X satabilirsiniz."; negative later quantity; error box shakes ±4 px, haptic heavy; the field it is about gets a `negative` border and scrolls into view until edited (deposit form too). Turkish number input (`5.650,00`).
 - 5.5 Offline note under the form; row shows "Senkronizasyon bekliyor" until synced.
 - 5.6 "İşlemi sil" with confirm sheet; blocked delete message from handoff. Success → back to S3, new row flashes gold, toast ✓.
 

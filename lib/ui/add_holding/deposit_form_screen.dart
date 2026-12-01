@@ -34,6 +34,9 @@ class _DepositFormScreenState extends State<DepositFormScreen> {
   late final _note = _field((vm) => vm.note, (vm, v) => vm.setNote(v));
   late final _custom = _field((vm) => vm.customText, (vm, v) => vm.setCustom(v));
 
+  /// Each markable field, to scroll the one an error is about into view.
+  final _fieldKeys = {for (final f in DepositField.values) f: GlobalKey()};
+
   TextEditingController _field(
     String Function(DepositFormViewModel) read,
     void Function(DepositFormViewModel, String) write,
@@ -65,59 +68,72 @@ class _DepositFormScreenState extends State<DepositFormScreen> {
       body: Column(
         children: [
           Expanded(
-            child: ListView(
+            // Not a lazy list: a field scrolled out of sight must stay built,
+            // so an error about it can scroll it back into view.
+            child: SingleChildScrollView(
               padding: _contentPad,
-              children: [
-                BirikimTextField(
-                  label: 'Banka',
-                  hint: 'ör. Akbank',
-                  controller: _bank,
-                  textInputAction: TextInputAction.next,
-                ),
-                const SizedBox(height: _gap),
-                BirikimFieldPair(
-                  flex: (14, 10),
-                  stackGap: _gap,
-                  first: BirikimNumberField(
-                    label: 'Anapara (₺)',
-                    hint: '150.000',
-                    controller: _principal,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  BirikimTextField(
+                    key: _fieldKeys[DepositField.bank],
+                    label: 'Banka',
+                    hint: 'ör. Akbank',
+                    controller: _bank,
+                    errorText: vm.errorField == DepositField.bank ? '' : null,
                     textInputAction: TextInputAction.next,
                   ),
-                  second: BirikimNumberField(
-                    label: 'Yıllık brüt faiz (%)',
-                    hint: '42',
-                    controller: _rate,
-                    textInputAction: TextInputAction.next,
-                  ),
-                ),
-                const SizedBox(height: _gap),
-                _DateField(
-                  label: 'Başlangıç tarihi',
-                  value: vm.startDate,
-                  last: vm.today,
-                  onChanged: vm.setStartDate,
-                ),
-                const SizedBox(height: _gap),
-                // The gap is part of the picker's list item so the chips'
-                // hit area can reach into it (a list item only takes taps
-                // inside its own bounds).
-                Padding(
-                  padding: const EdgeInsets.only(bottom: _gap),
-                  child: _TermPicker(custom: _custom),
-                ),
-                BirikimTextField(
-                  label: 'Not (isteğe bağlı)',
-                  controller: _note,
-                  textInputAction: TextInputAction.done,
-                ),
-                const SizedBox(height: _gap),
-                const _Summary(),
-                if (error != null) ...[
                   const SizedBox(height: _gap),
-                  _ErrorBox(message: error, count: vm.errorCount),
+                  BirikimFieldPair(
+                    flex: (14, 10),
+                    stackGap: _gap,
+                    first: BirikimNumberField(
+                      key: _fieldKeys[DepositField.principal],
+                      label: 'Anapara (₺)',
+                      hint: '150.000',
+                      controller: _principal,
+                      errorText: vm.errorField == DepositField.principal ? '' : null,
+                      textInputAction: TextInputAction.next,
+                    ),
+                    second: BirikimNumberField(
+                      key: _fieldKeys[DepositField.rate],
+                      label: 'Yıllık brüt faiz (%)',
+                      hint: '42',
+                      controller: _rate,
+                      errorText: vm.errorField == DepositField.rate ? '' : null,
+                      textInputAction: TextInputAction.next,
+                    ),
+                  ),
+                  const SizedBox(height: _gap),
+                  _DateField(
+                    key: _fieldKeys[DepositField.startDate],
+                    label: 'Başlangıç tarihi',
+                    value: vm.startDate,
+                    last: vm.today,
+                    invalid: vm.errorField == DepositField.startDate,
+                    onChanged: vm.setStartDate,
+                  ),
+                  const SizedBox(height: _gap),
+                  // The gap is part of the picker's list item so the chips'
+                  // hit area can reach into it (a list item only takes taps
+                  // inside its own bounds).
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: _gap),
+                    child: _TermPicker(custom: _custom, customKey: _fieldKeys[DepositField.term]!),
+                  ),
+                  BirikimTextField(
+                    label: 'Not (isteğe bağlı)',
+                    controller: _note,
+                    textInputAction: TextInputAction.done,
+                  ),
+                  const SizedBox(height: _gap),
+                  const _Summary(),
+                  if (error != null) ...[
+                    const SizedBox(height: _gap),
+                    _ErrorBox(message: error, count: vm.errorCount),
+                  ],
                 ],
-              ],
+              ),
             ),
           ),
           Container(
@@ -139,6 +155,21 @@ class _DepositFormScreenState extends State<DepositFormScreen> {
     );
   }
 
+  /// Scrolls the field an error is about into view once it is drawn with
+  /// its `negative` border.
+  void _showField(DepositField? field) {
+    if (field == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final target = _fieldKeys[field]!.currentContext;
+      if (target == null || !target.mounted) return;
+      Scrollable.ensureVisible(
+        target,
+        duration: BirikimMotion.shake,
+        alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtStart,
+      );
+    });
+  }
+
   /// New deposit: S4 is replaced by S3 of the new holding. Edit: back to S3.
   Future<void> _save(BuildContext context) async {
     final vm = context.read<DepositFormViewModel>();
@@ -148,6 +179,7 @@ class _DepositFormScreenState extends State<DepositFormScreen> {
     final id = await vm.save();
     if (id == null) {
       HapticFeedback.heavyImpact();
+      _showField(vm.errorField);
       return;
     }
     HapticFeedback.mediumImpact();
@@ -167,15 +199,20 @@ class _DepositFormScreenState extends State<DepositFormScreen> {
 /// date as `21.10.2026`.
 class _DateField extends StatelessWidget {
   const _DateField({
+    super.key,
     required this.label,
     required this.value,
     required this.last,
+    required this.invalid,
     required this.onChanged,
   });
 
   final String label;
   final DateTime value;
   final DateTime last;
+
+  /// `negative` border, like a text field in its error state.
+  final bool invalid;
   final ValueChanged<DateTime> onChanged;
 
   Future<void> _pick(BuildContext context) async {
@@ -211,7 +248,7 @@ class _DateField extends StatelessWidget {
               decoration: BoxDecoration(
                 color: c.surface,
                 borderRadius: BorderRadius.circular(BirikimRadius.input),
-                border: Border.all(color: c.borderInput),
+                border: Border.all(color: invalid ? c.negative : c.borderInput),
               ),
               child: Row(
                 children: [
@@ -230,9 +267,13 @@ class _DateField extends StatelessWidget {
 /// "Vade (gün)": preset chips 32 / 92 / 181 / 365 / Özel; "Özel" reveals a
 /// field for the number of days.
 class _TermPicker extends StatelessWidget {
-  const _TermPicker({required this.custom});
+  const _TermPicker({required this.custom, required this.customKey});
 
   final TextEditingController custom;
+
+  /// Key of the "Özel" days field, the one a term error is about (the
+  /// presets are always valid).
+  final GlobalKey customKey;
 
   @override
   Widget build(BuildContext context) {
@@ -266,6 +307,8 @@ class _TermPicker extends StatelessWidget {
           ),
           if (vm.isCustom)
             BirikimTextField(
+              key: customKey,
+              errorText: vm.errorField == DepositField.term ? '' : null,
               semanticLabel: 'Vade, gün sayısı',
               hint: 'Gün sayısı',
               controller: custom,

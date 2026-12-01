@@ -45,12 +45,12 @@ void main() {
     test('a future date is refused first', () async {
       final vm = _vm(const TransactionFormArgs(instrumentId: 'ceyrek', holdingId: 'h1'))
         ..setDate(dayOnly(DateTime.now()).add(const Duration(days: 1)));
-      expect(vm.validate(), 'Tarih bugünden sonra olamaz.');
+      expect(vm.validate()?.message, 'Tarih bugünden sonra olamaz.');
     });
 
     test('cash asks for an amount, not a quantity', () {
       final vm = _vm(const TransactionFormArgs(instrumentId: 'TRY', holdingId: 'h6'));
-      expect(vm.validate(), 'Tutar sıfırdan büyük olmalı.');
+      expect(vm.validate()?.message, 'Tutar sıfırdan büyük olmalı.');
       expect(vm.side, TxSide.buy);
     });
 
