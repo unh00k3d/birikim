@@ -141,6 +141,7 @@ void main() {
         c.surface,
       );
       expect(DefaultTextStyle.of(tester.element(find.text('₺ Lira'))).style.color, c.ink);
+      expect(DefaultTextStyle.of(tester.element(find.text(r'$ Dolar'))).style.color, c.inkMuted);
     });
 
     testWidgets('coloured thumb uses onInk for the selected label (${brightness.name})', (
@@ -153,7 +154,7 @@ void main() {
           DefaultTextStyle.of(tester.element(find.text(text))).style.color;
 
       expect(labelColor('₺ Lira'), c.onInk);
-      expect(labelColor(r'$ Dolar'), c.ink);
+      expect(labelColor(r'$ Dolar'), c.inkMuted);
 
       await tester.tap(find.text(r'$ Dolar'));
       await tester.pumpAndSettle();
@@ -162,7 +163,7 @@ void main() {
         c.negative,
       );
       expect(labelColor(r'$ Dolar'), c.onInk);
-      expect(labelColor('₺ Lira'), c.ink);
+      expect(labelColor('₺ Lira'), c.inkMuted);
     });
   }
 }

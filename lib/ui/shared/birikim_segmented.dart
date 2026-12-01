@@ -19,8 +19,9 @@ class BirikimSegment<T> {
 /// segments on a `track` fill with a thumb that slides to the selected one
 /// over [BirikimMotion.unitThumb].
 ///
-/// - Default: a `surface` thumb with a soft shadow and `ink` labels, as in the
-///   S2 unit switcher "₺ Lira | $ Dolar | Gram altın".
+/// - Default: a `surface` thumb with a soft shadow and an `ink` label, as in
+///   the S2 unit switcher "₺ Lira | $ Dolar | Gram altın".
+/// - Unselected labels are `inkMuted` in both variants.
 /// - With [activeColor]: the thumb takes that fill and the selected label
 ///   turns `onInk`, as in the S5 "Alış | Satış" switch (`ink` for buy,
 ///   `negative` for sell). A colour change animates along with the slide.
@@ -108,10 +109,16 @@ class BirikimSegmented<T> extends StatelessWidget {
                         label: s.label,
                         selected: i == index,
                         height: height,
+                        // Unselected labels recede so the choice reads at a
+                        // glance, not only by the thumb.
                         style: ui(
                           fontSize,
                           FontWeight.w600,
-                          i == index && filled ? c.onInk : c.ink,
+                          i != index
+                              ? c.inkMuted
+                              : filled
+                              ? c.onInk
+                              : c.ink,
                         ),
                         onTap: () {
                           if (i == index) return;
