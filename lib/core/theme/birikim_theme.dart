@@ -82,7 +82,7 @@ class BirikimColors extends ThemeExtension<BirikimColors> {
     ink: Color(0xFFEDE8DC),
     inkSecondary: Color(0xFFD2CBBD),
     inkMuted: Color(0xFFADA597),
-    inkFaint: Color(0xFF8A8274),
+    inkFaint: Color(0xFF968F81),
     placeholder: Color(0xFF6E675B),
     onInk: Color(0xFF15140F),
     gold: Color(0xFFC99A45),

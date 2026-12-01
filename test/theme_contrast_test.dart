@@ -15,4 +15,29 @@ void main() {
     expect(_contrast(c.inkFaint, c.bg), greaterThanOrEqualTo(4.5));
     expect(_contrast(c.inkFaint, c.surface), greaterThanOrEqualTo(4.5));
   });
+
+  test('dark text meets AA for small text on paper, cards and tinted cells', () {
+    const c = BirikimColors.dark;
+    final inks = {
+      'ink': c.ink,
+      'inkSecondary': c.inkSecondary,
+      'inkMuted': c.inkMuted,
+      'inkFaint': c.inkFaint,
+    };
+    final grounds = {'bg': c.bg, 'surface': c.surface, 'surfaceHighlight': c.surfaceHighlight};
+    for (final ink in inks.entries) {
+      for (final ground in grounds.entries) {
+        expect(
+          _contrast(ink.value, ground.value),
+          greaterThanOrEqualTo(4.5),
+          reason: '${ink.key} on ${ground.key}',
+        );
+      }
+    }
+  });
+
+  test('dark inkFaint stays fainter than inkMuted', () {
+    const c = BirikimColors.dark;
+    expect(c.inkFaint.computeLuminance(), lessThan(c.inkMuted.computeLuminance()));
+  });
 }
