@@ -18,6 +18,9 @@ class EmptyDashboard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
+    // Gold numerals reach only 3.1:1 on the light paper; the dark gold of
+    // the gold tint text keeps the hue at 5.7:1. Dark gold already passes.
+    final numeral = Theme.of(context).brightness == Brightness.light ? c.goldTintInk : c.gold;
     final line = BorderSide(color: c.border);
     return Padding(
       padding: const EdgeInsets.fromLTRB(_padX, _padTop, _padX, 0),
@@ -51,7 +54,7 @@ class EmptyDashboard extends StatelessWidget {
                       children: [
                         SizedBox(
                           width: _numeralWidth,
-                          child: Text('${i + 1}', style: display(18, c.gold)),
+                          child: Text('${i + 1}', style: display(18, numeral)),
                         ),
                         Expanded(child: Text(step, style: ui(15, FontWeight.w500, c.ink))),
                       ],
