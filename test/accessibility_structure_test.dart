@@ -132,7 +132,19 @@ void main() {
     expect(tester.getSemantics(find.bySemanticsLabel('Dağılım')), _heading);
     await scrollTo(tester, find.text('ALTIN VE MADENLER'));
     expect(tester.getSemantics(find.bySemanticsLabel('Varlıklar')), _heading);
-    expect(tester.getSemantics(find.bySemanticsLabel('ALTIN VE MADENLER')), _heading);
+    // The group total is part of the heading, after the title, so it isn't
+    // read first as a stray node of the group.
+    final group = tester.getSemantics(find.bySemanticsLabel(RegExp('^ALTIN VE MADENLER')));
+    expect(group, _heading);
+    expect(group.label, matches(RegExp(r'^ALTIN VE MADENLER\n159\.030,00')));
+    semantics.dispose();
+  });
+
+  testWidgets('the wordmark is not merged into the price status chip', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await pumpDashboard(tester);
+    expect(find.bySemanticsLabel('Birikim'), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp(r'^Birikim\n')), findsNothing);
     semantics.dispose();
   });
 

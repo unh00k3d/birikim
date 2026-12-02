@@ -31,7 +31,13 @@ class DashboardHeader extends StatelessWidget {
           child: Row(
             spacing: BirikimSpace.fieldGap,
             children: [
-              Expanded(child: Text('Birikim', style: display(28, c.ink, height: 1, ls: -0.01))),
+              // Its own node, so the wordmark isn't merged into the status chip below.
+              Expanded(
+                child: Semantics(
+                  container: true,
+                  child: Text('Birikim', style: display(28, c.ink, height: 1, ls: -0.01)),
+                ),
+              ),
               _OutlinedPill(
                 label: 'Fiyatları yenile',
                 onTap: () => refreshPricesWithFeedback(context),

@@ -30,20 +30,22 @@ class SectionHeader extends StatelessWidget {
       FontWeight.w600,
       context.colors.inkFaint,
     ).copyWith(letterSpacing: _size * 0.08);
+    // Title and total are one heading node, read in visual order; otherwise
+    // the total falls to the enclosing group and is read before the title.
     return Padding(
       padding: padding,
-      child: Row(
-        spacing: BirikimSpace.fieldGap,
-        children: [
-          Expanded(
-            child: Semantics(
-              header: true,
-              container: true,
-              child: Text(trUpper(title), style: style),
-            ),
-          ),
-          if (trailing != null) Text(trUpper(trailing!), style: style),
-        ],
+      child: Semantics(
+        header: true,
+        container: true,
+        label: trailing == null ? trUpper(title) : '${trUpper(title)}\n${trUpper(trailing!)}',
+        excludeSemantics: true,
+        child: Row(
+          spacing: BirikimSpace.fieldGap,
+          children: [
+            Expanded(child: Text(trUpper(title), style: style)),
+            if (trailing != null) Text(trUpper(trailing!), style: style),
+          ],
+        ),
       ),
     );
   }
