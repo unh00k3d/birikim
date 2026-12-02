@@ -39,25 +39,23 @@ class HoldingsSection extends StatelessWidget {
         ),
         for (final type in AssetType.values)
           if (vm.holdings.any((h) => h.type == type))
-            // One node per group, so its overline isn't merged with its neighbours.
-            Semantics(
-              container: true,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  SectionHeader(
-                    title: type.label,
-                    // Priced holdings only, like the total (spec §9).
-                    trailing: f.money(vm.toUnit(allocation[type], unit), unit),
-                  ),
-                  BirikimRowCard(
-                    children: [
-                      for (final h in vm.holdings.where((h) => h.type == type))
-                        _HoldingRow(holding: h, unit: unit),
-                    ],
-                  ),
-                ],
-              ),
+            // No wrapper node: the header is its own node, and a wrapper absorbs
+            // a single row so TalkBack would read it before its heading.
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                SectionHeader(
+                  title: type.label,
+                  // Priced holdings only, like the total (spec §9).
+                  trailing: f.money(vm.toUnit(allocation[type], unit), unit),
+                ),
+                BirikimRowCard(
+                  children: [
+                    for (final h in vm.holdings.where((h) => h.type == type))
+                      _HoldingRow(holding: h, unit: unit),
+                  ],
+                ),
+              ],
             ),
       ],
     );

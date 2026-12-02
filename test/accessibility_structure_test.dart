@@ -140,6 +140,32 @@ void main() {
     semantics.dispose();
   });
 
+  testWidgets('a one-row group reads its heading before the row', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await pumpDashboard(tester);
+    await scrollTo(tester, find.text('ABD doları'));
+    final heading = tester.getSemantics(find.bySemanticsLabel(RegExp('^DÖVİZ')));
+    final row = tester.getSemantics(find.bySemanticsLabel(RegExp('^ABD doları')));
+    expect(heading.label, isNot(contains('ABD doları')));
+    expect(row.label, isNot(contains('DÖVİZ')));
+    expect(heading.id, isNot(row.id));
+    final order = <int>[];
+    tester.binding.renderViews.first.owner!.semanticsOwner!.rootSemanticsNode!.visitChildren((n) {
+      void walk(SemanticsNode m) {
+        if (m.id == heading.id || m.id == row.id) order.add(m.id);
+        m.visitChildren((c) {
+          walk(c);
+          return true;
+        });
+      }
+
+      walk(n);
+      return true;
+    });
+    expect(order, [heading.id, row.id]);
+    semantics.dispose();
+  });
+
   testWidgets('the wordmark is not merged into the price status chip', (tester) async {
     final semantics = tester.ensureSemantics();
     await pumpDashboard(tester);
