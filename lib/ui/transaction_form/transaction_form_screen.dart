@@ -43,7 +43,20 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
   final _fieldKeys = {for (final f in TxField.values) f: GlobalKey()};
 
   @override
+  void initState() {
+    super.initState();
+    _vm.addListener(_followPrice);
+  }
+
+  /// An untouched price follows the date and live prices (today's price, or
+  /// empty for a past date).
+  void _followPrice() {
+    if (!_vm.priceTouched && _price.text != _vm.priceText) _price.text = _vm.priceText;
+  }
+
+  @override
   void dispose() {
+    _vm.removeListener(_followPrice);
     _quantity.dispose();
     _price.dispose();
     _fee.dispose();
@@ -61,8 +74,6 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
     );
     if (picked == null) return;
     _vm.setDate(picked);
-    // An untouched price follows the date (today's price, or empty).
-    if (!_vm.priceTouched) _price.text = _vm.priceText;
   }
 
   Future<void> _save() async {

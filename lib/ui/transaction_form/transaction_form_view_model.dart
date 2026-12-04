@@ -43,6 +43,7 @@ class TransactionFormViewModel extends ChangeNotifier {
     required PortfolioRepository repository,
     required this.existing,
     required this.marketPriceOn,
+    this.prices,
   }) : _repo = repository,
        side = instrumentById(args.instrumentId).type == AssetType.cash
            ? TxSide.buy
@@ -58,7 +59,12 @@ class TransactionFormViewModel extends ChangeNotifier {
     } else {
       _prefillPrice();
     }
+    prices?.addListener(_onPricesChanged);
   }
+
+  /// Notifies when market prices change (the portfolio's live prices), so an
+  /// untouched price follows a refresh that lands while the form is open.
+  final Listenable? prices;
 
   final String uid;
   final TransactionFormArgs args;
@@ -178,6 +184,11 @@ class TransactionFormViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
+  void _onPricesChanged() {
+    if (!priceTouched) _prefillPrice();
+    notifyListeners(); // the hint under the price shows the new price too
+  }
+
   /// Puts today's market price in the price field; other dates have no
   /// price yet, so the field is cleared for the user to fill in.
   void _prefillPrice() {
@@ -282,5 +293,11 @@ class TransactionFormViewModel extends ChangeNotifier {
     // Not awaited, like save: offline deletes resolve only on reconnect.
     _repo.deleteTransaction(uid, tx.id);
     return tx.holdingId;
+  }
+
+  @override
+  void dispose() {
+    prices?.removeListener(_onPricesChanged);
+    super.dispose();
   }
 }

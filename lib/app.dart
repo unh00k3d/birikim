@@ -167,6 +167,7 @@ class _MaterialApp extends StatelessWidget {
             existing: args.holdingId == null ? const [] : portfolio.transactionsOf(args.holdingId!),
             // TODO(US-5.2): use price history for past dates.
             marketPriceOn: (id, day) => portfolio.priceSnapshot[id],
+            prices: portfolio,
           );
         },
         child: const TransactionFormScreen(),
