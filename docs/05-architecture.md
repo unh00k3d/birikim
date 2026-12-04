@@ -146,6 +146,20 @@ sequenceDiagram
   PR-->>VM: PriceSnapshot (failed set + lastKnownAt)
 ```
 
+## Accessibility
+
+- Screen-reader semantics live in the shared widgets (`lib/ui/shared/`):
+  buttons expose a tap action and the button role, fields are named by their
+  visible label, rows merge into one sentence, and a value that can't be
+  computed reads "hesaplanamadı" instead of "—".
+- Tap areas are at least 48 × 48 dp. `hit_slop.dart` enlarges the touch area
+  without changing what is drawn.
+- Large text: layouts hold at 1.3× and stack two-column rows from 1.5×
+  (`largeTextScale` in `text_scale.dart`).
+- Flutter's Android bridge does not pass the heading flag on to Android, so
+  TalkBack can't jump between headings, although they are marked in the
+  semantics tree.
+
 ## Folder structure
 
 ```

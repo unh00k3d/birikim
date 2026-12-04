@@ -125,7 +125,7 @@ Charts only need the price history from stage 4 — start 6.1 earlier if time al
 | # | Task |
 |---|---|
 | 7.1 | Test on a phone and an emulator (and a friend's phone if possible): fresh install, airplane mode, slow network, second account |
-| 7.2 | Dark theme + accessibility pass (labels, 44 dp targets, text scale 1.3×) |
+| 7.2 | Dark theme + accessibility pass (labels, 48 dp targets, rows stack from text scale 1.5×) |
 | 7.3 | App icon + splash (`flutter_launcher_icons`), version 1.0.0, release signing (keystore outside git) |
 | 7.4 | README (description, screenshots, architecture, setup, tests), 2-min video |
 | 7.5 | **Code freeze Sun 20 Dec**: tag `v1.0.0`, APK in a GitHub release |
