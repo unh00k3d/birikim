@@ -1,3 +1,4 @@
+import 'package:birikim/core/format/tr_format.dart' as tr;
 import 'package:birikim/core/routing/routes.dart';
 import 'package:birikim/core/theme/birikim_theme.dart';
 import 'package:birikim/data/repositories/in_memory_portfolio_repository.dart';
@@ -82,7 +83,7 @@ Future<_Opened> _pumpS4(WidgetTester tester, {Brightness brightness = Brightness
 
 void main() {
   group('S4 step 1 — asset type', () {
-    testWidgets('shows the question, the step caption and five type cards', (tester) async {
+    testWidgets('shows the question, the step caption and seven type cards', (tester) async {
       await _pumpS4(tester);
       expect(find.text('Ne eklemek istersiniz?'), findsOneWidget);
       expect(find.text('Varlık ekle'), findsOneWidget);
@@ -90,6 +91,8 @@ void main() {
       for (final s in [
         'Altın ve madenler',
         'Döviz',
+        'Yatırım fonu',
+        'Hisse senedi',
         'Kripto',
         'Vadeli mevduat',
         'TL nakit',
@@ -98,7 +101,7 @@ void main() {
       ]) {
         expect(find.text(s), findsOneWidget);
       }
-      expect(find.text('›'), findsNWidgets(5));
+      expect(find.text('›'), findsNWidgets(7));
     });
 
     testWidgets('a market type moves to step 2, and back returns to step 1', (tester) async {
@@ -138,6 +141,8 @@ void main() {
 
     testWidgets('TL cash opens S5 on the existing cash holding', (tester) async {
       final opened = await _pumpS4(tester);
+      await tester.ensureVisible(find.text('TL nakit'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('TL nakit'));
       await tester.pumpAndSettle();
       expect(opened.route, Routes.transaction);
@@ -181,6 +186,32 @@ void main() {
       }
       expect(find.byType(TextField), findsNothing); // search is crypto only
       expect(find.textContaining('itibarıyla. Portföyde olanı seçerseniz'), findsOneWidget);
+    });
+
+    testWidgets('funds list popular TEFAS funds with 6-decimal prices', (tester) async {
+      await pumpType(tester, 'Yatırım fonu');
+      expect(find.text('Yatırım fonu'), findsOneWidget); // now the title
+      for (final s in ['AFT', 'KLU', 'Kuveyt Türk Portföy Para Piyasası Katılım (TL) Fonu']) {
+        expect(find.text(s), findsOneWidget, reason: s);
+      }
+      expect(find.text(tr.price(5.139677, decimals: 6)), findsOneWidget);
+    });
+
+    testWidgets('stocks list popular BIST shares with their names', (tester) async {
+      await pumpType(tester, 'Hisse senedi');
+      for (final s in ['ASELS', 'Aselsan', 'THYAO', 'Türk Hava Yolları', tr.tl(337)]) {
+        expect(find.text(s), findsOneWidget, reason: s);
+      }
+    });
+
+    testWidgets('choosing a fund opens S5 with its title for the new holding', (tester) async {
+      final opened = await pumpType(tester, 'Yatırım fonu');
+      await tester.tap(find.text('KLU'));
+      await tester.pumpAndSettle();
+      final args = opened.arguments! as TransactionFormArgs;
+      expect(args.instrumentId, 'fund:KLU');
+      expect(args.holdingId, isNull);
+      expect(args.title, 'Kuveyt Türk Portföy Para Piyasası Katılım (TL) Fonu');
     });
 
     testWidgets('held instruments show the quantity and the "Portföyde" chip', (tester) async {

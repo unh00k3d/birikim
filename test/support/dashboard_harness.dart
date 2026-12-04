@@ -53,13 +53,26 @@ class FakePriceRepository implements PriceRepository {
   /// Number of [refresh] calls so far.
   int refreshCount = 0;
 
+  /// The funds and stocks the last [refresh] was asked for.
+  Set<String> lastListed = const {};
+
+  /// What [fetchListed] answers from; defaults to [snapshot]'s prices.
+  Map<String, double>? listedPrices;
+
   @override
   Future<PriceSnapshot> loadCached() async => cached;
 
   @override
-  Future<PriceSnapshot> refresh() async {
+  Future<PriceSnapshot> refresh({Set<String> listed = const {}}) async {
     refreshCount++;
+    lastListed = listed;
     return pending?.future ?? snapshot;
+  }
+
+  @override
+  Future<Map<String, double>> fetchListed(Set<String> ids) async {
+    final from = listedPrices ?? snapshot.prices;
+    return {for (final id in ids) id: ?from[id]};
   }
 
   @override

@@ -1,7 +1,7 @@
 import 'asset_type.dart';
 
 /// Where an instrument's live price comes from.
-enum PriceSource { truncgil, coingecko, fixed }
+enum PriceSource { truncgil, coingecko, tefas, isyatirim, fixed }
 
 /// A thing the user can hold. The catalogue is fixed (spec §3).
 class Instrument {
@@ -14,6 +14,8 @@ class Instrument {
     this.sourceKey,
     this.wholeUnits = false,
     this.maxDecimals = 4,
+    this.priceDecimals = 2,
+    this.title,
   });
 
   /// Stable id stored in Firestore (`instrumentId`).
@@ -25,7 +27,8 @@ class Instrument {
   final String unit;
   final PriceSource source;
 
-  /// Truncgil key (e.g. `GRA`) or CoinGecko id (e.g. `bitcoin`).
+  /// Truncgil key (e.g. `GRA`), CoinGecko id (e.g. `bitcoin`), TEFAS fund
+  /// code (`KLU`) or BIST ticker (`ASELS`).
   final String? sourceKey;
 
   /// Coins can only be bought in whole pieces.
@@ -33,6 +36,16 @@ class Instrument {
 
   /// Max decimals when formatting a quantity.
   final int maxDecimals;
+
+  /// Max decimals of a unit price: 6 for funds (5,139677 ₺), else 2 (spec §8.6).
+  final int priceDecimals;
+
+  /// Fund or company name under the code, e.g. "Kuveyt Türk Portföy Para
+  /// Piyasası Katılım (TL) Fonu"; null for the fixed catalogue.
+  final String? title;
+
+  /// Funds and stocks: any TEFAS fund or BIST share, not a fixed list.
+  bool get isListed => type == AssetType.fund || type == AssetType.stock;
 }
 
 /// Id of the deposit pseudo-instrument (deposits have no market price).
@@ -206,10 +219,102 @@ const instruments = <Instrument>[
 
 final _byId = {for (final i in instruments) i.id: i};
 
-Instrument instrumentById(String id) {
+const _fundPrefix = 'fund:', _stockPrefix = 'stock:';
+
+/// A TEFAS code or BIST ticker as stored in ids: trimmed, upper case with
+/// Turkish rules (i → I), letters and digits only. Null if nothing is left.
+String? normaliseCode(String input) {
+  final s = input
+      .trim()
+      .replaceAll('i', 'I')
+      .replaceAll('ı', 'I')
+      .replaceAll('İ', 'I')
+      .toUpperCase()
+      .replaceAll(RegExp('[^A-Z0-9]'), '');
+  return s.isEmpty ? null : s;
+}
+
+/// `fund:KLU`; ids are stored, so never change the format.
+String fundId(String code) => '$_fundPrefix$code';
+
+/// `stock:ASELS`.
+String stockId(String ticker) => '$_stockPrefix$ticker';
+
+/// Fund: 4 decimals of units, prices to 6 decimals. Named by its code.
+Instrument fundInstrument(String code, {String? title}) => Instrument(
+  id: fundId(code),
+  name: code,
+  type: AssetType.fund,
+  unit: 'pay',
+  source: PriceSource.tefas,
+  sourceKey: code,
+  priceDecimals: 6,
+  title: title,
+);
+
+/// Stock: whole shares, daily closing price. Named by its ticker.
+Instrument stockInstrument(String ticker, {String? title}) => Instrument(
+  id: stockId(ticker),
+  name: ticker,
+  type: AssetType.stock,
+  unit: 'adet',
+  source: PriceSource.isyatirim,
+  sourceKey: ticker,
+  wholeUnits: true,
+  maxDecimals: 0,
+  title: title,
+);
+
+/// The fixed catalogue, or a fund / stock built from its prefixed id. [title]
+/// names a fund or stock (stored on the holding); the popular lists below
+/// supply one when it is not given.
+Instrument instrumentById(String id, {String? title}) {
+  if (id.startsWith(_fundPrefix)) {
+    final code = id.substring(_fundPrefix.length);
+    return fundInstrument(code, title: title ?? _popular[id]?.title);
+  }
+  if (id.startsWith(_stockPrefix)) {
+    final ticker = id.substring(_stockPrefix.length);
+    return stockInstrument(ticker, title: title ?? _popular[id]?.title);
+  }
   final i = _byId[id];
   if (i == null) throw ArgumentError('Unknown instrument: $id');
   return i;
 }
 
-Iterable<Instrument> instrumentsOfType(AssetType type) => instruments.where((i) => i.type == type);
+/// S4 step 2 list: the fixed catalogue, or for funds and stocks a short list
+/// of popular ones (search covers the rest).
+Iterable<Instrument> instrumentsOfType(AssetType type) => switch (type) {
+  AssetType.fund => popularFunds,
+  AssetType.stock => popularStocks,
+  _ => instruments.where((i) => i.type == type),
+};
+
+/// Widely held TEFAS funds, titles as TEFAS lists them (title-cased).
+final popularFunds = <Instrument>[
+  fundInstrument('AFT', title: 'Ak Portföy Yeni Teknolojiler Yabancı Hisse Senedi Fonu'),
+  fundInstrument(
+    'TTE',
+    title: 'İş Portföy BIST Teknoloji Ağırlık Sınırlamalı Endeksi Hisse Senedi (TL) Fonu',
+  ),
+  fundInstrument('MAC', title: 'Marmara Capital Portföy Hisse Senedi (TL) Fonu'),
+  fundInstrument('IPB', title: 'İstanbul Portföy Birinci Değişken Fon'),
+  fundInstrument('YAC', title: 'Yapı Kredi Portföy İkinci Fon Sepeti Fonu'),
+  fundInstrument('KLU', title: 'Kuveyt Türk Portföy Para Piyasası Katılım (TL) Fonu'),
+];
+
+/// Widely held Borsa İstanbul shares.
+final popularStocks = <Instrument>[
+  stockInstrument('THYAO', title: 'Türk Hava Yolları'),
+  stockInstrument('ASELS', title: 'Aselsan'),
+  stockInstrument('GARAN', title: 'Garanti BBVA'),
+  stockInstrument('BIMAS', title: 'BİM Birleşik Mağazalar'),
+  stockInstrument('KCHOL', title: 'Koç Holding'),
+  stockInstrument('TUPRS', title: 'Tüpraş'),
+  stockInstrument('EREGL', title: 'Ereğli Demir Çelik'),
+  stockInstrument('SISE', title: 'Şişecam'),
+];
+
+final _popular = {
+  for (final i in [...popularFunds, ...popularStocks]) i.id: i,
+};

@@ -23,7 +23,8 @@ class InstrumentOption {
 
   final Instrument instrument;
 
-  /// "15 gram elde" when held; otherwise "Birim: adet", or the ticker for crypto.
+  /// "15 gram elde" when held; otherwise "Birim: adet", the ticker for
+  /// crypto, or the fund / company name.
   final String subtitle;
 
   /// Shows the "Portföyde" chip; choosing it adds to the existing holding.
@@ -59,7 +60,7 @@ class AddHoldingViewModel extends ChangeNotifier {
         return (route: Routes.depositForm, arguments: null);
       case AssetType.cash:
         return _transaction(cashInstrumentId);
-      case AssetType.gold || AssetType.fx || AssetType.crypto:
+      case AssetType.gold || AssetType.fx || AssetType.fund || AssetType.stock || AssetType.crypto:
         type = t;
         query = '';
         notifyListeners();
@@ -103,7 +104,7 @@ class AddHoldingViewModel extends ChangeNotifier {
           sub: '${_quantity(i, portfolio.results[h.id]?.quantity)} ${i.unit} elde',
         )
       else
-        _row(i, held: false, sub: i.type == AssetType.crypto ? i.unit : 'Birim: ${i.unit}'),
+        _row(i, held: false, sub: _unheldSub(i)),
   ];
 
   /// True on step 2 when the search matches nothing: "Sonuç yok".
@@ -127,9 +128,16 @@ class AddHoldingViewModel extends ChangeNotifier {
       instrument: i,
       subtitle: sub,
       held: held,
-      price: price == null ? '—' : f.tl(price),
+      price: price == null ? '—' : f.price(price, decimals: i.priceDecimals),
     );
   }
+
+  /// Funds and stocks: their name; crypto: the ticker; others: the unit.
+  static String _unheldSub(Instrument i) => switch (i.type) {
+    AssetType.fund || AssetType.stock => i.title ?? 'Birim: ${i.unit}',
+    AssetType.crypto => i.unit,
+    _ => 'Birim: ${i.unit}',
+  };
 
   static String _quantity(Instrument i, double? q) =>
       f.quantity(q ?? 0, maxDecimals: i.maxDecimals);
@@ -138,15 +146,24 @@ class AddHoldingViewModel extends ChangeNotifier {
 
   /// Step 2 tap: S5 to record a purchase, on the existing holding if there is
   /// one, so the same instrument is never added twice (US-4.2).
-  AddHoldingNext chooseInstrument(Instrument i) => _transaction(i.id);
+  /// Funds and stocks are priced on demand: their price is fetched here so
+  /// S5 can prefill it once it arrives.
+  AddHoldingNext chooseInstrument(Instrument i) {
+    if (i.isListed) portfolio.watchPrice(i.id);
+    return _transaction(i.id, title: i.title);
+  }
 
-  AddHoldingNext _transaction(String instrumentId) => (
-    route: Routes.transaction,
-    arguments: TransactionFormArgs(
-      instrumentId: instrumentId,
-      holdingId: portfolio.holdingForInstrument(instrumentId)?.id,
-    ),
-  );
+  AddHoldingNext _transaction(String instrumentId, {String? title}) {
+    final held = portfolio.holdingForInstrument(instrumentId);
+    return (
+      route: Routes.transaction,
+      arguments: TransactionFormArgs(
+        instrumentId: instrumentId,
+        holdingId: held?.id,
+        title: held?.title ?? title,
+      ),
+    );
+  }
 
   @override
   void dispose() {

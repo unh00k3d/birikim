@@ -236,7 +236,14 @@ void main() {
   test('allocation slices match the prototype, in asset type order', () {
     final s = PortfolioCalculator.summarize(evaluateAll(), prototypeTufe());
     final slices = s.allocationSlices;
-    expect(slices.map((a) => a.type), AssetType.values);
+    // No funds or stocks in the prototype portfolio.
+    expect(slices.map((a) => a.type), [
+      AssetType.gold,
+      AssetType.fx,
+      AssetType.crypto,
+      AssetType.deposit,
+      AssetType.cash,
+    ]);
     expect(slices.map((a) => a.value).toList(), [
       closeTo(159030, 0.005),
       closeTo(210825, 0.005),

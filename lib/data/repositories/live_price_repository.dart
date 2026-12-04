@@ -57,10 +57,10 @@ class LivePriceRepository implements PriceRepository {
   }
 
   @override
-  Future<PriceSnapshot> refresh() async {
+  Future<PriceSnapshot> refresh({Set<String> listed = const {}}) async {
     final now = DateTime.now();
-    // Both sources at once, so a slow one doesn't add to the other's wait.
-    final fetched = await Future.wait([_fetchTruncgil(), _fetchCoinGecko()]);
+    // All sources at once, so a slow one doesn't add to the others' wait.
+    final fetched = await Future.wait([_fetchTruncgil(), _fetchCoinGecko(), fetchListed(listed)]);
     final live = {for (final m in fetched) ...m};
 
     if (live.isNotEmpty) {
@@ -69,10 +69,10 @@ class LivePriceRepository implements PriceRepository {
       unawaited(_writeSharedCache(live, now));
     }
 
-    final missing = instruments
-        .where((i) => i.source != PriceSource.fixed && !live.containsKey(i.id))
-        .map((i) => i.id)
-        .toSet();
+    final missing = {
+      ...instruments.where((i) => i.source != PriceSource.fixed).map((i) => i.id),
+      ...listed,
+    }.difference(live.keys.toSet());
     if (missing.isEmpty) return PriceSnapshot(prices: live, asOf: now);
 
     // Fallbacks for whatever the APIs didn't return.
@@ -95,6 +95,13 @@ class LivePriceRepository implements PriceRepository {
       failed: missing,
       lastKnownAt: lastKnownAt,
     );
+  }
+
+  /// Funds (TEFAS) and stocks (İş Yatırım) by instrument id.
+  @override
+  Future<Map<String, double>> fetchListed(Set<String> ids) async {
+    // TODO(3.06, 3.07): TEFAS and İş Yatırım clients.
+    return const {};
   }
 
   /// Gold and FX by instrument id; empty if Truncgil fails.

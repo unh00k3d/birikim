@@ -11,6 +11,8 @@ enum AssetType {
     AssetTypeColors.gold,
   ),
   fx('Döviz', 'Döviz', 'USD, EUR, GBP', AssetTypeColors.fx),
+  fund('Yatırım fonu', 'Fon', 'TEFAS fonları, kod veya adla', AssetTypeColors.fund),
+  stock('Hisse senedi', 'Hisse', 'Borsa İstanbul hisseleri', AssetTypeColors.stock),
   crypto('Kripto', 'Kripto', 'BTC, ETH, USDT, SOL ve diğerleri', AssetTypeColors.crypto),
   deposit('Vadeli mevduat', 'Mevduat', 'Banka, anapara, faiz ve vade ile', AssetTypeColors.deposit),
   cash('TL nakit', 'Nakit', 'Elinizdeki Türk lirası', AssetTypeColors.cash);

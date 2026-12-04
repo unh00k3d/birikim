@@ -55,12 +55,12 @@ class FirestorePortfolioRepository implements PortfolioRepository {
 
   /// Creates a market holding and returns its id.
   @override
-  Future<String> addMarketHolding(String uid, String instrumentId) async {
+  Future<String> addMarketHolding(String uid, String instrumentId, {String? title}) async {
     final ref = _holdings(uid).doc();
     _writes.start(
       'addMarketHolding',
       ref.set({
-        ...MarketHolding(id: ref.id, instrumentId: instrumentId).toMap(),
+        ...MarketHolding(id: ref.id, instrumentId: instrumentId, title: title).toMap(),
         'createdAt': FieldValue.serverTimestamp(),
       }),
     );

@@ -24,17 +24,24 @@ sealed class Holding {
       termDays: (m['termDays'] as num).toInt(),
       note: m['note'] as String? ?? '',
     ),
-    _ => MarketHolding(id: id, instrumentId: m['instrumentId'] as String),
+    _ => MarketHolding(
+      id: id,
+      instrumentId: m['instrumentId'] as String,
+      title: m['title'] as String?,
+    ),
   };
 }
 
 /// Gold, FX, crypto or TL cash. Quantity and cost come from its transactions.
 class MarketHolding extends Holding {
-  const MarketHolding({required super.id, required this.instrumentId});
+  const MarketHolding({required super.id, required this.instrumentId, this.title});
 
   final String instrumentId;
 
-  Instrument get instrument => instrumentById(instrumentId);
+  /// Fund or company name, for funds and stocks picked through search.
+  final String? title;
+
+  Instrument get instrument => instrumentById(instrumentId, title: title);
 
   @override
   AssetType get type => instrument.type;
@@ -43,7 +50,11 @@ class MarketHolding extends Holding {
   String get displayName => instrument.name;
 
   @override
-  Map<String, Object?> toMap() => {'kind': 'market', 'instrumentId': instrumentId};
+  Map<String, Object?> toMap() => {
+    'kind': 'market',
+    'instrumentId': instrumentId,
+    if (title != null) 'title': title,
+  };
 }
 
 /// A time deposit (vadeli mevduat), valued from its terms (spec §8.4).

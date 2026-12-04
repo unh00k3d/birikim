@@ -115,7 +115,7 @@ class _HoldingRow extends StatelessWidget {
         }
         final i = h.instrument;
         return '${f.quantity(r.quantity, maxDecimals: i.maxDecimals)} ${i.unit} · '
-            'ort. ${f.tl(r.averageCost)}';
+            'ort. ${f.price(r.averageCost, decimals: i.priceDecimals)}';
     }
   }
 

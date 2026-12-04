@@ -52,6 +52,17 @@ String share(num? fraction) {
   return '${_signed(_n1.format((fraction * 100).abs()), fraction)}$nbsp%';
 }
 
+final _n6 = NumberFormat('#,##0.00####', 'tr_TR');
+
+/// A unit price with up to [decimals] decimals (6 for funds, spec §8.6):
+/// `5,139677 ₺`, `10.480,00 ₺`. At least 2 decimals.
+String price(num v, {int decimals = 2}) =>
+    decimals <= 2 ? tl(v) : '${_signed(_n6.format(v.abs()), v)}$nbsp₺';
+
+/// [price] without the ₺, to prefill an input: `5,139677`, `10.480,00`.
+String priceInput(num v, {int decimals = 2}) =>
+    decimals <= 2 ? n2(v) : _signed(_n6.format(v.abs()), v);
+
 /// Annual interest rate, Turkish style with a leading sign: 42 → `%42,0`.
 String rate(num v) => '%${_signed(_n1.format(v.abs()), v)}';
 

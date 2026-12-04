@@ -114,7 +114,7 @@ class _TransactionRowState extends State<_TransactionRow> with SingleTickerProvi
       dense: true,
       leading: _SideChip(label: cash ? 'Giriş' : (t.isBuy ? 'Alış' : 'Satış'), positive: t.isBuy),
       // TL cash is a plain amount: no "× 1,00 ₺", no repeated total.
-      title: cash ? qty : '$qty × ${f.tl(t.price)}',
+      title: cash ? qty : '$qty × ${f.price(t.price, decimals: i.priceDecimals)}',
       subtitle: [
         f.date(t.date),
         if (t.fee > 0) 'Komisyon ${f.tl(t.fee)}',
@@ -127,7 +127,11 @@ class _TransactionRowState extends State<_TransactionRow> with SingleTickerProvi
       onTap: () => Navigator.pushNamed(
         context,
         Routes.transaction,
-        arguments: TransactionFormArgs.edit(t, instrumentId: widget.holding.instrumentId),
+        arguments: TransactionFormArgs.edit(
+          t,
+          instrumentId: widget.holding.instrumentId,
+          title: widget.holding.title,
+        ),
       ),
     );
 

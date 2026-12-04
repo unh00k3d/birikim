@@ -223,7 +223,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
             ),
             if (market != null)
               Text(
-                'Bugünün piyasa fiyatı: ${f.tl(market)}. Kuyumcu fiyatınız farklıysa değiştirin.',
+                'Bugünün piyasa fiyatı: ${f.price(market, decimals: vm.instrument.priceDecimals)}. Kuyumcu fiyatınız farklıysa değiştirin.',
                 style: ui(12, FontWeight.w400, c.inkFaint, height: 1.4),
               ),
           ],

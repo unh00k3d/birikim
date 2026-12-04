@@ -19,8 +19,9 @@ abstract class PortfolioRepository {
   /// Transactions of all holdings; `pendingSync` marks unsynced writes.
   Stream<List<PortfolioTransaction>> watchTransactions(String uid);
 
-  /// Creates a market holding and returns its id.
-  Future<String> addMarketHolding(String uid, String instrumentId);
+  /// Creates a market holding and returns its id. [title] names a fund or
+  /// stock picked through search.
+  Future<String> addMarketHolding(String uid, String instrumentId, {String? title});
   Future<String> addDeposit(String uid, DepositHolding d);
   Future<void> updateDeposit(String uid, DepositHolding d);
 

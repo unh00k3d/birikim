@@ -15,12 +15,19 @@ class TransactionFormArgs {
     this.holdingId,
     this.side = TxSide.buy,
     this.editing,
+    this.title,
   });
 
   /// Opens S5 on an existing transaction [tx] of [instrumentId] to edit or
   /// delete it (S3 → S5, US-3.4).
-  TransactionFormArgs.edit(PortfolioTransaction tx, {required String instrumentId})
-    : this(instrumentId: instrumentId, holdingId: tx.holdingId, side: tx.side, editing: tx);
+  TransactionFormArgs.edit(PortfolioTransaction tx, {required String instrumentId, String? title})
+    : this(
+        instrumentId: instrumentId,
+        holdingId: tx.holdingId,
+        side: tx.side,
+        editing: tx,
+        title: title,
+      );
 
   final String instrumentId;
 
@@ -30,6 +37,10 @@ class TransactionFormArgs {
 
   /// Set when editing an existing transaction.
   final PortfolioTransaction? editing;
+
+  /// Fund or company name of a fund / stock picked on S4, saved on the new
+  /// holding.
+  final String? title;
 }
 
 /// The S5 inputs, for marking the one an error is about.
@@ -52,7 +63,7 @@ class TransactionFormViewModel extends ChangeNotifier {
     final e = args.editing;
     if (e != null) {
       quantityText = f.quantity(e.quantity, maxDecimals: instrument.maxDecimals);
-      priceText = f.n2(e.price);
+      priceText = f.priceInput(e.price, decimals: instrument.priceDecimals);
       feeText = e.fee == 0 ? '' : f.n2(e.fee);
       note = e.note;
       priceTouched = true;
@@ -95,7 +106,7 @@ class TransactionFormViewModel extends ChangeNotifier {
   bool get quantityInvalid => errorField == TxField.quantity;
   bool get priceInvalid => errorField == TxField.price;
 
-  Instrument get instrument => instrumentById(args.instrumentId);
+  Instrument get instrument => instrumentById(args.instrumentId, title: args.title);
 
   /// TL cash: one "Tutar (₺)" field, always a buy at 1 ₺, no fee or note.
   bool get isCash => instrument.type == AssetType.cash;
@@ -193,7 +204,7 @@ class TransactionFormViewModel extends ChangeNotifier {
   /// price yet, so the field is cleared for the user to fill in.
   void _prefillPrice() {
     final p = marketPrice;
-    priceText = p == null ? '' : f.n2(p);
+    priceText = p == null ? '' : f.priceInput(p, decimals: instrument.priceDecimals);
   }
 
   PortfolioTransaction _draft(String holdingId, {String? id}) => PortfolioTransaction(
@@ -261,7 +272,8 @@ class TransactionFormViewModel extends ChangeNotifier {
     saving = true;
     notifyListeners();
     try {
-      final holdingId = _holdingId ?? await _repo.addMarketHolding(uid, args.instrumentId);
+      final holdingId =
+          _holdingId ?? await _repo.addMarketHolding(uid, args.instrumentId, title: args.title);
       final tx = _draft(holdingId, id: args.editing?.id ?? _repo.newTransactionId(uid));
       // Don't await server acknowledgement: offline writes resolve only on
       // reconnect. The local cache updates immediately.

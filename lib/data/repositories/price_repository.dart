@@ -8,10 +8,15 @@ abstract class PriceRepository {
   /// Last known prices — shown instantly on app start.
   Future<PriceSnapshot> loadCached();
 
-  /// Fetches every instrument's price. Never throws: instruments that could
-  /// not be fetched keep their last known price and are listed in
+  /// Fetches every catalogue instrument's price, plus the funds and stocks
+  /// in [listed] (`fund:KLU`, `stock:ASELS`). Never throws: instruments that
+  /// could not be fetched keep their last known price and are listed in
   /// [PriceSnapshot.failed].
-  Future<PriceSnapshot> refresh();
+  Future<PriceSnapshot> refresh({Set<String> listed = const {}});
+
+  /// Fetches only the funds and stocks in [ids], e.g. one just picked on S4.
+  /// Ids that could not be fetched are left out. Never throws.
+  Future<Map<String, double>> fetchListed(Set<String> ids);
 
   /// Daily ₺ history for one instrument (charts, past-date prices).
   Future<PriceHistory> history(String instrumentId, {DateTime? from});
@@ -40,6 +45,20 @@ class SamplePriceRepository implements PriceRepository {
     'SOL': 8650.0,
     'XRP': 118.0,
     'AVAX': 1320.0,
+    'fund:AFT': 2.184512,
+    'fund:TTE': 3.052871,
+    'fund:MAC': 41.268304,
+    'fund:IPB': 6.912054,
+    'fund:YAC': 4.375619,
+    'fund:KLU': 5.139677,
+    'stock:THYAO': 312.5,
+    'stock:ASELS': 337.0,
+    'stock:GARAN': 128.4,
+    'stock:BIMAS': 548.0,
+    'stock:KCHOL': 176.2,
+    'stock:TUPRS': 162.9,
+    'stock:EREGL': 27.86,
+    'stock:SISE': 41.3,
   };
 
   PriceSnapshot get _snapshot => PriceSnapshot(prices: prices, asOf: DateTime.now());
@@ -48,10 +67,15 @@ class SamplePriceRepository implements PriceRepository {
   Future<PriceSnapshot> loadCached() async => _snapshot;
 
   @override
-  Future<PriceSnapshot> refresh() async {
+  Future<PriceSnapshot> refresh({Set<String> listed = const {}}) async {
     await Future<void>.delayed(const Duration(milliseconds: 600)); // feel the spinner
     return _snapshot;
   }
+
+  @override
+  Future<Map<String, double>> fetchListed(Set<String> ids) async => {
+    for (final id in ids) id: ?prices[id],
+  };
 
   @override
   Future<PriceHistory> history(String instrumentId, {DateTime? from}) async =>
@@ -61,7 +85,8 @@ class SamplePriceRepository implements PriceRepository {
   Future<void> syncHistory() async {}
 }
 
-/// Every priced instrument must have a sample price.
-bool get samplePricesComplete => instruments
+/// Every priced instrument, popular funds and stocks included, must have a
+/// sample price.
+bool get samplePricesComplete => [...instruments, ...popularFunds, ...popularStocks]
     .where((i) => i.source != PriceSource.fixed)
     .every((i) => SamplePriceRepository.prices.containsKey(i.id));

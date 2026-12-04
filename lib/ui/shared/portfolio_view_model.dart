@@ -45,6 +45,7 @@ class PortfolioViewModel extends ChangeNotifier {
         holdings = h;
         loaded = true;
         _recompute();
+        _fetchMissingListed(); // e.g. a fund added on another device
       }),
       portfolio.watchTransactions(uid).listen((t) {
         transactions = t;
@@ -73,6 +74,13 @@ class PortfolioViewModel extends ChangeNotifier {
   final _writeFailures = StreamController<void>.broadcast();
   Future<RefreshOutcome>? _inFlight;
   bool _disposed = false;
+
+  /// Funds and stocks picked on S4 but maybe not held yet: they are priced
+  /// with every refresh so S5's prefill doesn't lose its price.
+  final _watched = <String>{};
+
+  /// Funds and stocks being fetched on their own right now.
+  final _fetchingListed = <String>{};
 
   List<Holding> holdings = const [];
   List<PortfolioTransaction> transactions = const [];
@@ -140,10 +148,21 @@ class PortfolioViewModel extends ChangeNotifier {
     refreshing = true;
     notifyListeners();
     try {
-      final snap = await prices.refresh();
+      final listed = _listedIds;
+      final snap = await prices.refresh(listed: listed);
       // With nothing cached either, keep the failures so they can be shown.
       if (snap.prices.isNotEmpty || (!hasPrices && snap.failed.isNotEmpty)) {
-        priceSnapshot = snap;
+        // A fund or stock the refresh couldn't price keeps the price it had.
+        final kept = {
+          for (final id in listed)
+            if (!snap.prices.containsKey(id)) id: ?priceSnapshot.prices[id],
+        };
+        priceSnapshot = PriceSnapshot(
+          prices: {...snap.prices, ...kept},
+          asOf: snap.asOf,
+          failed: snap.failed,
+          lastKnownAt: snap.lastKnownAt,
+        );
       }
       return _allHeldFailed(snap) ? RefreshOutcome.failed : RefreshOutcome.updated;
     } catch (_) {
@@ -151,6 +170,41 @@ class PortfolioViewModel extends ChangeNotifier {
     } finally {
       refreshing = false;
       _recompute();
+    }
+  }
+
+  /// Held funds and stocks, plus those picked on S4 ([watchPrice]).
+  Set<String> get _listedIds => {
+    for (final h in holdings.whereType<MarketHolding>())
+      if (h.instrument.isListed) h.instrumentId,
+    ..._watched,
+  };
+
+  /// Prices a fund or stock just picked on S4, and keeps it priced on every
+  /// refresh; S5 prefills the price once it arrives.
+  void watchPrice(String instrumentId) {
+    _watched.add(instrumentId);
+    _fetchMissingListed();
+  }
+
+  /// Fetches the funds and stocks that have no price yet, without a full
+  /// refresh.
+  Future<void> _fetchMissingListed() async {
+    if (offline) return;
+    final ids = _listedIds
+        .difference(priceSnapshot.prices.keys.toSet())
+        .difference(_fetchingListed);
+    if (ids.isEmpty) return;
+    _fetchingListed.addAll(ids);
+    try {
+      final got = await prices.fetchListed(ids);
+      if (_disposed || got.isEmpty) return;
+      priceSnapshot = priceSnapshot.withPrices(got);
+      _recompute();
+    } catch (_) {
+      // fetchListed shouldn't throw; the next refresh tries again
+    } finally {
+      _fetchingListed.removeAll(ids);
     }
   }
 

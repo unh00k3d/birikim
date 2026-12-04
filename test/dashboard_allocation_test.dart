@@ -1,5 +1,4 @@
 import 'package:birikim/core/format/tr_format.dart' as f;
-import 'package:birikim/domain/models/asset_type.dart';
 import 'package:birikim/domain/models/display_unit.dart';
 import 'package:birikim/domain/models/holding.dart';
 import 'package:birikim/domain/models/portfolio_transaction.dart';
@@ -16,7 +15,12 @@ void main() {
     final vm = await pumpDashboard(tester);
     await scrollTo(tester, find.byType(AllocationSection));
     expect(inSection(find.text('Dağılım')), findsOneWidget);
-    expect(inSection(find.byType(BirikimLegendRow)), findsNWidgets(AssetType.values.length));
+    // The sample holds no funds or stocks, so five types.
+    expect(
+      inSection(find.byType(BirikimLegendRow)),
+      findsNWidgets(vm.summary!.allocationSlices.length),
+    );
+    expect(vm.summary!.allocationSlices, hasLength(5));
     for (final s in vm.summary!.allocationSlices) {
       expect(inSection(find.text(s.type.shortLabel)), findsOneWidget);
       expect(inSection(find.text(f.share(s.share))), findsOneWidget);

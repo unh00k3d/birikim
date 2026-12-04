@@ -120,6 +120,8 @@ extension BirikimThemeContext on BuildContext {
 class AssetTypeColors {
   static const gold = Color(0xFFC29A4F);
   static const fx = Color(0xFF3F7A68);
+  static const fund = Color(0xFF407E91);
+  static const stock = Color(0xFF955A6D);
   static const crypto = Color(0xFF55609A);
   static const deposit = Color(0xFFB26A55);
   static const cash = Color(0xFFBAB3A6);

@@ -148,7 +148,11 @@ class _MarketHeader extends StatelessWidget {
           ? 'Güncel fiyat alınamadı.'
           : 'Güncel fiyat alınamadı. ${f.dateTime(failedAt)} tarihli son fiyat kullanılıyor.',
       name: holding.displayName,
-      subtitle: '${f.quantity(r.quantity, maxDecimals: i.maxDecimals)} ${i.unit} elde',
+      // Funds and stocks are named by code; their full name goes above the quantity.
+      subtitle: [
+        ?i.title,
+        '${f.quantity(r.quantity, maxDecimals: i.maxDecimals)} ${i.unit} elde',
+      ].join('\n'),
       value: f.money(vm.toUnit(r.value, unit), unit),
       gainLine: closed
           ? Text('Pozisyon kapandı', style: ui(14, FontWeight.w600, c.gain(r.realised)))
@@ -232,6 +236,7 @@ class _MarketStats extends StatelessWidget {
     final c = context.colors;
     final r = result;
     final sold = r.realised != 0;
+    final i = holding.instrument;
     // A failed live price falls back to the last known one; date it by
     // when that was fetched, not by this refresh (handoff S3, screen 35).
     final asOf =
@@ -241,10 +246,13 @@ class _MarketStats extends StatelessWidget {
       stats: [
         BirikimStat(
           label: 'Birim fiyat',
-          value: r.price == null ? '—' : f.tl(r.price!),
+          value: r.price == null ? '—' : f.price(r.price!, decimals: i.priceDecimals),
           note: r.price == null ? null : priceTimeNote(asOf),
         ),
-        BirikimStat(label: 'Ortalama maliyet', value: f.tl(r.averageCost)),
+        BirikimStat(
+          label: 'Ortalama maliyet',
+          value: f.price(r.averageCost, decimals: i.priceDecimals),
+        ),
         BirikimStat(
           label: 'Toplam yatırılan',
           value: f.tl(r.costBasis),
@@ -508,6 +516,7 @@ class _TradeBar extends StatelessWidget {
       instrumentId: holding.instrumentId,
       holdingId: holding.id,
       side: side,
+      title: holding.title,
     ),
   );
 

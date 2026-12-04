@@ -26,6 +26,17 @@ class PriceSnapshot {
 
   double? operator [](String instrumentId) => instrumentId == 'TRY' ? 1 : prices[instrumentId];
 
+  /// This snapshot with [more] prices added, e.g. a fund fetched on demand;
+  /// those instruments no longer count as failed.
+  PriceSnapshot withPrices(Map<String, double> more) => more.isEmpty
+      ? this
+      : PriceSnapshot(
+          prices: {...prices, ...more},
+          asOf: asOf,
+          failed: failed.difference(more.keys.toSet()),
+          lastKnownAt: {...lastKnownAt}..removeWhere((id, _) => more.containsKey(id)),
+        );
+
   bool isStale(DateTime now) => now.difference(asOf) > const Duration(hours: 24);
 }
 

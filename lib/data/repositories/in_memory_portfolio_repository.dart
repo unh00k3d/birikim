@@ -50,8 +50,8 @@ class InMemoryPortfolioRepository implements PortfolioRepository {
       _watch(() => List.unmodifiable(_txs));
 
   @override
-  Future<String> addMarketHolding(String uid, String instrumentId) async {
-    final h = MarketHolding(id: _id('h'), instrumentId: instrumentId);
+  Future<String> addMarketHolding(String uid, String instrumentId, {String? title}) async {
+    final h = MarketHolding(id: _id('h'), instrumentId: instrumentId, title: title);
     _holdings.add(h);
     _changed();
     return h.id;
