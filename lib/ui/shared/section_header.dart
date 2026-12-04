@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'birikim_row.dart';
 import '../../core/theme/birikim_theme.dart';
 
 /// Overline label above a card (tokens.json `type.overline`): 11/600,
@@ -37,7 +38,9 @@ class SectionHeader extends StatelessWidget {
       child: Semantics(
         header: true,
         container: true,
-        label: trailing == null ? trUpper(title) : '${trUpper(title)}\n${trUpper(trailing!)}',
+        label: trailing == null
+            ? trUpper(title)
+            : '${trUpper(title)}\n${unknownSemantics(trailing!) ?? trUpper(trailing!)}',
         excludeSemantics: true,
         child: Row(
           spacing: BirikimSpace.fieldGap,

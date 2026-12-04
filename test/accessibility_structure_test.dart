@@ -179,11 +179,19 @@ void main() {
     final prices = samplePrices();
     await pumpDashboard(
       tester,
-      prices: PriceSnapshot(prices: {...prices.prices}..remove('ceyrek'), asOf: prices.asOf),
+      prices: PriceSnapshot(
+        prices: {...prices.prices}
+          ..remove('ceyrek')
+          ..remove('gram'),
+        asOf: prices.asOf,
+      ),
     );
     await scrollTo(tester, find.text('Çeyrek altın'));
     final row = tester.getSemantics(find.bySemanticsLabel(RegExp('^Çeyrek altın')));
     expect(row.label, contains('değer hesaplanamadı'));
+    // The group total of an unpriced group is read the same way.
+    final group = tester.getSemantics(find.bySemanticsLabel(RegExp('^ALTIN VE MADENLER')));
+    expect(group.label, 'ALTIN VE MADENLER\nhesaplanamadı');
     expect(row.label, isNot(contains('—')));
     semantics.dispose();
   });
