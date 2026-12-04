@@ -1,3 +1,14 @@
+/// A fund or stock price and the business day it is for: funds publish
+/// once a day, stocks are valued at the previous session's close.
+class ListedPrice {
+  const ListedPrice(this.price, this.day);
+
+  final double price;
+
+  /// UTC midnight of the price's day.
+  final DateTime day;
+}
+
 /// Latest known ₺ price per instrument.
 class PriceSnapshot {
   const PriceSnapshot({
@@ -5,6 +16,7 @@ class PriceSnapshot {
     required this.asOf,
     this.failed = const {},
     this.lastKnownAt = const {},
+    this.priceDays = const {},
   });
 
   static final empty = PriceSnapshot(
@@ -24,17 +36,21 @@ class PriceSnapshot {
   /// For failed instruments: when their last known price was fetched.
   final Map<String, DateTime> lastKnownAt;
 
+  /// Funds and stocks: the day their price is for (spec §3).
+  final Map<String, DateTime> priceDays;
+
   double? operator [](String instrumentId) => instrumentId == 'TRY' ? 1 : prices[instrumentId];
 
   /// This snapshot with [more] prices added, e.g. a fund fetched on demand;
   /// those instruments no longer count as failed.
-  PriceSnapshot withPrices(Map<String, double> more) => more.isEmpty
+  PriceSnapshot withPrices(Map<String, ListedPrice> more) => more.isEmpty
       ? this
       : PriceSnapshot(
-          prices: {...prices, ...more},
+          prices: {...prices, for (final e in more.entries) e.key: e.value.price},
           asOf: asOf,
           failed: failed.difference(more.keys.toSet()),
           lastKnownAt: {...lastKnownAt}..removeWhere((id, _) => more.containsKey(id)),
+          priceDays: {...priceDays, for (final e in more.entries) e.key: e.value.day},
         );
 
   bool isStale(DateTime now) => now.difference(asOf) > const Duration(hours: 24);

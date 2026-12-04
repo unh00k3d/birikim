@@ -162,6 +162,10 @@ class PortfolioViewModel extends ChangeNotifier {
           asOf: snap.asOf,
           failed: snap.failed,
           lastKnownAt: snap.lastKnownAt,
+          priceDays: {
+            for (final id in kept.keys) id: ?priceSnapshot.priceDays[id],
+            ...snap.priceDays,
+          },
         );
       }
       return _allHeldFailed(snap) ? RefreshOutcome.failed : RefreshOutcome.updated;
@@ -187,11 +191,16 @@ class PortfolioViewModel extends ChangeNotifier {
     _fetchMissingListed();
   }
 
-  /// Fetches the funds and stocks that have no price yet, without a full
-  /// refresh.
-  Future<void> _fetchMissingListed() async {
+  /// Prices the funds or stocks an S4 list shows, once, without keeping them
+  /// in later refreshes.
+  Future<void> prefetchPrices(Iterable<String> instrumentIds) =>
+      _fetchMissingListed(instrumentIds.toSet());
+
+  /// Fetches the funds and stocks in [only] (default: held and watched ones)
+  /// that have no price yet, without a full refresh.
+  Future<void> _fetchMissingListed([Set<String>? only]) async {
     if (offline) return;
-    final ids = _listedIds
+    final ids = (only ?? _listedIds)
         .difference(priceSnapshot.prices.keys.toSet())
         .difference(_fetchingListed);
     if (ids.isEmpty) return;

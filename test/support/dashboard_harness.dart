@@ -70,9 +70,12 @@ class FakePriceRepository implements PriceRepository {
   }
 
   @override
-  Future<Map<String, double>> fetchListed(Set<String> ids) async {
+  Future<Map<String, ListedPrice>> fetchListed(Set<String> ids) async {
     final from = listedPrices ?? snapshot.prices;
-    return {for (final id in ids) id: ?from[id]};
+    return {
+      for (final id in ids)
+        if (from[id] case final p?) id: ListedPrice(p, DateTime.utc(2026, 11, 20)),
+    };
   }
 
   @override

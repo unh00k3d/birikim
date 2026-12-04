@@ -6,6 +6,7 @@ import 'dart:convert';
 
 import 'package:birikim/data/remote/coingecko_api.dart';
 import 'package:birikim/data/remote/http_retry.dart';
+import 'package:birikim/data/remote/tefas_api.dart';
 import 'package:birikim/data/remote/truncgil_api.dart';
 import 'package:birikim/data/repositories/live_price_repository.dart';
 import 'package:birikim/domain/models/instrument.dart';
@@ -50,22 +51,39 @@ Map<String, Object?> coingeckoJson() => {
   'avalanche-2': {'try': 1320},
 };
 
-/// One fake server for both APIs. Each source answers with [Answer]; set
+/// TEFAS fonFiyatBilgiGetir for KLU: two published days and today's 0 row.
+Map<String, Object?> tefasJson() => {
+  'errorCode': null,
+  'errorMessage': null,
+  'resultList': [
+    {'fonKodu': 'KLU', 'tarih': '2026-11-19', 'fiyat': 5.275769},
+    {'fonKodu': 'KLU', 'tarih': '2026-11-20', 'fiyat': 5.280645},
+    {'fonKodu': 'KLU', 'tarih': '2026-11-21', 'fiyat': 0},
+  ],
+};
+
+/// One fake server for all APIs. Each source answers with [Answer]; set
 /// them per test, they can change between refreshes.
 class FakeServer {
   Answer truncgil = Answer.json(truncgilJson());
   Answer coingecko = Answer.json(coingeckoJson());
+  Answer tefas = Answer.json(tefasJson());
   final requests = <http.Request>[];
 
   late final client = MockClient((req) {
     requests.add(req);
-    final a = req.url.host == 'finans.truncgil.com' ? truncgil : coingecko;
+    final a = switch (req.url.host) {
+      'finans.truncgil.com' => truncgil,
+      'www.tefas.gov.tr' => tefas,
+      _ => coingecko,
+    };
     return a.respond();
   });
 
   LivePriceRepository repository() => LivePriceRepository(
     truncgil: TruncgilApi(client: client, policy: fast),
     coingecko: CoinGeckoApi(client: client, policy: fast),
+    tefas: TefasApi(client: client, policy: fast),
   );
 }
 
@@ -218,5 +236,64 @@ void main() {
     expect(cached.prices, first.prices);
     expect(cached.asOf, first.asOf);
     expect(cached.failed, isEmpty);
+  });
+
+  group('funds (TEFAS)', () {
+    test('a held fund is priced with the day it is for, skipping the 0 row', () async {
+      final snap = await server.repository().refresh(listed: {'fund:KLU'});
+      expect(snap.prices['fund:KLU'], 5.280645);
+      expect(snap.priceDays['fund:KLU'], DateTime.utc(2026, 11, 20));
+      expect(snap.failed, isEmpty);
+    });
+
+    test('the request names the fund and sends the site headers', () async {
+      await server.repository().fetchListed({'fund:KLU'});
+      final r = server.requests.singleWhere((r) => r.url.host == 'www.tefas.gov.tr');
+      expect(r.method, 'POST');
+      expect(r.url.path, '/api/funds/fonFiyatBilgiGetir');
+      expect(jsonDecode(r.body), {'fonKodu': 'KLU', 'dil': 'TR', 'periyod': 1});
+      expect(r.headers['Content-Type'], startsWith('application/json'));
+      expect(r.headers['Origin'], 'https://www.tefas.gov.tr');
+      expect(r.headers['Referer'], 'https://www.tefas.gov.tr/');
+      expect(r.headers['User-Agent'], 'Birikim/1.0');
+    });
+
+    test('TEFAS down: the fund keeps its last price and is flagged', () async {
+      final repo = server.repository();
+      await repo.refresh(listed: {'fund:KLU'});
+      server.tefas = Answer.status(503);
+      final snap = await repo.refresh(listed: {'fund:KLU'});
+      expect(snap.prices['fund:KLU'], 5.280645);
+      expect(snap.failed, {'fund:KLU'});
+      expect(snap.lastKnownAt, contains('fund:KLU'));
+    });
+
+    test('an unknown fund is left out, not priced at 0', () async {
+      server.tefas = Answer.json({'errorCode': null, 'resultList': <Object>[]});
+      expect(await server.repository().fetchListed({'fund:ZZZQ'}), isEmpty);
+      final snap = await server.repository().refresh(listed: {'fund:ZZZQ'});
+      expect(snap.prices.containsKey('fund:ZZZQ'), isFalse);
+      expect(snap.failed, {'fund:ZZZQ'});
+    });
+
+    test('a fund fetched on its own is remembered as its last known price', () async {
+      final repo = server.repository();
+      await repo.fetchListed({'fund:KLU'});
+      expect((await repo.loadCached()).prices['fund:KLU'], 5.280645);
+    });
+
+    test('a TEFAS error message counts as a failure', () {
+      expect(
+        () => TefasApi.decodeRows(jsonEncode({'errorCode': 'E1', 'errorMessage': 'Hata'})),
+        throwsFormatException,
+      );
+    });
+
+    test('TEFAS failing does not hold up gold, FX and crypto', () async {
+      server.tefas = Answer.hang();
+      final snap = await server.repository().refresh(listed: {'fund:KLU'});
+      expect(snap.prices.keys.toSet(), priced);
+      expect(snap.failed, {'fund:KLU'});
+    });
   });
 }

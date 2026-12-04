@@ -8,11 +8,12 @@ import '../../domain/models/price_snapshot.dart';
 import '../local/app_database.dart';
 import '../remote/coingecko_api.dart';
 import '../remote/frankfurter_api.dart';
+import '../remote/tefas_api.dart';
 import '../remote/truncgil_api.dart';
 import 'price_repository.dart';
 
 /// Live prices (stage 2+) with fallback. Order of preference per instrument:
-/// 1. live API (Truncgil / CoinGecko)
+/// 1. live API (Truncgil / CoinGecko / TEFAS)
 /// 2. today's shared Firestore cache `prices/{YYYY-MM-DD}` — when [sharedCache] is set (stage 5)
 /// 3. last known price — sqflite when [db] is set (stage 4), else memory
 ///
@@ -24,10 +25,12 @@ class LivePriceRepository implements PriceRepository {
     TruncgilApi? truncgil,
     CoinGeckoApi? coingecko,
     FrankfurterApi? frankfurter,
+    TefasApi? tefas,
     FirebaseFirestore? sharedCache,
   }) : _truncgil = truncgil ?? TruncgilApi(),
        _coingecko = coingecko ?? CoinGeckoApi(),
        _frankfurter = frankfurter ?? FrankfurterApi(),
+       _tefas = tefas ?? TefasApi(),
        _fs = sharedCache;
 
   final AppDatabase? db;
@@ -35,6 +38,7 @@ class LivePriceRepository implements PriceRepository {
   final CoinGeckoApi _coingecko;
   // ignore: unused_field
   final FrankfurterApi _frankfurter; // used by syncHistory (TODO)
+  final TefasApi _tefas;
   final FirebaseFirestore? _fs;
 
   /// Last known prices when there is no sqflite yet (stages 2–3).
@@ -60,8 +64,13 @@ class LivePriceRepository implements PriceRepository {
   Future<PriceSnapshot> refresh({Set<String> listed = const {}}) async {
     final now = DateTime.now();
     // All sources at once, so a slow one doesn't add to the others' wait.
-    final fetched = await Future.wait([_fetchTruncgil(), _fetchCoinGecko(), fetchListed(listed)]);
-    final live = {for (final m in fetched) ...m};
+    final (truncgil, coingecko, funds) = await (
+      _fetchTruncgil(),
+      _fetchCoinGecko(),
+      _fetchListed(listed),
+    ).wait;
+    final live = {...truncgil, ...coingecko, for (final e in funds.entries) e.key: e.value.price};
+    final days = {for (final e in funds.entries) e.key: e.value.day};
 
     if (live.isNotEmpty) {
       await _saveLatest(live, now);
@@ -73,7 +82,7 @@ class LivePriceRepository implements PriceRepository {
       ...instruments.where((i) => i.source != PriceSource.fixed).map((i) => i.id),
       ...listed,
     }.difference(live.keys.toSet());
-    if (missing.isEmpty) return PriceSnapshot(prices: live, asOf: now);
+    if (missing.isEmpty) return PriceSnapshot(prices: live, asOf: now, priceDays: days);
 
     // Fallbacks for whatever the APIs didn't return.
     final shared = await _readSharedCache();
@@ -94,14 +103,38 @@ class LivePriceRepository implements PriceRepository {
       asOf: live.isEmpty ? (lastKnownAt.values.fold<DateTime?>(null, _latest) ?? now) : now,
       failed: missing,
       lastKnownAt: lastKnownAt,
+      priceDays: days,
     );
   }
 
   /// Funds (TEFAS) and stocks (İş Yatırım) by instrument id.
   @override
-  Future<Map<String, double>> fetchListed(Set<String> ids) async {
-    // TODO(3.06, 3.07): TEFAS and İş Yatırım clients.
-    return const {};
+  Future<Map<String, ListedPrice>> fetchListed(Set<String> ids) async {
+    final got = await _fetchListed(ids);
+    if (got.isNotEmpty) {
+      await _saveLatest({for (final e in got.entries) e.key: e.value.price}, DateTime.now());
+    }
+    return got;
+  }
+
+  /// Each fund from TEFAS, all at once; ones that fail or don't exist are
+  /// left out.
+  Future<Map<String, ListedPrice>> _fetchListed(Set<String> ids) async {
+    final answers = await Future.wait([
+      for (final id in ids) _fetchOne(instrumentById(id)).then((p) => (id, p)),
+    ]);
+    return {for (final (id, p) in answers) id: ?p};
+  }
+
+  Future<ListedPrice?> _fetchOne(Instrument i) async {
+    try {
+      return switch (i.source) {
+        PriceSource.tefas => await _tefas.fetchLatest(i.sourceKey!),
+        _ => null, // TODO(3.07): İş Yatırım
+      };
+    } catch (_) {
+      return null; // fall back to the caches
+    }
   }
 
   /// Gold and FX by instrument id; empty if Truncgil fails.

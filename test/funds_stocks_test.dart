@@ -128,6 +128,26 @@ void main() {
       expect(vm.priceSnapshot['fund:KLU'], 5.139677);
     });
 
+    test('prefetching prices the funds an S4 list shows, without watching them', () async {
+      final repo = FakePriceRepository(
+        PriceSnapshot(prices: const {'gram': 6410}, asOf: DateTime.now()),
+      )..listedPrices = {'fund:AFT': 2.18, 'fund:KLU': 5.28};
+      final vm = PortfolioViewModel(
+        uid: 'local',
+        portfolio: InMemoryPortfolioRepository(holdings: const [], transactions: const []),
+        prices: repo,
+        inflation: FakeInflationRepository(syntheticTufe()),
+        connectivity: FakeConnectivity(),
+      );
+      addTearDown(vm.dispose);
+      await pumpEventQueue();
+      await vm.prefetchPrices(['fund:AFT', 'fund:KLU']);
+      expect(vm.priceSnapshot['fund:AFT'], 2.18);
+      expect(vm.priceSnapshot.priceDays['fund:KLU'], DateTime.utc(2026, 11, 20));
+      await vm.refreshPrices();
+      expect(repo.lastListed, isEmpty);
+    });
+
     test('held funds and stocks are passed to every refresh', () async {
       final repo = FakePriceRepository(samplePrices());
       final vm = PortfolioViewModel(
@@ -155,10 +175,11 @@ void main() {
         asOf: DateTime(2026),
         failed: const {'fund:KLU'},
         lastKnownAt: {'fund:KLU': DateTime(2025)},
-      ).withPrices(const {'fund:KLU': 5.1});
+      ).withPrices({'fund:KLU': ListedPrice(5.1, DateTime.utc(2026, 11, 20))});
       expect(s['fund:KLU'], 5.1);
       expect(s.failed, isEmpty);
       expect(s.lastKnownAt, isEmpty);
+      expect(s.priceDays['fund:KLU'], DateTime.utc(2026, 11, 20));
       expect(s['gram'], 1);
     });
   });

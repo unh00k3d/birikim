@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
@@ -37,16 +38,46 @@ Future<http.Response> getWithRetry(
   Map<String, String>? headers,
   RetryPolicy policy = const RetryPolicy(),
   bool keepPartialBody = false,
-}) async {
+}) => _withRetry(
+  uri,
+  source,
+  policy,
+  () => keepPartialBody
+      ? _getKeepingPartial(client, uri, headers)
+      : client.get(uri, headers: headers),
+);
+
+/// POSTs [json] to [uri] as `application/json`, with the same timeouts and
+/// retries as [getWithRetry].
+Future<http.Response> postJsonWithRetry(
+  http.Client client,
+  Uri uri,
+  Object json, {
+  required String source,
+  Map<String, String>? headers,
+  RetryPolicy policy = const RetryPolicy(),
+}) => _withRetry(
+  uri,
+  source,
+  policy,
+  () => client.post(
+    uri,
+    headers: {...?headers, 'Content-Type': 'application/json'},
+    body: jsonEncode(json),
+  ),
+);
+
+Future<http.Response> _withRetry(
+  Uri uri,
+  String source,
+  RetryPolicy policy,
+  Future<http.Response> Function() send,
+) async {
   for (var attempt = 0; ; attempt++) {
     http.Response? res;
     http.ClientException error;
     try {
-      res =
-          await (keepPartialBody
-                  ? _getKeepingPartial(client, uri, headers)
-                  : client.get(uri, headers: headers))
-              .timeout(policy.timeout);
+      res = await send().timeout(policy.timeout);
       if (res.statusCode == 200) return res;
       error = http.ClientException('$source HTTP ${res.statusCode}', uri);
     } on TimeoutException {

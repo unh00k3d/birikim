@@ -64,6 +64,9 @@ class AddHoldingViewModel extends ChangeNotifier {
         type = t;
         query = '';
         notifyListeners();
+        if (t == AssetType.fund || t == AssetType.stock) {
+          portfolio.prefetchPrices(instrumentsOfType(t).map((i) => i.id));
+        }
         return null;
     }
   }

@@ -14,9 +14,10 @@ abstract class PriceRepository {
   /// [PriceSnapshot.failed].
   Future<PriceSnapshot> refresh({Set<String> listed = const {}});
 
-  /// Fetches only the funds and stocks in [ids], e.g. one just picked on S4.
-  /// Ids that could not be fetched are left out. Never throws.
-  Future<Map<String, double>> fetchListed(Set<String> ids);
+  /// Fetches only the funds and stocks in [ids], e.g. one just picked on S4,
+  /// with the day each price is for. Ids that could not be fetched are left
+  /// out. Never throws.
+  Future<Map<String, ListedPrice>> fetchListed(Set<String> ids);
 
   /// Daily ₺ history for one instrument (charts, past-date prices).
   Future<PriceHistory> history(String instrumentId, {DateTime? from});
@@ -73,9 +74,14 @@ class SamplePriceRepository implements PriceRepository {
   }
 
   @override
-  Future<Map<String, double>> fetchListed(Set<String> ids) async => {
-    for (final id in ids) id: ?prices[id],
-  };
+  Future<Map<String, ListedPrice>> fetchListed(Set<String> ids) async {
+    final now = DateTime.now();
+    final yesterday = DateTime.utc(now.year, now.month, now.day - 1);
+    return {
+      for (final id in ids)
+        if (prices[id] case final p?) id: ListedPrice(p, yesterday),
+    };
+  }
 
   @override
   Future<PriceHistory> history(String instrumentId, {DateTime? from}) async =>
