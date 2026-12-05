@@ -171,7 +171,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
       // The keyboard's key moves through the fields in order.
       textInputAction: vm.isCash ? TextInputAction.done : TextInputAction.next,
     );
-    final market = vm.marketPrice;
+    final marketHint = vm.marketHint;
     return [
       if (vm.isCash)
         Text('TL nakit', style: display(28, c.ink, height: 1.15))
@@ -221,11 +221,8 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
                 textInputAction: TextInputAction.next,
               ),
             ),
-            if (market != null)
-              Text(
-                'Bugünün piyasa fiyatı: ${f.price(market, decimals: vm.instrument.priceDecimals)}. Kuyumcu fiyatınız farklıysa değiştirin.',
-                style: ui(12, FontWeight.w400, c.inkFaint, height: 1.4),
-              ),
+            if (marketHint != null)
+              Text(marketHint, style: ui(12, FontWeight.w400, c.inkFaint, height: 1.4)),
           ],
         ),
       if (!vm.isCash)
@@ -243,7 +240,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
           ),
           second: BirikimTextField(
             label: 'Not',
-            hint: 'ör. Kuyumcu',
+            hint: vm.noteHint,
             controller: _note,
             onChanged: vm.setNote,
             maxLength: _noteMax,

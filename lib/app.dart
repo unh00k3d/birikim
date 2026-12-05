@@ -13,6 +13,7 @@ import 'data/repositories/firestore_inflation_repository.dart';
 import 'data/repositories/firestore_portfolio_repository.dart';
 import 'data/repositories/in_memory_portfolio_repository.dart';
 import 'data/repositories/inflation_repository.dart';
+import 'data/repositories/listed_catalog_repository.dart';
 import 'data/repositories/live_price_repository.dart';
 import 'data/repositories/portfolio_repository.dart';
 import 'data/repositories/price_repository.dart';
@@ -76,6 +77,12 @@ class BirikimApp extends StatelessWidget {
               db: db,
               sharedCache: firebase ? FirebaseFirestore.instance : null,
             ),
+          },
+        ),
+        Provider<ListedCatalogRepository>(
+          create: (_) => switch (AppConfig.prices) {
+            PriceMode.sample => SampleListedCatalog(),
+            PriceMode.live => LiveListedCatalog(),
           },
         ),
         ChangeNotifierProvider(create: (_) => PreferencesViewModel(settings)),
@@ -145,7 +152,10 @@ class _MaterialApp extends StatelessWidget {
     return switch (s.name) {
       Routes.holding => HoldingDetailScreen.fromArgs(s.arguments),
       Routes.addHolding => ChangeNotifierProvider(
-        create: (_) => AddHoldingViewModel(portfolio: c.read<PortfolioViewModel>()),
+        create: (_) => AddHoldingViewModel(
+          portfolio: c.read<PortfolioViewModel>(),
+          catalog: c.read<ListedCatalogRepository>(),
+        ),
         child: const AddHoldingScreen(),
       ),
       Routes.depositForm => ChangeNotifierProvider(
@@ -167,6 +177,7 @@ class _MaterialApp extends StatelessWidget {
             existing: args.holdingId == null ? const [] : portfolio.transactionsOf(args.holdingId!),
             // TODO(US-5.2): use price history for past dates.
             marketPriceOn: (id, day) => portfolio.priceSnapshot[id],
+            priceDayOf: (id) => portfolio.priceSnapshot.priceDays[id],
             prices: portfolio,
           );
         },

@@ -107,6 +107,113 @@ String monthName(String yyyyMm) {
   return '${_months[int.parse(parts[1]) - 1]} ${parts[0]}';
 }
 
+/// Abbreviations kept in capitals when title-casing fund names.
+const _keepCaps = {
+  'TL',
+  'USD',
+  'EUR',
+  'ABD',
+  'BIST',
+  'PYŞ',
+  'BYF',
+  'ESG',
+  'OKS',
+  'BES',
+  'KKM',
+  'A.Ş.',
+  'HSBC',
+  'QNB',
+  'ICBC',
+  'ING',
+  'TEB',
+  'ZKB',
+  'YKB',
+  'GYO',
+  'GYF',
+  'GSYF',
+  'OYAK',
+  'TFKB',
+  'S&P',
+  'ETF',
+  'BRIC',
+  'MD',
+  'BV',
+  'BBVA',
+  'BİST',
+  'MT',
+  'TTF',
+  'FMV',
+  'DMR',
+  'MAB',
+  'TED',
+  'TEV',
+  'OIC',
+  'COMCEC',
+  'İSEDAK',
+};
+
+/// English words and brand names in fund names, lower-cased with English
+/// rules (I → i).
+const _englishWords = {
+  'CAPITAL',
+  'INVEST',
+  'INVESTMENT',
+  'ASSET',
+  'MANAGEMENT',
+  'INTERNATIONAL',
+  'PRIVATE',
+  'FINANCE',
+  'BLOCKCHAIN',
+  'FINTECH',
+  'PIE',
+  'TRIVE',
+};
+
+/// Joining words written in lower case inside a name.
+const _lowerWords = {'ve', 'ile', 'veya'};
+
+String _upperTr(String s) => s.replaceAll('i', 'İ').replaceAll('ı', 'I').toUpperCase();
+
+const _frontVowels = 'EİÖÜ', _vowels = 'AEIİOÖUÜ';
+
+/// One capitalised word in lower case with Turkish rules. TEFAS often types
+/// an ASCII I where the letter is i ("DEĞIŞKEN", "SEPETI"), so in a word
+/// without any İ an I after a front vowel (e, i, ö, ü) is read as i, by
+/// vowel harmony; elsewhere it is ı ("KISA", "IŞIK").
+String _lowerWordTr(String w) {
+  if (w.contains('İ')) return w.replaceAll('I', 'ı').replaceAll('İ', 'i').toLowerCase();
+  final out = StringBuffer();
+  var front = false; // the nearest vowel so far is a front vowel
+  for (final ch in w.split('')) {
+    var c = ch;
+    if (ch == 'I') c = front ? 'İ' : 'ı';
+    if (_vowels.contains(c) || c == 'ı') front = _frontVowels.contains(c);
+    out.write(c == 'İ' ? 'i' : c.toLowerCase());
+  }
+  return out.toString();
+}
+
+/// "KUVEYT TÜRK PORTFÖY PARA PİYASASI (TL) FONU" → "Kuveyt Türk Portföy Para
+/// Piyasası (TL) Fonu", with Turkish I/İ rules. Known abbreviations stay in
+/// capitals and "ve" / "ile" in lower case; names that aren't all capitals
+/// are left alone. Each word keeps its first letter as written, so "INVEO"
+/// stays "Inveo" and "İŞ" "İş".
+String titleCaseTr(String s) {
+  if (s != _upperTr(s)) return s;
+  var first = true;
+  return s.replaceAllMapped(RegExp(r'[^\s()\-/]+'), (m) {
+    final w = m[0]!;
+    final isFirst = first;
+    first = false;
+    if (_keepCaps.contains(w) || _keepCaps.contains(w.replaceAll(RegExp(r'[,.]$'), ''))) {
+      return w;
+    }
+    final lower = _englishWords.contains(w) ? w.toLowerCase() : _lowerWordTr(w);
+    if (!isFirst && _lowerWords.contains(lower)) return lower;
+    return '${w.substring(0, 1)}${lower.substring(1)}';
+  });
+}
+
 final _thousandsOnly = RegExp(r'^\d{1,3}(\.\d{3})+$');
 
 /// Parses Turkish-formatted user input. Comma is the decimal separator; dots

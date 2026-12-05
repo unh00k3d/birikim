@@ -2,6 +2,8 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import '../../core/format/tr_format.dart';
+import '../../domain/models/instrument.dart';
 import '../../domain/models/price_snapshot.dart';
 import 'http_retry.dart';
 
@@ -29,6 +31,60 @@ class TefasApi {
       policy: policy,
     );
     return latestOf(decodeRows(utf8.decode(res.bodyBytes)));
+  }
+
+  /// Every fund traded on TEFAS (~1,000), for search.
+  Future<List<FundInfo>> fetchFundList() async {
+    final res = await postJsonWithRetry(
+      _client,
+      Uri.parse('$_root/api/funds/fonGetiriBazliBilgiGetir'),
+      // The fields the site sends; only fonTipi (YAT = investment funds) and
+      // islem (1 = traded on TEFAS) matter here.
+      {
+        'dil': 'TR',
+        'fonTipi': 'YAT',
+        'kurucuKodu': null,
+        'sfonTurKod': null,
+        'fonTurAciklama': null,
+        'islem': 1,
+        'fonTurKod': null,
+        'fonGrubu': null,
+        'donemGetiri1a': '1',
+        'donemGetiri3a': '1',
+        'donemGetiri6a': '1',
+        'donemGetiri1y': '1',
+        'donemGetiriyb': '1',
+        'donemGetiri3y': '1',
+        'donemGetiri5y': '1',
+        'basTarih': null,
+        'bitTarih': null,
+        'calismaTipi': 2,
+        'getiriOrani': '1',
+      },
+      source: 'TEFAS',
+      headers: _headers,
+      policy: policy,
+    );
+    return decodeFundList(utf8.decode(res.bodyBytes));
+  }
+
+  /// Fund list rows; names are title-cased from TEFAS's capitals.
+  static List<FundInfo> decodeFundList(String body) {
+    final json = jsonDecode(body) as Map<String, dynamic>;
+    if (json['errorCode'] != null) {
+      throw FormatException('TEFAS error: ${json['errorMessage'] ?? json['errorCode']}');
+    }
+    final seen = <String>{};
+    return [
+      for (final r in (json['resultList'] as List?) ?? const [])
+        if ('${(r as Map)['fonKodu'] ?? ''}'.trim() case final code
+            when code.isNotEmpty && seen.add(code))
+          FundInfo(
+            code: code,
+            title: titleCaseTr('${r['fonUnvan'] ?? ''}'.trim()),
+            category: '${r['fonTurAciklama'] ?? ''}'.trim(),
+          ),
+    ];
   }
 
   /// `resultList` rows as day → price. Rows with price 0 are left out: TEFAS

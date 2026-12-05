@@ -34,7 +34,8 @@ class TransactionFormHarness {
 
 /// Pumps S5 with [args] over a "Ana sayfa" home page, on the sample portfolio
 /// (or [holdings] / [transactions]) and the sample prices, or [livePrices]
-/// when given: changing its value acts like a price refresh. S3 renders as the
+/// when given: changing its value acts like a price refresh. [priceDays] are
+/// the days fund and stock prices are for. S3 renders as the
 /// text `S3:<holdingId>` and records the row it should flash.
 Future<TransactionFormHarness> pumpTransactionForm(
   WidgetTester tester,
@@ -44,6 +45,7 @@ Future<TransactionFormHarness> pumpTransactionForm(
   Brightness brightness = Brightness.light,
   Size size = const Size(400, 900),
   ValueNotifier<Map<String, double>>? livePrices,
+  Map<String, DateTime> priceDays = const {},
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -88,6 +90,7 @@ Future<TransactionFormHarness> pumpTransactionForm(
               repository: repo,
               existing: a.holdingId == null ? const [] : h.transactionsOf(a.holdingId!),
               marketPriceOn: (id, _) => (livePrices?.value ?? SamplePriceRepository.prices)[id],
+              priceDayOf: (id) => priceDays[id],
               prices: livePrices,
             ),
             child: const TransactionFormScreen(),

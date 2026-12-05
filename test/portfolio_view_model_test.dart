@@ -3,6 +3,7 @@ import 'dart:async';
 
 import 'package:birikim/data/repositories/in_memory_portfolio_repository.dart';
 import 'package:birikim/data/sample/sample_portfolio.dart';
+import 'package:birikim/domain/models/price_snapshot.dart';
 import 'package:birikim/ui/shared/portfolio_view_model.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -58,5 +59,29 @@ void main() {
     expect(await vm.refreshPrices(), RefreshOutcome.failed);
     expect(vm.refreshing, isFalse);
     expect(vm.priceSnapshot, same(before));
+  });
+
+  test('a stock priced on its own keeps its price through a refresh', () async {
+    final repo = FakePriceRepository(samplePrices());
+    final vm = newViewModel(repo);
+    addTearDown(vm.dispose);
+    await pumpEventQueue();
+    final day = DateTime.utc(2026, 11, 20);
+
+    // A refresh is already running when S4's ticker check prices SAHOL.
+    repo.pending = Completer();
+    final refreshed = vm.refreshPrices();
+    vm.addListedPrices({'stock:SAHOL': ListedPrice(95.4, day)});
+    expect(vm.priceSnapshot['stock:SAHOL'], 95.4);
+    repo.pending!.complete(samplePrices());
+    await refreshed;
+    expect(repo.lastListed, isNot(contains('stock:SAHOL')));
+    expect(vm.priceSnapshot['stock:SAHOL'], 95.4);
+    expect(vm.priceSnapshot.priceDays['stock:SAHOL'], day);
+
+    // And through the next one.
+    repo.pending = null;
+    await vm.refreshPrices();
+    expect(vm.priceSnapshot['stock:SAHOL'], 95.4);
   });
 }

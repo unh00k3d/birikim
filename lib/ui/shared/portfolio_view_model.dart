@@ -152,10 +152,13 @@ class PortfolioViewModel extends ChangeNotifier {
       final snap = await prices.refresh(listed: listed);
       // With nothing cached either, keep the failures so they can be shown.
       if (snap.prices.isNotEmpty || (!hasPrices && snap.failed.isNotEmpty)) {
-        // A fund or stock the refresh couldn't price keeps the price it had.
+        // A fund or stock the refresh didn't price keeps the price it had:
+        // held or watched ones it failed on, and ones priced on their own
+        // (S4's prefetch and ticker check, also while it ran), which it
+        // doesn't ask for.
         final kept = {
-          for (final id in listed)
-            if (!snap.prices.containsKey(id)) id: ?priceSnapshot.prices[id],
+          for (final e in priceSnapshot.prices.entries)
+            if (isListedId(e.key) && !snap.prices.containsKey(e.key)) e.key: e.value,
         };
         priceSnapshot = PriceSnapshot(
           prices: {...snap.prices, ...kept},
@@ -189,6 +192,13 @@ class PortfolioViewModel extends ChangeNotifier {
   void watchPrice(String instrumentId) {
     _watched.add(instrumentId);
     _fetchMissingListed();
+  }
+
+  /// Adds fund or stock prices found elsewhere, e.g. by S4's ticker check.
+  void addListedPrices(Map<String, ListedPrice> got) {
+    if (got.isEmpty) return;
+    priceSnapshot = priceSnapshot.withPrices(got);
+    _recompute();
   }
 
   /// Prices the funds or stocks an S4 list shows, once, without keeping them

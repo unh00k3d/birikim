@@ -5,6 +5,7 @@ import '../../core/format/tr_format.dart' as f;
 import '../../core/routing/routes.dart';
 import '../../core/theme/birikim_theme.dart';
 import '../../domain/models/asset_type.dart';
+import '../../domain/models/instrument.dart';
 import '../../domain/models/display_unit.dart';
 import '../../domain/models/holding.dart';
 import '../../domain/models/portfolio_transaction.dart';
@@ -247,7 +248,9 @@ class _MarketStats extends StatelessWidget {
         BirikimStat(
           label: 'Birim fiyat',
           value: r.price == null ? '—' : f.price(r.price!, decimals: i.priceDecimals),
-          note: r.price == null ? null : priceTimeNote(asOf),
+          note: r.price == null
+              ? null
+              : listedPriceNote(i, vm.priceSnapshot.priceDays[i.id]) ?? priceTimeNote(asOf),
         ),
         BirikimStat(
           label: 'Ortalama maliyet',
@@ -279,6 +282,18 @@ class _MarketStats extends StatelessWidget {
 String _tufeMonth(PortfolioViewModel vm) {
   final m = vm.tufe.latestMonth;
   return m == null ? '' : f.monthName(m);
+}
+
+/// Funds and stocks: the day their price is for, "21.11.2026 fiyatı" or
+/// "21.11.2026 kapanışı", since it is not today's. Null for other types or
+/// an unknown day.
+String? listedPriceNote(Instrument i, DateTime? day) {
+  if (day == null) return null;
+  return switch (i.type) {
+    AssetType.fund => '${f.date(day)} fiyatı',
+    AssetType.stock => '${f.date(day)} kapanışı',
+    _ => null,
+  };
 }
 
 /// "Bugün 14:02" for a snapshot from today, else its date and time.

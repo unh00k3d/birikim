@@ -240,6 +240,9 @@ String fundId(String code) => '$_fundPrefix$code';
 /// `stock:ASELS`.
 String stockId(String ticker) => '$_stockPrefix$ticker';
 
+/// True for a fund or stock id (`fund:KOD`, `stock:TICKER`).
+bool isListedId(String id) => id.startsWith(_fundPrefix) || id.startsWith(_stockPrefix);
+
 /// Fund: 4 decimals of units, prices to 6 decimals. Named by its code.
 Instrument fundInstrument(String code, {String? title}) => Instrument(
   id: fundId(code),
@@ -318,3 +321,16 @@ final popularStocks = <Instrument>[
 final _popular = {
   for (final i in [...popularFunds, ...popularStocks]) i.id: i,
 };
+
+/// One TEFAS fund in the search list.
+class FundInfo {
+  const FundInfo({required this.code, required this.title, this.category = ''});
+
+  final String code;
+
+  /// Title-cased name, e.g. "Kuveyt Türk Portföy Para Piyasası Katılım (TL) Fonu".
+  final String title;
+
+  /// TEFAS umbrella, e.g. "Hisse Senedi Şemsiye Fonu".
+  final String category;
+}

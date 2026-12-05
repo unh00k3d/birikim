@@ -155,7 +155,7 @@ class _TypeCard extends StatelessWidget {
 }
 
 /// Step 2: the instruments of the chosen type with their current price,
-/// a search field for crypto, and the price-time caption.
+/// a search field for crypto, funds and stocks, and the price caption.
 class _InstrumentList extends StatelessWidget {
   const _InstrumentList();
 
@@ -163,16 +163,24 @@ class _InstrumentList extends StatelessWidget {
   Widget build(BuildContext context) {
     final vm = context.watch<AddHoldingViewModel>();
     final c = context.colors;
-    return Column(
+    final list = Column(
       spacing: _gap,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (vm.hasSearch)
           BirikimTextField(
-            semanticLabel: 'Kripto ara',
-            hint: 'Ara: BTC, Ethereum…',
+            semanticLabel: vm.searchLabel,
+            hint: vm.searchHint,
             onChanged: vm.setQuery,
             textInputAction: TextInputAction.search,
+          ),
+        // Fund list loading, ticker check running / not found / failed;
+        // announced as it changes.
+        if (vm.searchStatus case final status?)
+          Semantics(
+            container: true,
+            liveRegion: true,
+            child: Text(status, style: ui(14, FontWeight.w500, c.inkMuted, height: 1.4)),
           ),
         if (vm.noResults)
           Padding(
@@ -187,7 +195,7 @@ class _InstrumentList extends StatelessWidget {
               ),
             ),
           )
-        else
+        else if (vm.rows.isNotEmpty)
           BirikimRowCard(
             children: [
               for (final o in vm.rows)
@@ -208,7 +216,38 @@ class _InstrumentList extends StatelessWidget {
         ),
       ],
     );
+    return _SearchAnnouncer(message: vm.announcement, count: vm.announcements, child: list);
   }
+}
+
+/// Speaks what a finished search found: the status line just disappears
+/// then, which a live region does not announce. Each new [count] speaks.
+class _SearchAnnouncer extends StatefulWidget {
+  const _SearchAnnouncer({required this.message, required this.count, required this.child});
+
+  final String? message;
+  final int count;
+  final Widget child;
+
+  @override
+  State<_SearchAnnouncer> createState() => _SearchAnnouncerState();
+}
+
+class _SearchAnnouncerState extends State<_SearchAnnouncer> {
+  @override
+  void didUpdateWidget(_SearchAnnouncer old) {
+    super.didUpdateWidget(old);
+    if (old.count != widget.count && widget.message != null) {
+      SemanticsService.sendAnnouncement(
+        View.of(context),
+        widget.message!,
+        Directionality.of(context),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }
 
 /// "Portföyde": the user already holds this instrument.

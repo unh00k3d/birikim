@@ -54,6 +54,7 @@ class TransactionFormViewModel extends ChangeNotifier {
     required PortfolioRepository repository,
     required this.existing,
     required this.marketPriceOn,
+    this.priceDayOf,
     this.prices,
   }) : _repo = repository,
        side = instrumentById(args.instrumentId).type == AssetType.cash
@@ -84,6 +85,9 @@ class TransactionFormViewModel extends ChangeNotifier {
 
   /// ₺ market price of an instrument on a day (today = live), or null.
   final double? Function(String instrumentId, DateTime day) marketPriceOn;
+
+  /// Funds and stocks: the day their latest price is for, or null.
+  final DateTime? Function(String instrumentId)? priceDayOf;
 
   TxSide side;
   DateTime date;
@@ -131,6 +135,26 @@ class TransactionFormViewModel extends ChangeNotifier {
   /// Today's market price, for the hint under the price; null for other
   /// dates (no price history yet) or when no price is known.
   double? get marketPrice => isCash || !_isToday ? null : marketPriceOn(args.instrumentId, date);
+
+  /// The line under the price: today's market price for gold, FX and
+  /// crypto; the last published price (fund) or close (stock) and its day
+  /// for listed instruments. Null when there is no market price.
+  String? get marketHint {
+    final p = marketPrice;
+    if (p == null) return null;
+    final shown = f.price(p, decimals: instrument.priceDecimals);
+    final day = priceDayOf?.call(args.instrumentId);
+    final on = day == null ? '' : ' (${f.date(day)})';
+    return switch (instrument.type) {
+      AssetType.fund => 'Son fiyat$on: $shown.',
+      AssetType.stock => 'Son kapanış$on: $shown.',
+      _ => 'Bugünün piyasa fiyatı: $shown. Kuyumcu fiyatınız farklıysa değiştirin.',
+    };
+  }
+
+  /// Placeholder of the note field: where funds and stocks are bought is a
+  /// bank or broker, not a jeweller.
+  String get noteHint => instrument.isListed ? 'ör. Banka' : 'ör. Kuyumcu';
 
   /// "Bu tarih 10 yıldan eski" warning.
   bool get dateIsVeryOld =>
