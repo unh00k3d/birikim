@@ -6,6 +6,7 @@ import 'dart:convert';
 
 import 'package:birikim/data/remote/coingecko_api.dart';
 import 'package:birikim/data/remote/http_retry.dart';
+import 'package:birikim/data/remote/stock_api.dart';
 import 'package:birikim/data/remote/tefas_api.dart';
 import 'package:birikim/data/remote/truncgil_api.dart';
 import 'package:birikim/data/repositories/live_price_repository.dart';
@@ -62,12 +63,24 @@ Map<String, Object?> tefasJson() => {
   ],
 };
 
+/// İş Yatırım HisseTekil for ASELS: two sessions and a row with no close.
+Map<String, Object?> stockJson() => {
+  'ok': true,
+  'errorCode': null,
+  'value': [
+    {'HGDG_HS_KODU': 'ASELS', 'HGDG_TARIH': '19-11-2026', 'HGDG_KAPANIS': 337.0},
+    {'HGDG_HS_KODU': 'ASELS', 'HGDG_TARIH': '20-11-2026', 'HGDG_KAPANIS': 327.0},
+    {'HGDG_HS_KODU': 'ASELS', 'HGDG_TARIH': '21-11-2026', 'HGDG_KAPANIS': null},
+  ],
+};
+
 /// One fake server for all APIs. Each source answers with [Answer]; set
 /// them per test, they can change between refreshes.
 class FakeServer {
   Answer truncgil = Answer.json(truncgilJson());
   Answer coingecko = Answer.json(coingeckoJson());
   Answer tefas = Answer.json(tefasJson());
+  Answer stocks = Answer.json(stockJson());
   final requests = <http.Request>[];
 
   late final client = MockClient((req) {
@@ -75,6 +88,7 @@ class FakeServer {
     final a = switch (req.url.host) {
       'finans.truncgil.com' => truncgil,
       'www.tefas.gov.tr' => tefas,
+      'www.isyatirim.com.tr' => stocks,
       _ => coingecko,
     };
     return a.respond();
@@ -84,6 +98,7 @@ class FakeServer {
     truncgil: TruncgilApi(client: client, policy: fast),
     coingecko: CoinGeckoApi(client: client, policy: fast),
     tefas: TefasApi(client: client, policy: fast),
+    stocks: StockApi(client: client, policy: fast, now: () => DateTime(2026, 11, 21, 12)),
   );
 }
 
@@ -294,6 +309,43 @@ void main() {
       final snap = await server.repository().refresh(listed: {'fund:KLU'});
       expect(snap.prices.keys.toSet(), priced);
       expect(snap.failed, {'fund:KLU'});
+    });
+  });
+
+  group('stocks (İş Yatırım)', () {
+    test('a held stock is priced at the last close, with its day', () async {
+      final snap = await server.repository().refresh(listed: {'stock:ASELS', 'fund:KLU'});
+      expect(snap.prices['stock:ASELS'], 327.0);
+      expect(snap.priceDays['stock:ASELS'], DateTime.utc(2026, 11, 20));
+      expect(snap.prices['fund:KLU'], 5.280645);
+      expect(snap.failed, isEmpty);
+    });
+
+    test('the request asks for two weeks of closes up to today', () async {
+      await server.repository().fetchListed({'stock:ASELS'});
+      final r = server.requests.singleWhere((r) => r.url.host == 'www.isyatirim.com.tr');
+      expect(r.method, 'GET');
+      expect(r.url.path, '/_layouts/15/Isyatirim.Website/Common/Data.aspx/HisseTekil');
+      expect(r.url.queryParameters, {
+        'hisse': 'ASELS',
+        'startdate': '07-11-2026',
+        'enddate': '21-11-2026',
+      });
+      expect(r.headers['User-Agent'], 'Birikim/1.0');
+    });
+
+    test('an unknown ticker gets no price', () async {
+      server.stocks = Answer.json({'ok': true, 'value': <Object>[]});
+      expect(await server.repository().fetchListed({'stock:XXXXX'}), isEmpty);
+    });
+
+    test('İş Yatırım refusing counts as a failure, with the last price kept', () async {
+      final repo = server.repository();
+      await repo.refresh(listed: {'stock:ASELS'});
+      server.stocks = Answer.json({'ok': false, 'errorDescription': 'Hata'});
+      final snap = await repo.refresh(listed: {'stock:ASELS'});
+      expect(snap.prices['stock:ASELS'], 327.0);
+      expect(snap.failed, {'stock:ASELS'});
     });
   });
 }

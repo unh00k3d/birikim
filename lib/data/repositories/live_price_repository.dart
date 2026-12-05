@@ -8,12 +8,13 @@ import '../../domain/models/price_snapshot.dart';
 import '../local/app_database.dart';
 import '../remote/coingecko_api.dart';
 import '../remote/frankfurter_api.dart';
+import '../remote/stock_api.dart';
 import '../remote/tefas_api.dart';
 import '../remote/truncgil_api.dart';
 import 'price_repository.dart';
 
 /// Live prices (stage 2+) with fallback. Order of preference per instrument:
-/// 1. live API (Truncgil / CoinGecko / TEFAS)
+/// 1. live API (Truncgil / CoinGecko / TEFAS / İş Yatırım)
 /// 2. today's shared Firestore cache `prices/{YYYY-MM-DD}` — when [sharedCache] is set (stage 5)
 /// 3. last known price — sqflite when [db] is set (stage 4), else memory
 ///
@@ -26,11 +27,13 @@ class LivePriceRepository implements PriceRepository {
     CoinGeckoApi? coingecko,
     FrankfurterApi? frankfurter,
     TefasApi? tefas,
+    StockApi? stocks,
     FirebaseFirestore? sharedCache,
   }) : _truncgil = truncgil ?? TruncgilApi(),
        _coingecko = coingecko ?? CoinGeckoApi(),
        _frankfurter = frankfurter ?? FrankfurterApi(),
        _tefas = tefas ?? TefasApi(),
+       _stocks = stocks ?? StockApi(),
        _fs = sharedCache;
 
   final AppDatabase? db;
@@ -39,6 +42,7 @@ class LivePriceRepository implements PriceRepository {
   // ignore: unused_field
   final FrankfurterApi _frankfurter; // used by syncHistory (TODO)
   final TefasApi _tefas;
+  final StockApi _stocks;
   final FirebaseFirestore? _fs;
 
   /// Last known prices when there is no sqflite yet (stages 2–3).
@@ -117,7 +121,7 @@ class LivePriceRepository implements PriceRepository {
     return got;
   }
 
-  /// Each fund from TEFAS, all at once; ones that fail or don't exist are
+  /// Each fund from TEFAS and stock from İş Yatırım, all at once; ones that fail or don't exist are
   /// left out.
   Future<Map<String, ListedPrice>> _fetchListed(Set<String> ids) async {
     final answers = await Future.wait([
@@ -130,7 +134,8 @@ class LivePriceRepository implements PriceRepository {
     try {
       return switch (i.source) {
         PriceSource.tefas => await _tefas.fetchLatest(i.sourceKey!),
-        _ => null, // TODO(3.07): İş Yatırım
+        PriceSource.isyatirim => await _stocks.fetchLatest(i.sourceKey!),
+        _ => null,
       };
     } catch (_) {
       return null; // fall back to the caches
