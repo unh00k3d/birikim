@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../../core/format/tr_format.dart' as f;
@@ -48,9 +50,8 @@ class TransactionList extends StatelessWidget {
                 child: Text(
                   'Düzenlemek için dokunun',
                   style: ui(12, FontWeight.w500, c.inkFaint),
+                  // Wraps with large text rather than losing the verb.
                   textAlign: TextAlign.right,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
                 ),
               ),
             ),
@@ -114,9 +115,11 @@ class _TransactionRowState extends State<_TransactionRow> with SingleTickerProvi
       fee: t.fee,
     ).total;
 
+    final side = cash ? 'Giriş' : (t.isBuy ? 'Alış' : 'Satış');
     final row = BirikimListRow(
       dense: true,
-      leading: _SideChip(label: cash ? 'Giriş' : (t.isBuy ? 'Alış' : 'Satış'), positive: t.isBuy),
+      leading: _SideChip(label: side, positive: t.isBuy),
+      leadingWidth: _SideChip.widthOf(context, side),
       // TL cash is a plain amount: no "× 1,00 ₺", no repeated total.
       title: cash ? qty : '$qty × ${f.price(t.price, decimals: i.priceDecimals)}',
       subtitle: [
@@ -170,6 +173,24 @@ class _SideChip extends StatelessWidget {
   final String label;
   final bool positive;
 
+  static TextStyle _style(Color color) => ui(11, FontWeight.w700, color);
+
+  /// The width a chip reading [label] takes.
+  static double widthOf(BuildContext context, String label) {
+    final painter = TextPainter(
+      text: TextSpan(
+        text: label,
+        style: DefaultTextStyle.of(context).style.merge(_style(context.colors.ink)),
+      ),
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+      maxLines: 1,
+    )..layout();
+    final width = math.max(_chipColumn, painter.width + _chipPad.horizontal);
+    painter.dispose();
+    return width;
+  }
+
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
@@ -181,15 +202,12 @@ class _SideChip extends StatelessWidget {
         child: Align(
           alignment: Alignment.topLeft,
           child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+            padding: _chipPad,
             decoration: BoxDecoration(
               color: positive ? c.positiveBg : c.negativeBg,
               borderRadius: BorderRadius.circular(BirikimRadius.chip),
             ),
-            child: Text(
-              label,
-              style: ui(11, FontWeight.w700, positive ? c.positiveInk : c.negativeInk),
-            ),
+            child: Text(label, style: _style(positive ? c.positiveInk : c.negativeInk)),
           ),
         ),
       ),
@@ -200,3 +218,4 @@ class _SideChip extends StatelessWidget {
 // Layout values from the prototype that have no token of their own.
 const _titleGap = 8.0;
 const _chipColumn = 46.0;
+const _chipPad = EdgeInsets.symmetric(horizontal: 7, vertical: 3);

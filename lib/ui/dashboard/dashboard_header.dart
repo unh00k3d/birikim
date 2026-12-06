@@ -35,7 +35,12 @@ class DashboardHeader extends StatelessWidget {
               Expanded(
                 child: Semantics(
                   container: true,
-                  child: Text('Birikim', style: display(28, c.ink, height: 1, ls: -0.01)),
+                  // The wordmark shrinks rather than breaking with large text.
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text('Birikim', style: display(28, c.ink, height: 1, ls: -0.01)),
+                  ),
                 ),
               ),
               _OutlinedPill(

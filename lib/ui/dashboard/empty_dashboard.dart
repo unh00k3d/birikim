@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/routing/routes.dart';
 import '../../core/theme/birikim_theme.dart';
 import '../shared/birikim_button.dart';
+import '../shared/text_scale.dart';
 
 /// S2 with no holdings yet (US-2.9): what the app does, three steps and the
 /// way in. Replaces the hero, cards and lists; no zero-filled figures.
@@ -31,6 +32,8 @@ class EmptyDashboard extends StatelessWidget {
           Text(
             'Tüm birikiminiz, tek bir toplamda.',
             style: display(34, c.ink, height: 1.1, ls: -0.01),
+            // Already large; past 150 % "birikiminiz" no longer fits a line.
+            textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: largeTextScale),
           ),
           Text(
             'Çeyrek altınınızı, dolarınızı, mevduatınızı ekleyin. Birikim canlı fiyatlarla '

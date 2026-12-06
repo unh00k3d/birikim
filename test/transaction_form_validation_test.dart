@@ -41,7 +41,10 @@ BoxDecoration _fieldBox(WidgetTester tester, String label) {
   final box = find.descendant(
     of: column,
     matching: find.byWidgetPredicate(
-      (w) => w is Container && w.decoration is BoxDecoration && w.constraints?.maxHeight == 52,
+      (w) =>
+          w is Container &&
+          w.decoration is BoxDecoration &&
+          w.constraints?.minHeight == BirikimSize.input,
     ),
   );
   return tester.widget<Container>(box.first).decoration! as BoxDecoration;

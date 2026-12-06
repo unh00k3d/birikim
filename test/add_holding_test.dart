@@ -21,44 +21,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 
+import 'support/add_holding_harness.dart';
+
 class _Online implements Connectivity {
   @override
   Future<List<ConnectivityResult>> checkConnectivity() async => [ConnectivityResult.wifi];
 
   @override
   Stream<List<ConnectivityResult>> get onConnectivityChanged => const Stream.empty();
-}
-
-/// A catalog the test controls: [fundList] answers once [fundsGate]
-/// completes (at once when null); [closes] holds the known tickers.
-class _FakeCatalog implements ListedCatalogRepository {
-  _FakeCatalog({this.fundList = const [], this.closes = const {}});
-
-  List<FundInfo> fundList;
-  final Map<String, ListedPrice> closes;
-  Completer<void>? fundsGate;
-  bool fundsFail = false, stocksFail = false;
-  int fundLoads = 0;
-  final lookups = <String>[];
-
-  /// Delays every ticker check until completed.
-  Completer<void>? stockGate;
-
-  @override
-  Future<List<FundInfo>> funds() async {
-    fundLoads++;
-    await fundsGate?.future;
-    if (fundsFail) throw Exception('offline');
-    return fundList;
-  }
-
-  @override
-  Future<ListedPrice?> stockClose(String ticker) async {
-    lookups.add(ticker);
-    await stockGate?.future;
-    if (stocksFail) throw Exception('offline');
-    return closes[ticker];
-  }
 }
 
 class _NoTufe implements InflationRepository {
@@ -347,7 +317,7 @@ void main() {
   });
 
   group('S4 — fund and stock search', () {
-    Future<_Opened> pumpSearch(WidgetTester tester, String type, _FakeCatalog catalog) async {
+    Future<_Opened> pumpSearch(WidgetTester tester, String type, FakeListedCatalog catalog) async {
       tester.view.physicalSize = const Size(400, 2400);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
@@ -377,7 +347,7 @@ void main() {
     ];
 
     testWidgets('the fund field asks for a code or name', (tester) async {
-      await pumpSearch(tester, 'Yatırım fonu', _FakeCatalog(fundList: funds));
+      await pumpSearch(tester, 'Yatırım fonu', FakeListedCatalog(fundList: funds));
       expect(find.text('Ara: fon kodu veya adı'), findsOneWidget);
       expect(find.bySemanticsLabel(RegExp('Fon ara')), findsOneWidget);
       expect(
@@ -390,7 +360,7 @@ void main() {
     });
 
     testWidgets('fund search covers the whole list, at most 30 rows, priced', (tester) async {
-      await pumpSearch(tester, 'Yatırım fonu', _FakeCatalog(fundList: funds));
+      await pumpSearch(tester, 'Yatırım fonu', FakeListedCatalog(fundList: funds));
       await search(tester, 'portföy');
       expect(find.byType(BirikimListRow), findsNWidgets(AddHoldingViewModel.maxFundResults));
       expect(find.text('Z01'), findsOneWidget);
@@ -403,7 +373,7 @@ void main() {
     });
 
     testWidgets('a code prefix comes before a name match, shortest code first', (tester) async {
-      await pumpSearch(tester, 'Yatırım fonu', _FakeCatalog(fundList: funds));
+      await pumpSearch(tester, 'Yatırım fonu', FakeListedCatalog(fundList: funds));
       await search(tester, 'ak');
       final titles = tester
           .widgetList<BirikimListRow>(find.byType(BirikimListRow))
@@ -415,7 +385,7 @@ void main() {
     });
 
     testWidgets('a fund chosen from the search opens S5 with its id and title', (tester) async {
-      final opened = await pumpSearch(tester, 'Yatırım fonu', _FakeCatalog(fundList: funds));
+      final opened = await pumpSearch(tester, 'Yatırım fonu', FakeListedCatalog(fundList: funds));
       await search(tester, 'gak');
       await tester.tap(find.text('GAK'));
       await tester.pumpAndSettle();
@@ -425,7 +395,7 @@ void main() {
     });
 
     testWidgets('the fund list loading and failing have their own line', (tester) async {
-      final catalog = _FakeCatalog(fundList: funds)..fundsGate = Completer();
+      final catalog = FakeListedCatalog(fundList: funds)..fundsGate = Completer();
       await pumpSearch(tester, 'Yatırım fonu', catalog);
       await search(tester, 'zzz');
       expect(find.text('Fon listesi yükleniyor…'), findsOneWidget);
@@ -454,7 +424,7 @@ void main() {
       await pumpSearch(
         tester,
         'Yatırım fonu',
-        _FakeCatalog(
+        FakeListedCatalog(
           fundList: [
             ...funds,
             const FundInfo(code: 'IPB', title: 'İstanbul Portföy Birinci Değişken Fon'),
@@ -471,7 +441,7 @@ void main() {
     });
 
     testWidgets('a fund search with no match says "Sonuç yok"', (tester) async {
-      await pumpSearch(tester, 'Yatırım fonu', _FakeCatalog(fundList: funds));
+      await pumpSearch(tester, 'Yatırım fonu', FakeListedCatalog(fundList: funds));
       await search(tester, 'qqqq');
       expect(find.text('Sonuç yok'), findsOneWidget);
       expect(find.byType(BirikimListRow), findsNothing);
@@ -480,7 +450,7 @@ void main() {
     final sahol = ListedPrice(95.4, DateTime.utc(2026, 11, 20));
 
     testWidgets('a ticker outside the popular list is checked and listed', (tester) async {
-      final catalog = _FakeCatalog(closes: {'SAHOL': sahol});
+      final catalog = FakeListedCatalog(closes: {'SAHOL': sahol});
       final opened = await pumpSearch(tester, 'Hisse senedi', catalog);
       expect(find.text('Hisse kodu, ör. ASELS'), findsOneWidget);
       expect(find.bySemanticsLabel(RegExp('Hisse ara')), findsOneWidget);
@@ -509,7 +479,7 @@ void main() {
     });
 
     testWidgets('an unknown ticker says "Bulunamadı"', (tester) async {
-      await pumpSearch(tester, 'Hisse senedi', _FakeCatalog());
+      await pumpSearch(tester, 'Hisse senedi', FakeListedCatalog());
       await search(tester, 'xyzqw');
       expect(find.text('Bulunamadı: XYZQW'), findsOneWidget);
       expect(find.text('Sonuç yok'), findsNothing);
@@ -517,7 +487,7 @@ void main() {
     });
 
     testWidgets('a failed check asks for the connection, never "Bulunamadı"', (tester) async {
-      await pumpSearch(tester, 'Hisse senedi', _FakeCatalog()..stocksFail = true);
+      await pumpSearch(tester, 'Hisse senedi', FakeListedCatalog()..stocksFail = true);
       await search(tester, 'SAHOL');
       expect(find.text('Hisse kontrol edilemedi. Bağlantınızı kontrol edin.'), findsOneWidget);
       expect(find.textContaining('Bulunamadı'), findsNothing);
@@ -525,7 +495,7 @@ void main() {
     });
 
     testWidgets('typing on drops a check still running', (tester) async {
-      final catalog = _FakeCatalog(closes: {'SAHOL': sahol, 'SAHO': sahol})
+      final catalog = FakeListedCatalog(closes: {'SAHOL': sahol, 'SAHO': sahol})
         ..stockGate = Completer();
       await pumpSearch(tester, 'Hisse senedi', catalog);
       await search(tester, 'SAHO');
@@ -544,7 +514,7 @@ void main() {
     });
 
     testWidgets('popular tickers typed in lower case are found without a check', (tester) async {
-      final catalog = _FakeCatalog();
+      final catalog = FakeListedCatalog();
       await pumpSearch(tester, 'Hisse senedi', catalog);
       for (final (typed, ticker) in [('bimas', 'BIMAS'), ('sise', 'SISE'), ('thyao', 'THYAO')]) {
         await search(tester, typed);
@@ -556,7 +526,7 @@ void main() {
     });
 
     testWidgets('a popular share matched by name is not checked', (tester) async {
-      final catalog = _FakeCatalog();
+      final catalog = FakeListedCatalog();
       await pumpSearch(tester, 'Hisse senedi', catalog);
       await search(tester, 'aselsan');
       expect(find.text('ASELS'), findsOneWidget);
@@ -566,7 +536,7 @@ void main() {
     });
 
     testWidgets('the status line changes once per search, not per keystroke', (tester) async {
-      final catalog = _FakeCatalog(closes: {'SAHOL': sahol})..stockGate = Completer();
+      final catalog = FakeListedCatalog(closes: {'SAHOL': sahol})..stockGate = Completer();
       await pumpSearch(tester, 'Hisse senedi', catalog);
       for (final typed in ['SAH', 'SAHO', 'SAHOL']) {
         await tester.enterText(find.byType(TextField), typed);
@@ -588,7 +558,7 @@ void main() {
     });
 
     testWidgets('a loaded fund list announces how many funds match', (tester) async {
-      final catalog = _FakeCatalog(fundList: funds)..fundsGate = Completer();
+      final catalog = FakeListedCatalog(fundList: funds)..fundsGate = Completer();
       await pumpSearch(tester, 'Yatırım fonu', catalog);
       await search(tester, 'kuveyt');
       tester.takeAnnouncements();
@@ -599,7 +569,7 @@ void main() {
     });
 
     testWidgets('a company name with Turkish letters is not checked as a ticker', (tester) async {
-      final catalog = _FakeCatalog(closes: {'GBRE': sahol, 'TRK': sahol, 'DOU': sahol});
+      final catalog = FakeListedCatalog(closes: {'GBRE': sahol, 'TRK': sahol, 'DOU': sahol});
       await pumpSearch(tester, 'Hisse senedi', catalog);
       for (final typed in ['Gübre', 'Türk', 'Doğuş', 'ŞEKER', 'koç a']) {
         await search(tester, typed);
@@ -611,7 +581,7 @@ void main() {
     });
 
     testWidgets('a prefix of a popular ticker is not checked', (tester) async {
-      final catalog = _FakeCatalog();
+      final catalog = FakeListedCatalog();
       await pumpSearch(tester, 'Hisse senedi', catalog);
       for (final typed in ['ASE', 'ASEL', 'thy']) {
         await search(tester, typed);
@@ -621,7 +591,7 @@ void main() {
     });
 
     testWidgets('after a failed fund list, typing waits for a pause to retry', (tester) async {
-      final catalog = _FakeCatalog(fundList: funds)..fundsFail = true;
+      final catalog = FakeListedCatalog(fundList: funds)..fundsFail = true;
       await pumpSearch(tester, 'Yatırım fonu', catalog);
       await search(tester, 'k');
       // The first load fails; the pause after the first keystroke retries once.
@@ -652,7 +622,7 @@ void main() {
     });
 
     testWidgets('leaving S4 while a ticker check runs is safe', (tester) async {
-      final catalog = _FakeCatalog(closes: {'SAHOL': sahol})..stockGate = Completer();
+      final catalog = FakeListedCatalog(closes: {'SAHOL': sahol})..stockGate = Completer();
       await pumpSearch(tester, 'Hisse senedi', catalog);
       await search(tester, 'SAHOL');
       expect(catalog.lookups, ['SAHOL']);
@@ -665,7 +635,7 @@ void main() {
     });
 
     testWidgets('leaving S4 while the fund list loads is safe', (tester) async {
-      final catalog = _FakeCatalog(fundList: funds)..fundsGate = Completer();
+      final catalog = FakeListedCatalog(fundList: funds)..fundsGate = Completer();
       await pumpSearch(tester, 'Yatırım fonu', catalog);
       await search(tester, 'kuveyt');
       tester.state<NavigatorState>(find.byType(Navigator)).pop();
@@ -676,7 +646,7 @@ void main() {
     });
 
     testWidgets('a check that ends after switching to crypto shows nothing', (tester) async {
-      final catalog = _FakeCatalog(closes: {'SAHOL': sahol})..stockGate = Completer();
+      final catalog = FakeListedCatalog(closes: {'SAHOL': sahol})..stockGate = Completer();
       await _pumpS4(tester, catalog: catalog);
       await tester.tap(find.text('Hisse senedi'));
       await tester.pump();
@@ -700,7 +670,7 @@ void main() {
     });
 
     testWidgets('a found ticker keeps its price through a price refresh', (tester) async {
-      final catalog = _FakeCatalog(closes: {'SAHOL': sahol})..stockGate = Completer();
+      final catalog = FakeListedCatalog(closes: {'SAHOL': sahol})..stockGate = Completer();
       await pumpSearch(tester, 'Hisse senedi', catalog);
       await search(tester, 'sahol');
       // A refresh starts before the check ends and finishes after it.
@@ -727,7 +697,7 @@ void main() {
       tester.view.physicalSize = const Size(400, 2400);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
-      await _pumpS4(tester, brightness: Brightness.dark, catalog: _FakeCatalog());
+      await _pumpS4(tester, brightness: Brightness.dark, catalog: FakeListedCatalog());
       await tester.tap(find.text('Hisse senedi'));
       await tester.pump();
       await search(tester, 'xyzqw');

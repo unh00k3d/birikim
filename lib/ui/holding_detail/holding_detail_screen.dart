@@ -395,12 +395,8 @@ class _MaturityProgress extends StatelessWidget {
                 child: Semantics(
                   header: true,
                   container: true,
-                  child: Text(
-                    'Vadeye ilerleme',
-                    style: label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
+                  // Wraps with large text; an ellipsis would cut the word.
+                  child: Text('Vadeye ilerleme', style: label),
                 ),
               ),
               // Its own node, so it is read after the heading, not before.
@@ -576,24 +572,28 @@ class _TradeBar extends StatelessWidget {
           top: false,
           child: Padding(
             padding: _barPad,
-            child: Row(
-              spacing: BirikimSpace.gridGap,
-              children: [
-                Expanded(
-                  child: BirikimButton(
-                    label: 'Alış ekle',
-                    fontSize: _barFont,
-                    onPressed: () => _open(context, TxSide.buy),
+            // Equal heights when large text breaks one label onto two lines.
+            child: IntrinsicHeight(
+              child: Row(
+                spacing: BirikimSpace.gridGap,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(
+                    child: BirikimButton(
+                      label: 'Alış ekle',
+                      fontSize: _barFont,
+                      onPressed: () => _open(context, TxSide.buy),
+                    ),
                   ),
-                ),
-                Expanded(
-                  child: BirikimButton.outline(
-                    label: 'Satış ekle',
-                    fontSize: _barFont,
-                    onPressed: () => _open(context, TxSide.sell),
+                  Expanded(
+                    child: BirikimButton.outline(
+                      label: 'Satış ekle',
+                      fontSize: _barFont,
+                      onPressed: () => _open(context, TxSide.sell),
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),

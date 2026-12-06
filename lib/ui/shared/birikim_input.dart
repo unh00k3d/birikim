@@ -78,11 +78,18 @@ class BirikimTextField extends StatefulWidget {
 class _BirikimTextFieldState extends State<BirikimTextField> {
   FocusNode? _ownFocus;
   FocusNode get _focus => widget.focusNode ?? (_ownFocus ??= FocusNode());
+  TextEditingController? _ownController;
+  TextEditingController get _controller =>
+      widget.controller ?? (_ownController ??= TextEditingController());
+
+  /// Whether the field is empty, so the hint shows.
+  late bool _empty = _controller.text.isEmpty;
 
   @override
   void initState() {
     super.initState();
     _focus.addListener(_onFocus);
+    _controller.addListener(_onText);
   }
 
   @override
@@ -92,16 +99,27 @@ class _BirikimTextFieldState extends State<BirikimTextField> {
       (old.focusNode ?? _ownFocus)?.removeListener(_onFocus);
       _focus.addListener(_onFocus);
     }
+    if (old.controller != widget.controller) {
+      (old.controller ?? _ownController)?.removeListener(_onText);
+      _controller.addListener(_onText);
+      _onText();
+    }
   }
 
   @override
   void dispose() {
     _focus.removeListener(_onFocus);
+    _controller.removeListener(_onText);
     _ownFocus?.dispose();
+    _ownController?.dispose();
     super.dispose();
   }
 
   void _onFocus() => setState(() {});
+
+  void _onText() {
+    if (_controller.text.isEmpty != _empty) setState(() => _empty = _controller.text.isEmpty);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -118,8 +136,12 @@ class _BirikimTextFieldState extends State<BirikimTextField> {
       // Only widens the tap area; the TextField is the screen-reader stop.
       excludeFromSemantics: true,
       child: Container(
-        height: BirikimSize.input,
-        padding: const EdgeInsets.symmetric(horizontal: BirikimSpace.inputPadX),
+        // 52 dp, taller only when large text wraps the hint.
+        constraints: const BoxConstraints(minHeight: BirikimSize.input),
+        padding: const EdgeInsets.symmetric(
+          horizontal: BirikimSpace.inputPadX,
+          vertical: BirikimSpace.labelGap,
+        ),
         decoration: BoxDecoration(
           color: c.surface,
           borderRadius: BorderRadius.circular(BirikimRadius.input),
@@ -137,7 +159,7 @@ class _BirikimTextFieldState extends State<BirikimTextField> {
                 container: true,
                 label: widget.semanticLabel ?? widget.label,
                 child: TextField(
-                  controller: widget.controller,
+                  controller: _controller,
                   focusNode: _focus,
                   onChanged: widget.onChanged,
                   onSubmitted: widget.onSubmitted,
@@ -154,7 +176,11 @@ class _BirikimTextFieldState extends State<BirikimTextField> {
                     isCollapsed: true,
                     border: InputBorder.none,
                     counterText: '',
-                    hintText: widget.hint,
+                    // Large text wraps a long hint ("Ara: fon kodu veya adı")
+                    // instead of cutting it off. Dropped once there is text,
+                    // so the field doesn't keep the wrapped hint's height.
+                    hintText: _empty ? widget.hint : null,
+                    hintMaxLines: _hintMaxLines,
                     hintStyle: ui(size, weight, c.placeholder),
                   ),
                 ),
@@ -275,3 +301,6 @@ class BirikimFieldPair extends StatelessWidget {
     );
   }
 }
+
+/// Lines a hint may take before it is cut off with an ellipsis.
+const _hintMaxLines = 3;

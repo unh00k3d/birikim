@@ -62,7 +62,7 @@ void main() {
           const BirikimListRow(
             title: 'Gram altın',
             subtitle: '15 gram elde',
-            badge: Text('Portföyde'),
+            badge: 'Portföyde',
             value: '6.410,00 ₺',
           ),
         ),

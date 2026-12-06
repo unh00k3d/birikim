@@ -279,6 +279,12 @@ class _TermPicker extends StatelessWidget {
   Widget build(BuildContext context) {
     final vm = context.watch<DepositFormViewModel>();
     final c = context.colors;
+    Widget chip(int? days) => _TermChip(
+      label: days == null ? 'Özel' : f.n0(days),
+      semanticLabel: days == null ? 'Özel vade' : '${f.n0(days)} gün',
+      selected: vm.preset == days,
+      onTap: () => vm.choosePreset(days),
+    );
     // The 44 dp chips take taps 2 dp above and below (48 dp), in the gaps
     // around the row; the outer slop reaches into the gap under the picker.
     return HitSlop(
@@ -290,20 +296,30 @@ class _TermPicker extends StatelessWidget {
           Text('Vade (gün)', style: ui(13, FontWeight.w500, c.inkMuted)),
           HitSlop(
             margin: const EdgeInsets.symmetric(vertical: _chipSlop),
-            child: Row(
-              spacing: _chipGap,
-              children: [
-                for (final days in [...DepositFormViewModel.presets, null])
-                  Expanded(
-                    child: _TermChip(
-                      label: days == null ? 'Özel' : f.n0(days),
-                      semanticLabel: days == null ? 'Özel vade' : '${f.n0(days)} gün',
-                      selected: vm.preset == days,
-                      onTap: () => vm.choosePreset(days),
-                    ),
+            child: isLargeText(context)
+                // Large text: "Özel" gets a line of its own, so no chip is
+                // too narrow for its label.
+                ? Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    spacing: _chipGap,
+                    children: [
+                      Row(
+                        spacing: _chipGap,
+                        children: [
+                          for (final days in DepositFormViewModel.presets)
+                            Expanded(child: chip(days)),
+                        ],
+                      ),
+                      chip(null),
+                    ],
+                  )
+                : Row(
+                    spacing: _chipGap,
+                    children: [
+                      for (final days in [...DepositFormViewModel.presets, null])
+                        Expanded(child: chip(days)),
+                    ],
                   ),
-              ],
-            ),
           ),
           if (vm.isCustom)
             BirikimTextField(

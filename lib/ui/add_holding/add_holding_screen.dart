@@ -202,7 +202,7 @@ class _InstrumentList extends StatelessWidget {
                 BirikimListRow(
                   title: o.instrument.name,
                   subtitle: o.subtitle,
-                  badge: o.held ? const _HeldChip() : null,
+                  badge: o.held ? 'Portföyde' : null,
                   value: o.price,
                   tapHint: o.held ? 'Alış ekle' : null,
                   onTap: () => _go(context, vm.chooseInstrument(o.instrument)),
@@ -250,24 +250,6 @@ class _SearchAnnouncerState extends State<_SearchAnnouncer> {
   Widget build(BuildContext context) => widget.child;
 }
 
-/// "Portföyde": the user already holds this instrument.
-class _HeldChip extends StatelessWidget {
-  const _HeldChip();
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.colors;
-    return Container(
-      padding: _chipPad,
-      decoration: BoxDecoration(
-        color: c.goldTint,
-        borderRadius: BorderRadius.circular(BirikimRadius.chip),
-      ),
-      child: Text('Portföyde', style: ui(11, FontWeight.w700, c.goldTintInk)),
-    );
-  }
-}
-
 // Layout values from the prototype that have no token of their own.
 const _contentPad = EdgeInsets.fromLTRB(BirikimSpace.screenX, 4, BirikimSpace.screenX, 40);
 const _gap = 16.0;
@@ -275,4 +257,3 @@ const _cardGap = 14.0;
 const _barWidth = 12.0, _barHeight = 40.0, _barRadius = 4.0;
 const _lineGap = 3.0;
 const _emptyPad = 20.0;
-const _chipPad = EdgeInsets.symmetric(horizontal: 8, vertical: 3);
