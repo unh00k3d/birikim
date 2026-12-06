@@ -22,8 +22,8 @@ class DepositFormViewModel extends ChangeNotifier {
     final e = editing;
     if (e != null) {
       bank = e.bank;
-      principalText = f.n2(e.principal);
-      rateText = f.quantity(e.ratePct);
+      principalText = f.inputNumber(e.principal, minDecimals: 2);
+      rateText = f.inputNumber(e.ratePct);
       startDate = dayOnly(e.startDate);
       note = e.note;
       if (presets.contains(e.termDays)) {

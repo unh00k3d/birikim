@@ -75,7 +75,12 @@ class GainText extends StatelessWidget {
     final c = context.colors;
     return Text(
       '${prefix ?? ''}$value',
-      style: ui(size, weight, c.gain(amount ?? percent), height: height),
+      style: ui(
+        size,
+        weight,
+        amount != null ? c.gain(amount) : c.gain(percent, decimals: 3),
+        height: height,
+      ),
       textAlign: textAlign,
     );
   }

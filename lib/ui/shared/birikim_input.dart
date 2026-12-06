@@ -130,8 +130,11 @@ class _BirikimTextFieldState extends State<BirikimTextField> {
           children: [
             Expanded(
               // The visible label is a sibling, so name the field here
-              // (InputDecoration.labelText would change the look).
+              // (InputDecoration.labelText would change the look). Its own
+              // node: next to rows that are nodes of their own, a lone field
+              // would otherwise be merged into the enclosing node.
               child: Semantics(
+                container: true,
                 label: widget.semanticLabel ?? widget.label,
                 child: TextField(
                   controller: widget.controller,

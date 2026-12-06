@@ -37,6 +37,50 @@ void main() {
     expect(rate(47.25), '%47,3');
   });
 
+  test('money rounds half away from zero, despite float noise', () {
+    // 1000 × 5,280645 is stored as 5280.6449999…
+    expect(tl(1000 * 5.280645), '5.280,65 ₺');
+    expect(n2(1.005), '1,01');
+    expect(n2(2.675), '2,68');
+    expect(n2(10.235), '10,24');
+    expect(n2(1234567.895), '1.234.567,90');
+    expect(n2(0.125), '0,13');
+    expect(n2(5280.644), '5.280,64');
+    expect(n2(-1000 * 5.280645), '−5.280,65');
+    expect(n2(-1.005), '−1,01');
+    expect(signedMoney(-2.675, DisplayUnit.tryLira), '−2,68 ₺');
+    expect(signedMoney(1000 * 5.280645, DisplayUnit.tryLira), '+5.280,65 ₺');
+    expect(money(0.125, DisplayUnit.usd), '0,13 \$');
+    expect(n0(2.5), '3');
+    expect(n0(-2.5), '−3');
+    expect(pct(0.00125), '+0,1 %');
+    expect(pct(-0.00125), '−0,1 %');
+  });
+
+  test('a figure that rounds to zero has no minus sign', () {
+    expect(n2(-0.004), '0,00');
+    expect(signedMoney(-0.004, DisplayUnit.tryLira), '+0,00 ₺');
+    expect(pct(-0.0004), '+0,0 %');
+    expect(roundHalfUp(double.nan, 2), isNaN);
+  });
+
+  test('input text keeps every stored digit', () {
+    expect(inputNumber(5.280645, minDecimals: 2), '5,280645');
+    expect(inputNumber(10480, minDecimals: 2), '10.480,00');
+    expect(inputNumber(0.12345678), '0,12345678');
+    expect(inputNumber(4), '4');
+    expect(inputNumber(1000 * 5.280645, minDecimals: 2), '5.280,645');
+    expect(parseNumber(inputNumber(1234567.891234, minDecimals: 2)), 1234567.891234);
+    // Large values don't show float noise past what a double holds.
+    expect(inputNumber(3075543.12, minDecimals: 2), '3.075.543,12');
+    expect(inputNumber(1234567.89, minDecimals: 2), '1.234.567,89');
+    expect(inputNumber(3080329.47, minDecimals: 2), '3.080.329,47');
+    expect(inputNumber(1234567.891234, minDecimals: 2), '1.234.567,891234');
+    expect(inputNumber(300000.1, minDecimals: 2), '300.000,10');
+    expect(inputNumber(99999999.99, minDecimals: 2), '99.999.999,99');
+    expect(inputNumber(-3075543.12, minDecimals: 2), '−3.075.543,12');
+  });
+
   test('quantities', () {
     expect(quantity(6, maxDecimals: 0), '6');
     expect(quantity(0.015, maxDecimals: 8), '0,015');

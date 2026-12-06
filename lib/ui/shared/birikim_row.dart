@@ -310,6 +310,7 @@ class BirikimStat {
     required this.value,
     this.note,
     this.valueColor,
+    this.valueSemantics,
     this.highlighted = false,
   });
 
@@ -324,6 +325,10 @@ class BirikimStat {
 
   /// Defaults to `ink`; use `context.colors.gain(x)` for gains.
   final Color? valueColor;
+
+  /// What a screen reader says for [value]; empty to skip it when the note
+  /// says it all. Defaults to [value], with "—" read as "hesaplanamadı".
+  final String? valueSemantics;
 
   /// Tints the cell `surfaceHighlight` — the "Reel getiri" cell.
   final bool highlighted;
@@ -400,10 +405,14 @@ class _StatCell extends StatelessWidget {
               Text(
                 stat.value,
                 style: ui(15, FontWeight.w600, stat.valueColor ?? c.ink),
-                semanticsLabel: unknownSemantics(stat.value),
+                semanticsLabel: stat.valueSemantics ?? unknownSemantics(stat.value),
               ),
               if (stat.note != null)
-                Text(stat.note!, style: ui(11, FontWeight.w400, c.inkFaint, height: 1.3)),
+                Text(
+                  stat.note!,
+                  style: ui(11, FontWeight.w400, c.inkFaint, height: 1.3),
+                  semanticsLabel: unknownSemantics(stat.note!),
+                ),
             ],
           ),
         ),
@@ -436,8 +445,12 @@ class _RowTap extends StatelessWidget {
     final content = label == null
         ? child
         : Semantics(label: label, excludeSemantics: true, child: child);
-    if (onTap == null) return content;
+    // Each row is its own node: otherwise a lone row, or a static row's
+    // text, is merged into the enclosing node and read before the heading
+    // above it.
+    if (onTap == null) return Semantics(container: true, child: content);
     return Semantics(
+      container: true,
       button: true,
       selected: selected,
       inMutuallyExclusiveGroup: selected != null ? true : null,

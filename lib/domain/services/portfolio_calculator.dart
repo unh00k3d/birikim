@@ -28,6 +28,7 @@ class HoldingResult {
     required this.costBasis,
     required this.realised,
     required this.flows,
+    this.sold = false,
     this.deposit,
   });
 
@@ -47,6 +48,10 @@ class HoldingResult {
 
   /// Realised gain/loss from sells, ₺.
   final double realised;
+
+  /// Whether any sell counted. A sale at exactly the average cost leaves
+  /// [realised] at 0, so this, not `realised != 0`, says there were sales.
+  final bool sold;
 
   /// Cash flows of this holding, for net-invested and real-return maths.
   final List<CashFlow> flows;
@@ -156,7 +161,7 @@ class PortfolioCalculator {
     required double? price,
     DateTime? asOf,
   }) {
-    var qty = 0.0, avg = 0.0, realised = 0.0;
+    var qty = 0.0, avg = 0.0, realised = 0.0, sold = false;
     final flows = <CashFlow>[];
     for (final t in sortedByDate(txs)) {
       if (asOf != null && t.date.isAfter(dayOnly(asOf))) continue;
@@ -165,6 +170,7 @@ class PortfolioCalculator {
         qty += t.quantity;
       } else {
         qty -= t.quantity;
+        sold = true;
         realised += t.quantity * (t.price - avg) - t.fee;
       }
       flows.add(CashFlow(t.date, t.cashFlow));
@@ -177,6 +183,7 @@ class PortfolioCalculator {
       value: price == null ? null : qty * price,
       costBasis: qty * avg,
       realised: realised,
+      sold: sold,
       flows: flows,
     );
   }

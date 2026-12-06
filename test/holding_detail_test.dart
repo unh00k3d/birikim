@@ -88,6 +88,34 @@ void main() {
     expect(find.text('+2.000,00 ₺'), findsOneWidget);
   });
 
+  testWidgets('a sale at exactly the average cost shows a zero realised gain', (tester) async {
+    await pumpHoldingDetail(
+      tester,
+      'h1',
+      transactions: [
+        PortfolioTransaction(
+          id: 'a',
+          holdingId: 'h1',
+          date: DateTime.utc(2025, 3, 12),
+          side: TxSide.buy,
+          quantity: 4,
+          price: 5000,
+        ),
+        PortfolioTransaction(
+          id: 'b',
+          holdingId: 'h1',
+          date: DateTime.utc(2025, 6, 1),
+          side: TxSide.sell,
+          quantity: 1,
+          price: 5000,
+        ),
+      ],
+    );
+    expect(find.text('Satış yok'), findsNothing);
+    expect(find.text('Geçmiş satışlardan'), findsOneWidget);
+    expect(find.text('+0,00 ₺'), findsOneWidget);
+  });
+
   testWidgets('real gain before the TÜFE series reads "Hesaplanamıyor"', (tester) async {
     await pumpHoldingDetail(tester, 'h1', tufe: TufeSeries({'2025-06': 100, '2025-07': 102}));
     expect(find.text('Hesaplanamıyor'), findsOneWidget);

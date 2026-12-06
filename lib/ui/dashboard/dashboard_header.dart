@@ -143,6 +143,12 @@ class PriceStatusChip extends StatelessWidget {
     if (status != pvm.PriceStatus.refreshing && !vm.hasPrices && failed == 0) {
       return const SizedBox.shrink();
     }
+    // Its own node: left loose, the chip became the label of the header's
+    // node and was read before the wordmark.
+    return Semantics(container: true, child: _chip(status, at, failed));
+  }
+
+  static Widget _chip(pvm.PriceStatus status, DateTime at, int failed) {
     return switch (status) {
       pvm.PriceStatus.refreshing => const StatusChip.refreshing(),
       pvm.PriceStatus.offline => StatusChip.offline(pricesAt: at),

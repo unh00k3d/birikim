@@ -2,6 +2,7 @@ import 'package:birikim/core/routing/routes.dart';
 import 'package:birikim/core/theme/birikim_theme.dart';
 import 'package:birikim/data/repositories/in_memory_portfolio_repository.dart';
 import 'package:birikim/data/sample/sample_portfolio.dart';
+import 'package:birikim/domain/models/portfolio_transaction.dart';
 import 'package:birikim/domain/models/price_snapshot.dart';
 import 'package:birikim/ui/add_holding/add_holding_screen.dart';
 import 'package:birikim/ui/add_holding/add_holding_view_model.dart';
@@ -15,6 +16,7 @@ import 'package:provider/provider.dart';
 
 import 'support/dashboard_harness.dart';
 import 'support/holding_detail_harness.dart';
+import 'support/reading_order.dart';
 
 Matcher get _heading => isSemantics(isHeader: true);
 
@@ -205,6 +207,61 @@ void main() {
 
     final stat = tester.getSemantics(find.bySemanticsLabel(RegExp('^Birim fiyat')));
     expect(stat.label, contains('10.480,00'));
+    semantics.dispose();
+  });
+
+  testWidgets('S3 reads the name before its figures', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await pumpHoldingDetail(tester, 'h1');
+    expectReadBefore(tester, 'Çeyrek altın', '6 adet elde');
+    expectReadBefore(tester, 'İşlemler', 'Düzenlemek için dokunun');
+    semantics.dispose();
+  });
+
+  testWidgets('S3 with one transaction reads the heading, then the row', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await pumpHoldingDetail(
+      tester,
+      'h1',
+      transactions: [
+        PortfolioTransaction(
+          id: 'a',
+          holdingId: 'h1',
+          date: DateTime.utc(2025, 3, 12),
+          side: TxSide.buy,
+          quantity: 2,
+          price: 5000,
+        ),
+      ],
+    );
+    expectReadBefore(tester, 'İşlemler', 'Alış');
+    final row = tester.getSemantics(find.bySemanticsLabel(RegExp(r'^Alış\n2 adet')));
+    expect(row.label, isNot(contains('İşlemler')));
+    expect(row.label, isNot(contains('Düzenlemek')));
+    semantics.dispose();
+  });
+
+  testWidgets('S3 without sales reads "Satış yok", not hesaplanamadı', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await pumpHoldingDetail(tester, 'h1');
+    final stat = tester.getSemantics(find.bySemanticsLabel(RegExp('^Gerçekleşen')));
+    expect(stat.label, isNot(contains('hesaplanamadı')));
+    expect(stat.label, contains('Satış yok'));
+    semantics.dispose();
+  });
+
+  testWidgets('the deposit header and maturity card read in visual order', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await pumpHoldingDetail(tester, 'h5');
+    expectReadBefore(tester, 'Akbank', 'Anapara');
+    expectReadBefore(tester, 'Vadeye ilerleme', RegExp(r'(\d+ gün kaldı|Vadesi doldu)'));
+    semantics.dispose();
+  });
+
+  testWidgets('the dashboard reads the wordmark before the price status', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await pumpDashboard(tester);
+    expectReadBefore(tester, 'Birikim', 'Fiyatlar');
     semantics.dispose();
   });
 

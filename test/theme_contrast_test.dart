@@ -40,4 +40,18 @@ void main() {
     const c = BirikimColors.dark;
     expect(c.inkFaint.computeLuminance(), lessThan(c.inkMuted.computeLuminance()));
   });
+
+  test('gain colour follows the figure as shown', () {
+    for (final c in [BirikimColors.light, BirikimColors.dark]) {
+      // Float noise reads +0,00, so it isn't coloured as a loss.
+      expect(c.gain(-1e-13), c.positive);
+      expect(c.gain(0), c.positive);
+      expect(c.gain(-0.005), c.negative); // −0,01
+      expect(c.gain(-12.5), c.negative);
+      expect(c.gain(null), c.inkFaint);
+      // A fraction shown as a percent: −0,4 % is a loss, −0,04 % reads +0,0 %.
+      expect(c.gain(-0.004, decimals: 3), c.negative);
+      expect(c.gain(-0.0004, decimals: 3), c.positive);
+    }
+  });
 }

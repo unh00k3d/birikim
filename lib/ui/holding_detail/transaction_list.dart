@@ -41,13 +41,17 @@ class TransactionList extends StatelessWidget {
               container: true,
               child: Text('İşlemler', style: ui(15, FontWeight.w600, c.ink)),
             ),
+            // Its own node, so it is read after the heading, not before.
             Flexible(
-              child: Text(
-                'Düzenlemek için dokunun',
-                style: ui(12, FontWeight.w500, c.inkFaint),
-                textAlign: TextAlign.right,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+              child: Semantics(
+                container: true,
+                child: Text(
+                  'Düzenlemek için dokunun',
+                  style: ui(12, FontWeight.w500, c.inkFaint),
+                  textAlign: TextAlign.right,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
             ),
           ],

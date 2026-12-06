@@ -119,6 +119,29 @@ void main() {
     expect(r.realised, closeTo(500 * (45.2 - 35.74), 1e-6));
   });
 
+  test('a sale at exactly the average cost still counts as sold', () {
+    final r = PortfolioCalculator.evaluateMarket([
+      tx('h1', '2025-03-12', buy, 4, 5000),
+      tx('h1', '2025-06-01', sell, 1, 5000),
+    ], price: 6000);
+    expect(r.realised, 0);
+    expect(r.sold, isTrue);
+    final unsold = PortfolioCalculator.evaluateMarket([
+      tx('h1', '2025-03-12', buy, 4, 5000),
+    ], price: 6000);
+    expect(unsold.sold, isFalse);
+  });
+
+  test('a sale at the shown average of awkward buys is sold, near zero', () {
+    final r = PortfolioCalculator.evaluateMarket([
+      tx('h1', '2025-03-12', buy, 1, 0.1),
+      tx('h1', '2025-04-12', buy, 2, 0.2),
+      tx('h1', '2025-06-01', sell, 1, 0.1666666667),
+    ], price: 1);
+    expect(r.sold, isTrue);
+    expect(r.realised, closeTo(0, 1e-9));
+  });
+
   test('real return unavailable when a flow predates TÜFE coverage', () {
     final late = TufeSeries({'2025-01': 100, '2025-02': 102});
     final s = PortfolioCalculator.summarize(evaluateAll(), late);

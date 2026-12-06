@@ -1,6 +1,8 @@
 // Birikim design tokens in Flutter. Values mirror docs/design/tokens.json.
 import 'package:flutter/material.dart';
 
+import '../format/tr_format.dart' as f;
+
 @immutable
 class BirikimColors extends ThemeExtension<BirikimColors> {
   final Color bg, surface, surfaceHighlight, track, border, borderInput, divider;
@@ -102,8 +104,12 @@ class BirikimColors extends ThemeExtension<BirikimColors> {
     scrim: Color(0x8C000000),
   );
 
-  /// Gain/loss colour: null → inkFaint, < 0 → negative, else positive.
-  Color gain(num? v) => v == null ? inkFaint : (v < 0 ? negative : positive);
+  /// Gain/loss colour: null → inkFaint, < 0 → negative, else positive. [v]
+  /// is first rounded to the [decimals] it is shown with (2 for money, 3
+  /// for a fraction shown as a percent), so float noise like −1e-13 that
+  /// reads `+0,00` isn't coloured as a loss.
+  Color gain(num? v, {int decimals = 2}) =>
+      v == null ? inkFaint : (f.roundHalfUp(v, decimals) < 0 ? negative : positive);
 
   @override
   BirikimColors copyWith() => this;

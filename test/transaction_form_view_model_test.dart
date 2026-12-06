@@ -62,4 +62,28 @@ void main() {
       expect(vm.marketPrice, isNull);
     });
   });
+
+  test('editing keeps every stored digit, so an unchanged save changes nothing', () {
+    final tx = PortfolioTransaction(
+      id: 'e1',
+      holdingId: 'h3',
+      date: DateTime.utc(2026, 5, 14),
+      side: TxSide.sell,
+      quantity: 12.123456, // more decimals than USD shows (4)
+      price: 5.280645, // more than its 2 price decimals
+      fee: 0.125,
+    );
+    final vm = _vm(TransactionFormArgs(instrumentId: 'USD', holdingId: 'h3', editing: tx));
+    expect(vm.quantityText, '12,123456');
+    expect(vm.priceText, '5,280645');
+    expect(vm.feeText, '0,125');
+    expect((vm.quantity, vm.price, vm.fee), (tx.quantity, tx.price, tx.fee));
+  });
+
+  test('editing a round price still shows two decimals', () {
+    final tx = sampleTransactions.firstWhere((t) => t.holdingId == 'h1');
+    final vm = _vm(TransactionFormArgs(instrumentId: 'ceyrek', holdingId: 'h1', editing: tx));
+    expect(vm.priceText, '5.650,00');
+    expect(vm.quantityText, '4');
+  });
 }

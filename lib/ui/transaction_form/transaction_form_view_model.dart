@@ -63,9 +63,10 @@ class TransactionFormViewModel extends ChangeNotifier {
        date = args.editing?.date ?? dayOnly(DateTime.now()) {
     final e = args.editing;
     if (e != null) {
-      quantityText = f.quantity(e.quantity, maxDecimals: instrument.maxDecimals);
-      priceText = f.priceInput(e.price, decimals: instrument.priceDecimals);
-      feeText = e.fee == 0 ? '' : f.n2(e.fee);
+      // Exactly as stored, so saving the edit unchanged changes nothing.
+      quantityText = f.inputNumber(e.quantity);
+      priceText = f.inputNumber(e.price, minDecimals: 2);
+      feeText = e.fee == 0 ? '' : f.inputNumber(e.fee, minDecimals: 2);
       note = e.note;
       priceTouched = true;
     } else {

@@ -1,4 +1,6 @@
 // tr-TR formatting and parsing helpers (design handoff "Locale").
+import 'dart:math' as math;
+
 import 'package:intl/intl.dart';
 
 import '../../domain/models/display_unit.dart';
@@ -18,11 +20,29 @@ final _n8 = NumberFormat('#,##0.########', 'tr_TR');
 
 String _signed(String body, num v) => v < 0 ? '$minus$body' : body;
 
+/// [v] rounded to [decimals] places, half away from zero, as people round
+/// money: 1000 × 5,280645 = 5.280,645 → 5.280,65. Binary doubles store that
+/// product as 5280.6449999…, so the value is first cut to 15 significant
+/// digits (what a double holds reliably), which drops the float noise
+/// before rounding. Non-finite values pass through.
+double roundHalfUp(num v, int decimals) {
+  if (!v.isFinite) return v.toDouble();
+  final scale = math.pow(10, decimals);
+  final scaled = double.parse((v * scale).toStringAsPrecision(15));
+  return scaled.roundToDouble() / scale;
+}
+
+/// [f] applied to [v] rounded to [decimals], with the minus sign in front.
+String _fmt(NumberFormat f, num v, int decimals) {
+  final r = roundHalfUp(v, decimals);
+  return _signed(f.format(r.abs()), r);
+}
+
 /// `633.669,38`
-String n2(num v) => _signed(_n2.format(v.abs()), v);
+String n2(num v) => _fmt(_n2, v, 2);
 
 /// `633.669`
-String n0(num v) => _signed(_n0.format(v.abs()), v);
+String n0(num v) => _fmt(_n0, v, 0);
 
 /// `633.669,38 ₺`
 String tl(num v) => '${n2(v)}$nbsp₺';
@@ -36,45 +56,59 @@ String money(num? v, DisplayUnit unit) {
 /// Signed amount: `+148.659,38 ₺` / `−5.442,58 ₺`.
 String signedMoney(num? v, DisplayUnit unit) {
   if (v == null || !v.isFinite) return '—';
-  return '${v < 0 ? minus : '+'}${_n2.format(v.abs())}$nbsp${unit.symbol}';
+  final r = roundHalfUp(v, 2);
+  return '${r < 0 ? minus : '+'}${_n2.format(r.abs())}$nbsp${unit.symbol}';
 }
 
 /// Fraction → percent with explicit sign: 0.307 → `+30,7 %`, −0.009 → `−0,9 %`.
 String pct(num? fraction) {
   if (fraction == null || !fraction.isFinite) return '—';
-  final p = fraction * 100;
+  final p = roundHalfUp(fraction * 100, 1);
   return '${p < 0 ? minus : '+'}${_n1.format(p.abs())}$nbsp%';
 }
 
 /// Fraction → unsigned share: 0.2510 → `25,1 %` (allocation).
 String share(num? fraction) {
   if (fraction == null || !fraction.isFinite) return '—';
-  return '${_signed(_n1.format((fraction * 100).abs()), fraction)}$nbsp%';
+  return '${_fmt(_n1, fraction * 100, 1)}$nbsp%';
 }
 
 final _n6 = NumberFormat('#,##0.00####', 'tr_TR');
 
 /// A unit price with up to [decimals] decimals (6 for funds, spec §8.6):
 /// `5,139677 ₺`, `10.480,00 ₺`. At least 2 decimals.
-String price(num v, {int decimals = 2}) =>
-    decimals <= 2 ? tl(v) : '${_signed(_n6.format(v.abs()), v)}$nbsp₺';
+String price(num v, {int decimals = 2}) => decimals <= 2 ? tl(v) : '${_fmt(_n6, v, 6)}$nbsp₺';
 
 /// [price] without the ₺, to prefill an input: `5,139677`, `10.480,00`.
-String priceInput(num v, {int decimals = 2}) =>
-    decimals <= 2 ? n2(v) : _signed(_n6.format(v.abs()), v);
+String priceInput(num v, {int decimals = 2}) => decimals <= 2 ? n2(v) : _fmt(_n6, v, 6);
+
+/// A stored number put back into an input field without losing digits, so
+/// saving an edit unchanged keeps the value: 5.280645 → `5,280645`,
+/// 0.12345678 → `0,12345678`, 10480 → `10.480,00` with [minDecimals] 2.
+String inputNumber(num v, {int minDecimals = 0}) {
+  // A double holds about 15 significant digits; decimals past them are
+  // float noise (3075543.12 would show as 3.075.543,1200000001).
+  final whole = v.abs() < 1 ? 1 : (math.log(v.abs()) / math.ln10).floor() + 1;
+  final decimals = math.max(minDecimals, math.min(_inputDecimals, 15 - whole));
+  final pattern = '#,##0.${'0' * minDecimals}${'#' * (decimals - minDecimals)}';
+  return _fmt(NumberFormat(pattern, 'tr_TR'), v, decimals);
+}
+
+/// Up to 10 decimals: more than any price, quantity or fee is entered with.
+const _inputDecimals = 10;
 
 /// Annual interest rate, Turkish style with a leading sign: 42 → `%42,0`.
-String rate(num v) => '%${_signed(_n1.format(v.abs()), v)}';
+String rate(num v) => '%${_fmt(_n1, v, 1)}';
 
 /// Quantity with up to [maxDecimals] decimals: whole coins 0, crypto 8, others 4.
 String quantity(num v, {int maxDecimals = 4}) {
-  final f = switch (maxDecimals) {
-    0 => _n0,
-    2 => _n2,
-    8 => _n8,
-    _ => _n4,
+  final (f, d) = switch (maxDecimals) {
+    0 => (_n0, 0),
+    2 => (_n2, 2),
+    8 => (_n8, 8),
+    _ => (_n4, 4),
   };
-  return _signed(f.format(v.abs()), v);
+  return _fmt(f, v, d);
 }
 
 /// `21.10.2026`

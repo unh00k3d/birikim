@@ -196,27 +196,38 @@ class _Header extends StatelessWidget {
           container: true,
           child: Text(name, style: display(30, c.ink, height: 1.1)),
         ),
-        Text(subtitle, style: ui(14, FontWeight.w500, c.inkMuted)),
-        Padding(
-          padding: const EdgeInsets.only(top: _headerGap),
-          // Shrinks rather than breaking the figure with large text.
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: Text(value, style: display(40, c.ink, height: 1.1, ls: -0.02)),
+        // Its own node, read after the name; left loose, the figures became
+        // the label of the enclosing node and were read before the heading.
+        Semantics(
+          container: true,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: _headerGap,
+            children: [
+              Text(subtitle, style: ui(14, FontWeight.w500, c.inkMuted)),
+              Padding(
+                padding: const EdgeInsets.only(top: _headerGap),
+                // Shrinks rather than breaking the figure with large text.
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(value, style: display(40, c.ink, height: 1.1, ls: -0.02)),
+                ),
+              ),
+              gainLine,
+              if (alert != null)
+                Container(
+                  width: double.infinity,
+                  padding: _alertPad,
+                  decoration: BoxDecoration(
+                    color: c.negativeBg,
+                    borderRadius: BorderRadius.circular(_alertRadius),
+                  ),
+                  child: Text(alert!, style: ui(13, FontWeight.w500, c.negativeInk)),
+                ),
+            ],
           ),
         ),
-        gainLine,
-        if (alert != null)
-          Container(
-            width: double.infinity,
-            padding: _alertPad,
-            decoration: BoxDecoration(
-              color: c.negativeBg,
-              borderRadius: BorderRadius.circular(_alertRadius),
-            ),
-            child: Text(alert!, style: ui(13, FontWeight.w500, c.negativeInk)),
-          ),
       ],
     );
   }
@@ -236,7 +247,7 @@ class _MarketStats extends StatelessWidget {
     final vm = context.watch<PortfolioViewModel>();
     final c = context.colors;
     final r = result;
-    final sold = r.realised != 0;
+    final sold = r.sold;
     final i = holding.instrument;
     // A failed live price falls back to the last known one; date it by
     // when that was fetched, not by this refresh (handoff S3, screen 35).
@@ -270,6 +281,8 @@ class _MarketStats extends StatelessWidget {
         BirikimStat(
           label: 'Gerçekleşen',
           value: sold ? f.signedMoney(vm.toUnit(r.realised, unit), unit) : '—',
+          // No sales: "Satış yok" says it; the "—" is not "hesaplanamadı".
+          valueSemantics: sold ? null : '',
           valueColor: sold ? c.gain(r.realised) : null,
           note: sold ? 'Geçmiş satışlardan' : 'Satış yok',
         ),
@@ -390,10 +403,14 @@ class _MaturityProgress extends StatelessWidget {
                   ),
                 ),
               ),
+              // Its own node, so it is read after the heading, not before.
               if (d != null)
-                Text(
-                  matured ? 'Vadesi doldu' : '${f.n0(d.daysLeft)} gün kaldı',
-                  style: label.copyWith(color: matured ? c.negative : c.ink),
+                Semantics(
+                  container: true,
+                  child: Text(
+                    matured ? 'Vadesi doldu' : '${f.n0(d.daysLeft)} gün kaldı',
+                    style: label.copyWith(color: matured ? c.negative : c.ink),
+                  ),
                 ),
             ],
           ),

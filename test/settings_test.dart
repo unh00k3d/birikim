@@ -10,6 +10,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'support/reading_order.dart';
+
 /// Pumps S6 inside an app whose theme follows [PreferencesViewModel], as in
 /// `BirikimApp`, starting from the given stored preferences.
 Future<void> pumpSettings(WidgetTester tester, [Map<String, Object> stored = const {}]) async {
@@ -121,5 +123,13 @@ void main() {
     await pumpSettings(tester);
     expect(selectedTheme(tester), ThemeMode.system);
     expect(brightness(tester), Brightness.dark);
+  });
+
+  testWidgets('"Tema" is read with its control, after the unit rows', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await pumpSettings(tester);
+    expectReadBefore(tester, 'Gram altın', 'Tema');
+    expectReadBefore(tester, 'Tema', 'Sistem');
+    semantics.dispose();
   });
 }

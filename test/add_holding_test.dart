@@ -333,6 +333,19 @@ void main() {
     });
   });
 
+  testWidgets('the search field is its own node, not the list around it', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await _pumpS4(tester);
+    await tester.tap(find.text('Kripto'));
+    await tester.pumpAndSettle();
+    final field = tester.getSemantics(find.byType(TextField));
+    expect(field.label, contains('Kripto ara'));
+    expect(field.label, isNot(contains('Bitcoin')));
+    expect(field.childrenCount, 0);
+    expect(field.rect.height, lessThan(BirikimSize.input));
+    semantics.dispose();
+  });
+
   group('S4 — fund and stock search', () {
     Future<_Opened> pumpSearch(WidgetTester tester, String type, _FakeCatalog catalog) async {
       tester.view.physicalSize = const Size(400, 2400);
