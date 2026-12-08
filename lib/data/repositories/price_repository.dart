@@ -22,7 +22,9 @@ abstract class PriceRepository {
   /// Daily ₺ history for one instrument (charts, past-date prices).
   Future<PriceHistory> history(String instrumentId, {DateTime? from});
 
-  /// Downloads / appends history (stage 4, US-7.2).
+  /// Downloads the missing daily history (US-7.2), at most once a day; a
+  /// no-op without a local database. Slow (rate-limited sources), so don't
+  /// await it on the UI path. Never throws.
   Future<void> syncHistory();
 }
 

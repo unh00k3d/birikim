@@ -171,6 +171,11 @@ class PortfolioViewModel extends ChangeNotifier {
           },
         );
       }
+      // Live prices arrived: time to fill in the history, in the background
+      // (the repository runs it at most once a day).
+      if (snap.prices.keys.any((id) => !snap.failed.contains(id))) {
+        unawaited(prices.syncHistory().catchError((Object _) {}));
+      }
       return _allHeldFailed(snap) ? RefreshOutcome.failed : RefreshOutcome.updated;
     } catch (_) {
       return RefreshOutcome.failed; // PriceRepository shouldn't throw; keep the old prices

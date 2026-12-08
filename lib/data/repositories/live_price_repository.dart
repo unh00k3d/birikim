@@ -1,7 +1,9 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+import '../../domain/models/asset_type.dart';
 import '../../domain/models/day.dart';
 import '../../domain/models/instrument.dart';
 import '../../domain/models/price_snapshot.dart';
@@ -30,7 +32,10 @@ class LivePriceRepository implements PriceRepository {
     TefasApi? tefas,
     StockApi? stocks,
     FirebaseFirestore? sharedCache,
-  }) : _truncgil = truncgil ?? TruncgilApi(),
+    DateTime Function()? now,
+    this.historyPause = const Duration(seconds: 6),
+  }) : _now = now ?? DateTime.now,
+       _truncgil = truncgil ?? TruncgilApi(),
        _coingecko = coingecko ?? CoinGeckoApi(),
        _frankfurter = frankfurter ?? FrankfurterApi(),
        _tefas = tefas ?? TefasApi(),
@@ -40,11 +45,36 @@ class LivePriceRepository implements PriceRepository {
   final AppDatabase? db;
   final TruncgilApi _truncgil;
   final CoinGeckoApi _coingecko;
-  // ignore: unused_field
-  final FrankfurterApi _frankfurter; // used by syncHistory (TODO)
+  final FrankfurterApi _frankfurter;
   final TefasApi _tefas;
   final StockApi _stocks;
   final FirebaseFirestore? _fs;
+  final DateTime Function() _now;
+
+  /// Wait between CoinGecko history calls: its free tier allows only a few
+  /// calls a minute, and the live refresh needs one too.
+  final Duration historyPause;
+
+  /// Days of history kept for the charts (CoinGecko's free-tier limit).
+  static const historyDays = 365;
+
+  /// A history this many days short of [historyDays] still counts as
+  /// complete (e.g. the year began on a weekend without an ECB rate).
+  static const _coverageSlack = Duration(days: 7);
+
+  /// CoinGecko id of PAX Gold: one token is one troy ounce of gold.
+  static const paxGoldId = 'pax-gold';
+  static const troyOunceGrams = 31.1035;
+
+  /// Silver: PAX Gold says nothing about it, so it has no history.
+  static const silverId = 'gumus';
+
+  /// The day [syncHistory] last ran for crypto and FX and for gold, and
+  /// the run in progress. Gold waits for today's live gram price, so it
+  /// counts as done only once it had one.
+  String? _historySyncedOn;
+  String? _goldSyncedOn;
+  Future<void>? _historySync;
 
   /// Last known prices when there is no sqflite (memory backend).
   final _memory = <String, LatestPrice>{};
@@ -78,7 +108,7 @@ class LivePriceRepository implements PriceRepository {
 
   @override
   Future<PriceSnapshot> refresh({Set<String> listed = const {}}) async {
-    final now = DateTime.now();
+    final now = _now();
     // All sources at once, so a slow one doesn't add to the others' wait.
     final (truncgil, coingecko, funds) = await (
       _fetchTruncgil(),
@@ -90,6 +120,7 @@ class LivePriceRepository implements PriceRepository {
 
     if (live.isNotEmpty) {
       await _saveLatest(live, now, days: days);
+      await _appendHistory(live, now, listed: days.keys.toSet());
       // Not awaited: offline, Firestore only resolves once it is back online.
       unawaited(_writeSharedCache(live, now));
     }
@@ -131,7 +162,7 @@ class LivePriceRepository implements PriceRepository {
     if (got.isNotEmpty) {
       await _saveLatest(
         {for (final e in got.entries) e.key: e.value.price},
-        DateTime.now(),
+        _now(),
         days: {for (final e in got.entries) e.key: e.value.day},
       );
     }
@@ -191,15 +222,180 @@ class LivePriceRepository implements PriceRepository {
         : await db!.loadHistory(instrumentId, fromDay: from == null ? null : isoDay(from)),
   );
 
-  /// TODO(US-5.2): backfill daily history into sqflite for the charts.
-  /// - crypto: CoinGecko market_chart (365 days)
-  /// - USD/EUR/GBP: Frankfurter time series
-  /// - gold: CoinGecko `pax-gold` (₺ per troy oz) / 31.1035, rescaled so the
-  ///   last day equals Truncgil's gram price; coins = gram history × (coin
-  ///   price / gram price) today
-  /// Also append today's live price on every successful refresh.
+  /// Downloads the daily history the charts need (US-7.2) into sqflite, in
+  /// the background: at most once a day, and incremental — an instrument
+  /// with every day up to yesterday stored makes no request. Sources:
+  /// - crypto: CoinGecko market_chart (up to 365 days)
+  /// - USD/EUR/GBP: Frankfurter (ECB, business days; weekends and holidays
+  ///   carry the previous rate forward)
+  /// - gold: CoinGecko `pax-gold` (₺ per troy oz) / 31.1035, rescaled so
+  ///   today equals Truncgil's gram price; coins and bilezik = gram history ×
+  ///   (their price / gram price) today. Silver has no history source.
+  /// Today's row comes from the live price ([refresh]), so a download never
+  /// writes today or overwrites a day already stored. A source that fails
+  /// leaves its instruments' history as it was; a day it has no point for
+  /// takes the previous day's. Gold waits for today's gram price: a call
+  /// before it arrived leaves gold to the next call. Never throws.
   @override
-  Future<void> syncHistory() async {}
+  Future<void> syncHistory() {
+    final db = this.db;
+    final today = isoDay(_now());
+    if (db == null || (_historySyncedOn == today && _goldSyncedOn == today)) {
+      return Future.value();
+    }
+    return _historySync ??=
+        _syncHistory(db, parseDay(today), cryptoAndFx: _historySyncedOn != today)
+            .catchError((Object _) {}) // e.g. a database error: try again tomorrow
+            .whenComplete(() {
+              _historySyncedOn = today;
+              _historySync = null;
+            });
+  }
+
+  Future<void> _syncHistory(AppDatabase db, DateTime today, {required bool cryptoAndFx}) async {
+    // CoinGecko's free tier allows only a few calls a minute; a gold-only
+    // run comes right after the live refresh's call, so it waits too.
+    var calls = cryptoAndFx ? 0 : 1;
+    Future<T> coingecko<T>(Future<T> Function() call) async {
+      if (calls++ > 0) await Future<void>.delayed(historyPause);
+      return call();
+    }
+
+    for (final i in instruments.where((i) => cryptoAndFx && i.source == PriceSource.coingecko)) {
+      final from = await _historyFrom(db, i.id, today);
+      if (from == null) continue;
+      try {
+        final byDay = await coingecko(
+          () => _coingecko.fetchDailyHistory(i.sourceKey!, days: _chartDays(from, today)),
+        );
+        await db.saveHistory(i.id, _carryForward(byDay, from, today), replace: false);
+      } catch (_) {
+        // try again tomorrow; stored days stay as they are
+      }
+    }
+
+    for (final id in cryptoAndFx ? const ['USD', 'EUR', 'GBP'] : const <String>[]) {
+      final from = await _historyFrom(db, id, today);
+      if (from == null) continue;
+      try {
+        final yesterday = today.subtract(const Duration(days: 1));
+        // A week earlier, so a range starting on a holiday has a rate to carry.
+        final rates = await _frankfurter.fetchDailyHistory(
+          id,
+          from.subtract(const Duration(days: 7)),
+          yesterday,
+        );
+        await db.saveHistory(id, _carryForward(rates, from, today), replace: false);
+      } catch (_) {}
+    }
+
+    try {
+      await _syncGold(db, today, (call) => coingecko(call));
+    } catch (_) {}
+  }
+
+  /// Gram gold from PAX Gold, rescaled to Truncgil's gram price today; the
+  /// other gold instruments follow the stored gram history by today's
+  /// price ratio, each over its own missing days, so one missing from an
+  /// earlier feed still gets its year. Needs today's live gram price;
+  /// without it, gold is left to the next call.
+  Future<void> _syncGold(
+    AppDatabase db,
+    DateTime today,
+    Future<Map<String, double>> Function(Future<Map<String, double>> Function()) coingecko,
+  ) async {
+    final latest = await db.loadLatest();
+    bool fresh(String id) => latest[id] != null && isoDay(latest[id]!.fetchedAt) == isoDay(_now());
+    if (!fresh(gramGoldId)) return;
+    _goldSyncedOn = isoDay(today);
+    final gramToday = latest[gramGoldId]!.price;
+    final from = await _historyFrom(db, gramGoldId, today);
+    if (from != null) {
+      try {
+        final pax = await coingecko(
+          () => _coingecko.fetchDailyHistory(paxGoldId, days: _chartDays(from, today)),
+        );
+        if (pax.isNotEmpty) {
+          // The last point is CoinGecko's current price, i.e. today.
+          final paxNow = pax[pax.keys.reduce((a, b) => a.compareTo(b) > 0 ? a : b)]!;
+          final scale = gramToday / (paxNow / troyOunceGrams);
+          await db.saveHistory(gramGoldId, {
+            for (final e in _carryForward(pax, from, today).entries)
+              e.key: e.value / troyOunceGrams * scale,
+          }, replace: false);
+        }
+      } catch (_) {
+        // try again tomorrow; the coins still follow the stored gram days
+      }
+    }
+    Map<String, double>? gram;
+    for (final i in instruments) {
+      if (i.type != AssetType.gold || i.id == gramGoldId || i.id == silverId) continue;
+      if (!fresh(i.id)) continue;
+      final coinFrom = await _historyFrom(db, i.id, today);
+      if (coinFrom == null) continue;
+      gram ??= await db.loadHistory(gramGoldId);
+      final ratio = latest[i.id]!.price / gramToday;
+      await db.saveHistory(i.id, {
+        for (final e in _between(gram, coinFrom, today).entries) e.key: e.value * ratio,
+      }, replace: false);
+    }
+  }
+
+  /// The first day to download for [id], or null when its history has
+  /// every day up to yesterday. History that doesn't go back about a year
+  /// (e.g. only the live prices of the last few days) gets the whole year;
+  /// otherwise the download starts at the first missing day, so a day the
+  /// live price was stored but the download failed leaves no hole behind it.
+  Future<DateTime?> _historyFrom(AppDatabase db, String id, DateTime today) async {
+    final range = await db.historyRange(id, before: isoDay(today));
+    final yearAgo = today.subtract(const Duration(days: historyDays));
+    if (range == null || parseDay(range.first).isAfter(yearAgo.add(_coverageSlack))) return yearAgo;
+    final stored = (await db.loadHistory(id, fromDay: range.first)).keys.toSet();
+    for (var d = parseDay(range.first); d.isBefore(today); d = d.add(const Duration(days: 1))) {
+      if (!stored.contains(isoDay(d))) return d;
+    }
+    return null;
+  }
+
+  /// The days of [byDay] from [from] up to, not including, [today].
+  static Map<String, double> _between(Map<String, double> byDay, DateTime from, DateTime today) {
+    final (a, b) = (isoDay(from), isoDay(today));
+    return {
+      for (final e in byDay.entries)
+        if (e.key.compareTo(a) >= 0 && e.key.compareTo(b) < 0) e.key: e.value,
+    };
+  }
+
+  /// One rate per calendar day from [from] up to, not including, [today]:
+  /// a day without an ECB rate (weekend, holiday) takes the previous one.
+  static Map<String, double> _carryForward(
+    Map<String, double> rates,
+    DateTime from,
+    DateTime today,
+  ) {
+    final days = rates.keys.toList()..sort();
+    final out = <String, double>{};
+    double? last;
+    var next = 0;
+    for (
+      var d = parseDay(days.isEmpty ? isoDay(from) : days.first);
+      d.isBefore(today);
+      d = d.add(const Duration(days: 1))
+    ) {
+      final key = isoDay(d);
+      while (next < days.length && days[next].compareTo(key) <= 0) {
+        last = rates[days[next++]];
+      }
+      if (last != null && !d.isBefore(from)) out[key] = last;
+    }
+    return out;
+  }
+
+  /// CoinGecko's `days` for daily points from [from] on: one more than the
+  /// days in between, since the window ends now, not at midnight.
+  static int _chartDays(DateTime from, DateTime today) =>
+      min(daysBetween(from, today) + 1, historyDays);
 
   Future<void> _writeSharedCache(Map<String, double> prices, DateTime at) async {
     if (_fs == null) return;
@@ -213,13 +409,28 @@ class LivePriceRepository implements PriceRepository {
     }
   }
 
+  /// Today's live prices as today's history row (charts need every day).
+  /// Funds and stocks are left out: their history is a later step.
+  Future<void> _appendHistory(
+    Map<String, double> live,
+    DateTime now, {
+    required Set<String> listed,
+  }) async {
+    if (db == null) return;
+    try {
+      await db!.saveDay(isoDay(now), {
+        for (final e in live.entries)
+          if (!listed.contains(e.key)) e.key: e.value,
+      });
+    } catch (_) {
+      // history is best-effort; the prices are already saved
+    }
+  }
+
   Future<({Map<String, double> prices, DateTime updatedAt})?> _readSharedCache() async {
     if (_fs == null) return null;
     try {
-      final snap = await _fs
-          .doc('prices/${isoDay(DateTime.now())}')
-          .get()
-          .timeout(_sharedCacheTimeout);
+      final snap = await _fs.doc('prices/${isoDay(_now())}').get().timeout(_sharedCacheTimeout);
       final data = snap.data();
       if (data == null) return null;
       return (

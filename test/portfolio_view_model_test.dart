@@ -9,16 +9,17 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'support/dashboard_harness.dart';
 
-PortfolioViewModel newViewModel(FakePriceRepository prices) => PortfolioViewModel(
-  uid: 'local',
-  portfolio: InMemoryPortfolioRepository(
-    holdings: sampleHoldings,
-    transactions: sampleTransactions,
-  ),
-  prices: prices,
-  inflation: FakeInflationRepository(syntheticTufe()),
-  connectivity: FakeConnectivity(),
-);
+PortfolioViewModel newViewModel(FakePriceRepository prices, {bool offline = false}) =>
+    PortfolioViewModel(
+      uid: 'local',
+      portfolio: InMemoryPortfolioRepository(
+        holdings: sampleHoldings,
+        transactions: sampleTransactions,
+      ),
+      prices: prices,
+      inflation: FakeInflationRepository(syntheticTufe()),
+      connectivity: FakeConnectivity(offline: offline),
+    );
 
 void main() {
   test('a refresh that finishes after dispose is ignored', () async {
@@ -83,5 +84,33 @@ void main() {
     repo.pending = null;
     await vm.refreshPrices();
     expect(vm.priceSnapshot['stock:SAHOL'], 95.4);
+  });
+
+  group('price history (US-7.2)', () {
+    test('is synced in the background after a refresh with live prices', () async {
+      final repo = FakePriceRepository(samplePrices());
+      final vm = newViewModel(repo);
+      addTearDown(vm.dispose);
+      await vm.refreshPrices();
+      expect(repo.historySyncs, greaterThan(0));
+    });
+
+    test('is not synced when every price failed', () async {
+      final failed = samplePrices();
+      final repo = FakePriceRepository(samplePrices(failed: failed.prices.keys.toSet()));
+      final vm = newViewModel(repo);
+      addTearDown(vm.dispose);
+      await vm.refreshPrices();
+      expect(repo.historySyncs, 0);
+    });
+
+    test('is not synced offline', () async {
+      final repo = FakePriceRepository(samplePrices());
+      final vm = newViewModel(repo, offline: true);
+      addTearDown(vm.dispose);
+      await Future<void>.delayed(Duration.zero); // connectivity checked
+      expect(await vm.refreshPrices(), RefreshOutcome.offline);
+      expect(repo.historySyncs, 0);
+    });
   });
 }

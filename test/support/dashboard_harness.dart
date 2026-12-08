@@ -82,8 +82,11 @@ class FakePriceRepository implements PriceRepository {
   Future<PriceHistory> history(String instrumentId, {DateTime? from}) async =>
       PriceHistory(instrumentId, const {});
 
+  /// Number of [syncHistory] calls so far.
+  int historySyncs = 0;
+
   @override
-  Future<void> syncHistory() async {}
+  Future<void> syncHistory() async => historySyncs++;
 }
 
 class FakeInflationRepository implements InflationRepository {

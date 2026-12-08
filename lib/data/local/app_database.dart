@@ -130,16 +130,51 @@ class AppDatabase {
     };
   }
 
-  Future<void> saveHistory(String instrumentId, Map<String, double> byDay) async {
+  /// Stores daily prices of one instrument. With [replace] false, days
+  /// already stored are kept (a download never overwrites a live price).
+  Future<void> saveHistory(
+    String instrumentId,
+    Map<String, double> byDay, {
+    bool replace = true,
+  }) async {
     final batch = db.batch();
     byDay.forEach(
       (day, price) => batch.insert('price_history', {
         'instrument_id': instrumentId,
         'day': day,
         'price_try': price,
+      }, conflictAlgorithm: replace ? ConflictAlgorithm.replace : ConflictAlgorithm.ignore),
+    );
+    await batch.commit(noResult: true);
+  }
+
+  /// Today's price of each instrument in [prices] as its history row for
+  /// [day], replacing an earlier one from the same day.
+  Future<void> saveDay(String day, Map<String, double> prices) async {
+    final batch = db.batch();
+    prices.forEach(
+      (id, price) => batch.insert('price_history', {
+        'instrument_id': id,
+        'day': day,
+        'price_try': price,
       }, conflictAlgorithm: ConflictAlgorithm.replace),
     );
     await batch.commit(noResult: true);
+  }
+
+  /// First and last stored day of [instrumentId]'s history before [before]
+  /// (`YYYY-MM-DD`), or null if there is none.
+  Future<({String first, String last})?> historyRange(
+    String instrumentId, {
+    required String before,
+  }) async {
+    final rows = await db.rawQuery(
+      'SELECT MIN(day) AS first, MAX(day) AS last FROM price_history '
+      'WHERE instrument_id = ? AND day < ?',
+      [instrumentId, before],
+    );
+    final r = rows.single;
+    return r['first'] == null ? null : (first: r['first'] as String, last: r['last'] as String);
   }
 
   /// `YYYY-MM-DD` → price, ascending, optionally from [fromDay].
