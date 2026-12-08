@@ -22,6 +22,12 @@ class AppConfig {
   /// screens can be built against realistic data.
   static const seedSample = bool.fromEnvironment('SEED_SAMPLE', defaultValue: true);
 
+  /// The sqflite backend holds the user's real portfolio, so it starts
+  /// empty and only gets the sample (once, into an empty database) when
+  /// `SEED_SAMPLE=true` is passed explicitly.
+  static const seedSampleIntoSqlite =
+      bool.hasEnvironment('SEED_SAMPLE') && bool.fromEnvironment('SEED_SAMPLE');
+
   static bool get usesFirebase => backend == Backend.firebase;
 
   /// Sign-in (S1) only exists once Firebase is in.

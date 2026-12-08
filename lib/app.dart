@@ -18,6 +18,7 @@ import 'data/repositories/live_price_repository.dart';
 import 'data/repositories/portfolio_repository.dart';
 import 'data/repositories/price_repository.dart';
 import 'data/repositories/settings_repository.dart';
+import 'data/repositories/sqlite_portfolio_repository.dart';
 import 'data/sample/sample_portfolio.dart';
 import 'domain/models/holding.dart';
 import 'ui/add_holding/add_holding_screen.dart';
@@ -57,8 +58,15 @@ class BirikimApp extends StatelessWidget {
         Provider<PortfolioRepository>(
           create: (_) => switch (AppConfig.backend) {
             Backend.firebase => FirestorePortfolioRepository(),
-            // TODO(stage 4): SqlitePortfolioRepository(db!)
-            Backend.sqlite || Backend.memory =>
+            Backend.sqlite =>
+              AppConfig.seedSampleIntoSqlite
+                  ? SqlitePortfolioRepository(
+                      db!,
+                      seedHoldings: sampleHoldings,
+                      seedTransactions: sampleTransactions,
+                    )
+                  : SqlitePortfolioRepository(db!),
+            Backend.memory =>
               AppConfig.seedSample
                   ? InMemoryPortfolioRepository(
                       holdings: sampleHoldings,

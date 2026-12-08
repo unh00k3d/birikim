@@ -7,7 +7,7 @@ import '../../domain/models/portfolio_transaction.dart';
 /// | Stage | Implementation |
 /// |---|---|
 /// | 1–3 | [InMemoryPortfolioRepository] (lost on restart) |
-/// | 4   | `SqlitePortfolioRepository` (TODO, docs/08-roadmap.md) |
+/// | 4   | `SqlitePortfolioRepository` (kept on the device) |
 /// | 5+  | `FirestorePortfolioRepository` (sync + offline) |
 ///
 /// Adds, updates and transaction deletes complete once the change is stored
