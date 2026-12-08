@@ -16,7 +16,8 @@ import 'price_repository.dart';
 /// Live prices (stage 2+) with fallback. Order of preference per instrument:
 /// 1. live API (Truncgil / CoinGecko / TEFAS / İş Yatırım)
 /// 2. today's shared Firestore cache `prices/{YYYY-MM-DD}` — when [sharedCache] is set (stage 5)
-/// 3. last known price — sqflite when [db] is set (stage 4), else memory
+/// 3. last known price — sqflite when [db] is set (stage 4), else memory;
+///    funds and stocks keep the day their price is for
 ///
 /// Successful live fetches are written to sqflite and to the shared cache, so
 /// other users can fall back to them if an API is down.
@@ -45,23 +46,34 @@ class LivePriceRepository implements PriceRepository {
   final StockApi _stocks;
   final FirebaseFirestore? _fs;
 
-  /// Last known prices when there is no sqflite yet (stages 2–3).
-  final _memory = <String, ({double price, DateTime fetchedAt})>{};
+  /// Last known prices when there is no sqflite (memory backend).
+  final _memory = <String, LatestPrice>{};
 
-  Future<Map<String, ({double price, DateTime fetchedAt})>> _loadLatest() async =>
+  Future<Map<String, LatestPrice>> _loadLatest() async =>
       db == null ? Map.of(_memory) : db!.loadLatest();
 
-  Future<void> _saveLatest(Map<String, double> prices, DateTime at) async {
-    if (db != null) return db!.saveLatest(prices, at);
-    prices.forEach((id, p) => _memory[id] = (price: p, fetchedAt: at));
+  Future<void> _saveLatest(
+    Map<String, double> prices,
+    DateTime at, {
+    Map<String, DateTime> days = const {},
+  }) async {
+    if (db != null) return db!.saveLatest(prices, at, days: days);
+    prices.forEach((id, p) => _memory[id] = (price: p, fetchedAt: at, day: days[id]));
   }
 
+  /// The last known prices, with the day each fund and stock price is for.
+  /// With sqflite they survive a restart, so the dashboard has values at
+  /// once, also offline (US-2.10).
   @override
   Future<PriceSnapshot> loadCached() async {
     final rows = await _loadLatest();
     if (rows.isEmpty) return PriceSnapshot.empty;
     final asOf = rows.values.map((r) => r.fetchedAt).reduce((a, b) => a.isAfter(b) ? a : b);
-    return PriceSnapshot(prices: {for (final e in rows.entries) e.key: e.value.price}, asOf: asOf);
+    return PriceSnapshot(
+      prices: {for (final e in rows.entries) e.key: e.value.price},
+      asOf: asOf,
+      priceDays: {for (final e in rows.entries) e.key: ?e.value.day},
+    );
   }
 
   @override
@@ -77,7 +89,7 @@ class LivePriceRepository implements PriceRepository {
     final days = {for (final e in funds.entries) e.key: e.value.day};
 
     if (live.isNotEmpty) {
-      await _saveLatest(live, now);
+      await _saveLatest(live, now, days: days);
       // Not awaited: offline, Firestore only resolves once it is back online.
       unawaited(_writeSharedCache(live, now));
     }
@@ -100,6 +112,7 @@ class LivePriceRepository implements PriceRepository {
       } else if (cached.containsKey(id)) {
         prices[id] = cached[id]!.price;
         lastKnownAt[id] = cached[id]!.fetchedAt;
+        if (cached[id]!.day case final day?) days[id] = day;
       }
     }
     return PriceSnapshot(
@@ -116,7 +129,11 @@ class LivePriceRepository implements PriceRepository {
   Future<Map<String, ListedPrice>> fetchListed(Set<String> ids) async {
     final got = await _fetchListed(ids);
     if (got.isNotEmpty) {
-      await _saveLatest({for (final e in got.entries) e.key: e.value.price}, DateTime.now());
+      await _saveLatest(
+        {for (final e in got.entries) e.key: e.value.price},
+        DateTime.now(),
+        days: {for (final e in got.entries) e.key: e.value.day},
+      );
     }
     return got;
   }

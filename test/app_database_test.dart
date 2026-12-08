@@ -26,19 +26,36 @@ void main() {
     );
   });
 
-  test('v1 → v2 keeps the cached prices and adds the portfolio tables', () async {
+  test('v1 → current keeps the cached prices and adds the portfolio tables', () async {
     final path = dbPath(await tempDbDir(addTearDown));
     await createV1Database(factory, path);
 
     final db = await AppDatabase.open(path: path, factory: factory);
     addTearDown(db.close);
 
-    expect(await db.db.getVersion(), 2);
+    expect(await db.db.getVersion(), AppDatabase.version);
     expect(await _tables(db.db), containsAll(['holdings', 'transactions']));
     final latest = await db.loadLatest();
     expect(latest['gram']!.price, 5800.5);
     expect(latest['gram']!.fetchedAt, DateTime.fromMillisecondsSinceEpoch(1));
+    expect(latest['gram']!.day, isNull);
     expect(await db.loadHistory('gram'), {'2026-10-20': 5700.0});
+  });
+
+  test('a cached fund price keeps the day it is for', () async {
+    final path = dbPath(await tempDbDir(addTearDown));
+    final db = await AppDatabase.open(path: path, factory: factory);
+    addTearDown(db.close);
+
+    final at = DateTime(2026, 11, 21, 9, 30);
+    await db.saveLatest(
+      {'fund:KLU': 5.280645, 'gram': 6593.5},
+      at,
+      days: {'fund:KLU': DateTime.utc(2026, 11, 20)},
+    );
+    final latest = await db.loadLatest();
+    expect(latest['fund:KLU'], (price: 5.280645, fetchedAt: at, day: DateTime.utc(2026, 11, 20)));
+    expect(latest['gram']!.day, isNull);
   });
 
   test('deleting a holding removes its transactions (foreign keys on)', () async {

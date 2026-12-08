@@ -4,6 +4,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:birikim/data/local/app_database.dart';
 import 'package:birikim/data/remote/coingecko_api.dart';
 import 'package:birikim/data/remote/http_retry.dart';
 import 'package:birikim/data/remote/stock_api.dart';
@@ -14,6 +15,8 @@ import 'package:birikim/domain/models/instrument.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+
+import 'support/ffi_database.dart';
 
 const fast = RetryPolicy(timeout: Duration(milliseconds: 50), backoff: Duration.zero);
 
@@ -94,7 +97,8 @@ class FakeServer {
     return a.respond();
   });
 
-  LivePriceRepository repository() => LivePriceRepository(
+  LivePriceRepository repository({AppDatabase? db}) => LivePriceRepository(
+    db: db,
     truncgil: TruncgilApi(client: client, policy: fast),
     coingecko: CoinGeckoApi(client: client, policy: fast),
     tefas: TefasApi(client: client, policy: fast),
@@ -347,5 +351,73 @@ void main() {
       expect(snap.prices['stock:ASELS'], 327.0);
       expect(snap.failed, {'stock:ASELS'});
     });
+  });
+
+  group('last known prices in sqflite (US-2.10)', () {
+    final factory = ffiFactory();
+    late String path;
+    setUp(() async => path = dbPath(await tempDbDir(addTearDown)));
+
+    DateTime toMs(DateTime t) => DateTime.fromMillisecondsSinceEpoch(t.millisecondsSinceEpoch);
+
+    Future<AppDatabase> open() async {
+      final db = await AppDatabase.open(path: path, factory: factory);
+      addTearDown(db.close);
+      return db;
+    }
+
+    test('prices and fund and stock days survive a restart', () async {
+      final db = await open();
+      final first = await server.repository(db: db).refresh(listed: {'fund:KLU', 'stock:ASELS'});
+      await db.close();
+
+      // A new app run: new database connection, new repository, no network.
+      server
+        ..truncgil = Answer.status(500)
+        ..coingecko = Answer.status(500);
+      final cached = await server.repository(db: await open()).loadCached();
+      expect(cached.prices, first.prices);
+      expect(cached.asOf, toMs(first.asOf)); // stored to the millisecond
+      expect(cached.failed, isEmpty);
+      expect(cached.priceDays, {
+        'fund:KLU': DateTime.utc(2026, 11, 20),
+        'stock:ASELS': DateTime.utc(2026, 11, 20),
+      });
+      expect(server.requests.where((r) => r.url.host == 'finans.truncgil.com'), hasLength(1));
+    });
+
+    test('after a restart a failed refresh falls back to the stored prices', () async {
+      final db = await open();
+      final first = await server.repository(db: db).refresh(listed: {'fund:KLU'});
+      await db.close();
+
+      server
+        ..truncgil = Answer.status(500)
+        ..coingecko = Answer.status(500)
+        ..tefas = Answer.status(500);
+      final snap = await server.repository(db: await open()).refresh(listed: {'fund:KLU'});
+      expect(snap.prices, first.prices);
+      expect(snap.failed, {...priced, 'fund:KLU'});
+      expect(snap.lastKnownAt['gram'], toMs(first.asOf));
+      expect(snap.asOf, toMs(first.asOf));
+      expect(snap.priceDays['fund:KLU'], DateTime.utc(2026, 11, 20));
+    });
+
+    test('a stock fetched on its own is stored with its day', () async {
+      final db = await open();
+      await server.repository(db: db).fetchListed({'stock:ASELS'});
+      final cached = await server.repository(db: db).loadCached();
+      expect(cached.prices, {'stock:ASELS': 327.0});
+      expect(cached.priceDays, {'stock:ASELS': DateTime.utc(2026, 11, 20)});
+    });
+  });
+
+  test('memory cache: a failed fund keeps the day of its last price', () async {
+    final repo = server.repository();
+    await repo.refresh(listed: {'fund:KLU'});
+    server.tefas = Answer.status(503);
+    final snap = await repo.refresh(listed: {'fund:KLU'});
+    expect(snap.priceDays['fund:KLU'], DateTime.utc(2026, 11, 20));
+    expect((await repo.loadCached()).priceDays['fund:KLU'], DateTime.utc(2026, 11, 20));
   });
 }

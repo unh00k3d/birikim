@@ -1,6 +1,12 @@
 import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
 
+import '../../domain/models/day.dart';
+
+/// A cached latest price: when it was fetched and, for funds and stocks,
+/// the day it is for (UTC midnight).
+typedef LatestPrice = ({double price, DateTime fetchedAt, DateTime? day});
+
 /// Local sqflite database (`birikim.db`): the portfolio (holdings and
 /// transactions, used by `SqlitePortfolioRepository`), last known prices
 /// (offline use) and daily price history (charts). Schema:
@@ -10,8 +16,9 @@ class AppDatabase {
 
   final Database db;
 
-  /// v1: price tables. v2: holdings and transactions.
-  static const version = 2;
+  /// v1: price tables. v2: holdings and transactions. v3: the day a
+  /// cached fund or stock price is for.
+  static const version = 3;
 
   /// Opens (creating or migrating) the database at [path], by default
   /// `birikim.db` in the app's database folder. Tests pass an ffi [factory].
@@ -28,8 +35,11 @@ class AppDatabase {
           await _createPortfolioTables(db);
         },
         onUpgrade: (db, oldVersion, _) async {
-          // Adds tables only, so the cached prices are kept.
+          // Adds tables and columns only, so the cached prices are kept.
           if (oldVersion < 2) await _createPortfolioTables(db);
+          if (oldVersion < 3) {
+            await db.execute('ALTER TABLE price_latest ADD COLUMN price_day TEXT');
+          }
         },
       ),
     );
@@ -41,7 +51,8 @@ class AppDatabase {
     CREATE TABLE price_latest (
       instrument_id TEXT PRIMARY KEY,
       price_try     REAL NOT NULL,
-      fetched_at    INTEGER NOT NULL  -- ms since epoch
+      fetched_at    INTEGER NOT NULL, -- ms since epoch
+      price_day     TEXT              -- YYYY-MM-DD, funds and stocks only
     )''');
     await db.execute('''
     CREATE TABLE price_history (
@@ -84,26 +95,37 @@ class AppDatabase {
 
   Future<void> close() => db.close();
 
-  Future<void> saveLatest(Map<String, double> prices, DateTime fetchedAt) async {
+  /// Stores the latest [prices], fetched at [fetchedAt]; [days] gives the
+  /// day a fund or stock price is for (UTC midnight, see `ListedPrice`).
+  Future<void> saveLatest(
+    Map<String, double> prices,
+    DateTime fetchedAt, {
+    Map<String, DateTime> days = const {},
+  }) async {
     final batch = db.batch();
     prices.forEach(
       (id, price) => batch.insert('price_latest', {
         'instrument_id': id,
         'price_try': price,
         'fetched_at': fetchedAt.millisecondsSinceEpoch,
+        'price_day': days[id] == null ? null : isoDay(days[id]!),
       }, conflictAlgorithm: ConflictAlgorithm.replace),
     );
     await batch.commit(noResult: true);
   }
 
-  /// instrumentId → (price, fetchedAt).
-  Future<Map<String, ({double price, DateTime fetchedAt})>> loadLatest() async {
+  /// instrumentId → (price, fetchedAt, day the price is for if known).
+  Future<Map<String, LatestPrice>> loadLatest() async {
     final rows = await db.query('price_latest');
     return {
       for (final r in rows)
         r['instrument_id'] as String: (
           price: r['price_try'] as double,
           fetchedAt: DateTime.fromMillisecondsSinceEpoch(r['fetched_at'] as int),
+          day: switch (r['price_day']) {
+            final String d => parseDay(d),
+            _ => null,
+          },
         ),
     };
   }
