@@ -187,6 +187,7 @@ class _MaterialApp extends StatelessWidget {
             marketPriceOn: (id, day) => portfolio.priceSnapshot[id],
             priceDayOf: (id) => portfolio.priceSnapshot.priceDays[id],
             prices: portfolio,
+            isOffline: () => portfolio.offline,
           );
         },
         child: const TransactionFormScreen(),

@@ -35,7 +35,8 @@ class TransactionFormHarness {
 /// Pumps S5 with [args] over a "Ana sayfa" home page, on the sample portfolio
 /// (or [holdings] / [transactions]) and the sample prices, or [livePrices]
 /// when given: changing its value acts like a price refresh. [priceDays] are
-/// the days fund and stock prices are for. S3 renders as the
+/// the days fund and stock prices are for. [offline] says whether the
+/// device is offline; changing it acts like a connection change. S3 renders as the
 /// text `S3:<holdingId>` and records the row it should flash.
 Future<TransactionFormHarness> pumpTransactionForm(
   WidgetTester tester,
@@ -46,15 +47,19 @@ Future<TransactionFormHarness> pumpTransactionForm(
   Size size = const Size(400, 900),
   ValueNotifier<Map<String, double>>? livePrices,
   Map<String, DateTime> priceDays = const {},
+  ValueNotifier<bool>? offline,
+  InMemoryPortfolioRepository? repository,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
 
-  final repo = InMemoryPortfolioRepository(
-    holdings: holdings ?? sampleHoldings,
-    transactions: transactions ?? sampleTransactions,
-  );
+  final repo =
+      repository ??
+      InMemoryPortfolioRepository(
+        holdings: holdings ?? sampleHoldings,
+        transactions: transactions ?? sampleTransactions,
+      );
   final h = TransactionFormHarness(repo);
   final subs = [
     repo.watchHoldings('local').listen((l) => h.holdings = l),
@@ -91,7 +96,8 @@ Future<TransactionFormHarness> pumpTransactionForm(
               existing: a.holdingId == null ? const [] : h.transactionsOf(a.holdingId!),
               marketPriceOn: (id, _) => (livePrices?.value ?? SamplePriceRepository.prices)[id],
               priceDayOf: (id) => priceDays[id],
-              prices: livePrices,
+              prices: Listenable.merge([livePrices, offline]),
+              isOffline: offline == null ? null : () => offline.value,
             ),
             child: const TransactionFormScreen(),
           );

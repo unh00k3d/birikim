@@ -125,6 +125,9 @@ class SqlitePortfolioRepository implements PortfolioRepository {
   Stream<Object> get writeErrors => _errors.stream;
 
   @override
+  bool get syncsWithServer => false;
+
+  @override
   Stream<List<Holding>> watchHoldings(String uid) => _watch(() async {
     final rows = await _db.query('holdings', orderBy: 'created_at, rowid');
     return List.unmodifiable(rows.map(_holdingFromRow));

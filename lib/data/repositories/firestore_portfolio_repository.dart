@@ -25,6 +25,9 @@ class FirestorePortfolioRepository implements PortfolioRepository {
   @override
   Stream<Object> get writeErrors => _writes.errors;
 
+  @override
+  bool get syncsWithServer => true;
+
   CollectionReference<Map<String, dynamic>> _holdings(String uid) =>
       _db.collection('users/$uid/holdings');
   CollectionReference<Map<String, dynamic>> _txs(String uid) =>

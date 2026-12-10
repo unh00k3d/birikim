@@ -26,15 +26,25 @@ import 'package:shared_preferences/shared_preferences.dart';
 class FakeConnectivity implements Connectivity {
   FakeConnectivity({this.offline = false});
 
-  final bool offline;
+  bool offline;
+  final _changes = StreamController<List<ConnectivityResult>>.broadcast();
 
-  @override
-  Future<List<ConnectivityResult>> checkConnectivity() async => [
+  /// Reports a connection change, as the platform does: [results] (default
+  /// none when [offline], else Wi-Fi).
+  void change({required bool offline, List<ConnectivityResult>? results}) {
+    this.offline = offline;
+    _changes.add(results ?? _results);
+  }
+
+  List<ConnectivityResult> get _results => [
     offline ? ConnectivityResult.none : ConnectivityResult.wifi,
   ];
 
   @override
-  Stream<List<ConnectivityResult>> get onConnectivityChanged => const Stream.empty();
+  Future<List<ConnectivityResult>> checkConnectivity() async => _results;
+
+  @override
+  Stream<List<ConnectivityResult>> get onConnectivityChanged => _changes.stream;
 }
 
 /// Returns [snapshot] at once, for both the cache and a refresh, unless
@@ -135,6 +145,7 @@ Future<PortfolioViewModel> pumpDashboard(
   DisplayUnit unit = DisplayUnit.tryLira,
   Brightness brightness = Brightness.light,
   bool offline = false,
+  FakeConnectivity? connectivity,
   bool settle = true,
 }) async {
   SharedPreferences.setMockInitialValues({'unit': unit.code});
@@ -149,7 +160,7 @@ Future<PortfolioViewModel> pumpDashboard(
         ),
     prices: priceRepository ?? FakePriceRepository(prices ?? samplePrices()),
     inflation: FakeInflationRepository(tufe ?? syntheticTufe()),
-    connectivity: FakeConnectivity(offline: offline),
+    connectivity: connectivity ?? FakeConnectivity(offline: offline),
   );
   addTearDown(vm.dispose);
 

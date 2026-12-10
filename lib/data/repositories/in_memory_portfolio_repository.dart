@@ -43,6 +43,9 @@ class InMemoryPortfolioRepository implements PortfolioRepository {
   Stream<Object> get writeErrors => const Stream.empty();
 
   @override
+  bool get syncsWithServer => false;
+
+  @override
   Stream<List<Holding>> watchHoldings(String uid) => _watch(() => List.unmodifiable(_holdings));
 
   @override

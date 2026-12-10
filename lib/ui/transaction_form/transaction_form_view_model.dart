@@ -56,6 +56,7 @@ class TransactionFormViewModel extends ChangeNotifier {
     required this.marketPriceOn,
     this.priceDayOf,
     this.prices,
+    this.isOffline,
   }) : _repo = repository,
        side = instrumentById(args.instrumentId).type == AssetType.cash
            ? TxSide.buy
@@ -78,6 +79,10 @@ class TransactionFormViewModel extends ChangeNotifier {
   /// Notifies when market prices change (the portfolio's live prices), so an
   /// untouched price follows a refresh that lands while the form is open.
   final Listenable? prices;
+
+  /// True while the device has no connection; [prices] notifies when it
+  /// changes, so the offline note comes and goes with it.
+  final bool Function()? isOffline;
 
   final String uid;
   final TransactionFormArgs args;
@@ -153,6 +158,16 @@ class TransactionFormViewModel extends ChangeNotifier {
     };
   }
 
+  /// The note above "Kaydet" while offline (handoff S5 "Offline note"). A
+  /// backend that syncs says the save goes out on reconnect; one that keeps
+  /// the portfolio on the device only says it is saved.
+  String? get offlineNote {
+    if (!(isOffline?.call() ?? false)) return null;
+    return _repo.syncsWithServer
+        ? 'Çevrimdışısınız. İşlem kaydedilir ve bağlantı gelince otomatik senkronize edilir.'
+        : 'Çevrimdışısınız. İşlem kaydedilir.';
+  }
+
   /// Placeholder of the note field: where funds and stocks are bought is a
   /// bank or broker, not a jeweller.
   String get noteHint => instrument.isListed ? 'ör. Banka' : 'ör. Kuyumcu';
@@ -222,7 +237,9 @@ class TransactionFormViewModel extends ChangeNotifier {
 
   void _onPricesChanged() {
     if (!priceTouched) _prefillPrice();
-    notifyListeners(); // the hint under the price shows the new price too
+    // The hint under the price shows the new price too, and the offline
+    // note follows the connection.
+    notifyListeners();
   }
 
   /// Puts today's market price in the price field; other dates have no

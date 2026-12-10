@@ -249,6 +249,12 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
         ),
       _Summary(vm: vm),
       if (vm.error != null) _ErrorBox(message: vm.error!, shakes: vm.errorCount),
+      if (vm.offlineNote case final note?)
+        // Read out when it appears, like the dashboard's offline chip.
+        Semantics(
+          liveRegion: true,
+          child: Text(note, style: ui(13, FontWeight.w500, c.inkMuted, height: 1.4)),
+        ),
       if (vm.isEditing) BirikimButton.textDanger(label: 'İşlemi sil', onPressed: _delete),
     ];
   }

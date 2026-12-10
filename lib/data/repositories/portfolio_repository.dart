@@ -40,6 +40,10 @@ abstract class PortfolioRepository {
   /// One event per write that was rejected after it had already completed.
   Stream<Object> get writeErrors;
 
+  /// True if writes are sent to a server after they are stored on the
+  /// device, so an offline save waits to be synced (S5's offline note).
+  bool get syncsWithServer;
+
   /// "Hesabı ve tüm verileri sil".
   Future<void> deleteAllUserData(String uid);
 }
