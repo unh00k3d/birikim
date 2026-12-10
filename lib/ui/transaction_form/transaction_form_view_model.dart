@@ -6,6 +6,7 @@ import '../../domain/models/asset_type.dart';
 import '../../domain/models/day.dart';
 import '../../domain/models/instrument.dart';
 import '../../domain/models/portfolio_transaction.dart';
+import '../../domain/models/price_snapshot.dart';
 import '../../domain/services/portfolio_calculator.dart';
 
 /// Arguments for the S5 route.
@@ -57,6 +58,7 @@ class TransactionFormViewModel extends ChangeNotifier {
     this.priceDayOf,
     this.prices,
     this.isOffline,
+    this.pastPriceOn,
   }) : _repo = repository,
        side = instrumentById(args.instrumentId).type == AssetType.cash
            ? TxSide.buy
@@ -74,6 +76,7 @@ class TransactionFormViewModel extends ChangeNotifier {
       _prefillPrice();
     }
     prices?.addListener(_onPricesChanged);
+    _lookUpPastPrice(); // an edited transaction's day: for the hint only
   }
 
   /// Notifies when market prices change (the portfolio's live prices), so an
@@ -94,6 +97,15 @@ class TransactionFormViewModel extends ChangeNotifier {
 
   /// Funds and stocks: the day their latest price is for, or null.
   final DateTime? Function(String instrumentId)? priceDayOf;
+
+  /// The stored price of an instrument on a past day (or the nearest
+  /// earlier day), from the price history; null when there is none.
+  final Future<DayPrice?> Function(String instrumentId, DateTime day)? pastPriceOn;
+
+  /// Past-date prices found so far, by day, and the days being looked up.
+  final _pastPrices = <DateTime, DayPrice>{};
+  final _lookingUp = <DateTime>{};
+  bool _disposed = false;
 
   TxSide side;
   DateTime date;
@@ -138,17 +150,23 @@ class TransactionFormViewModel extends ChangeNotifier {
 
   bool get _isToday => date == dayOnly(DateTime.now());
 
-  /// Today's market price, for the hint under the price; null for other
-  /// dates (no price history yet) or when no price is known.
-  double? get marketPrice => isCash || !_isToday ? null : marketPriceOn(args.instrumentId, date);
+  /// The market price on the chosen date, for the prefill and the hint:
+  /// today's live price, or the stored price of a past day; null when no
+  /// price is known (or not looked up yet).
+  double? get marketPrice {
+    if (isCash) return null;
+    return _isToday ? marketPriceOn(args.instrumentId, date) : _pastPrices[date]?.price;
+  }
 
   /// The line under the price: today's market price for gold, FX and
   /// crypto; the last published price (fund) or close (stock) and its day
-  /// for listed instruments. Null when there is no market price.
+  /// for listed instruments; for a past date, the stored price and the day
+  /// it is for. Null when there is no market price.
   String? get marketHint {
     final p = marketPrice;
     if (p == null) return null;
     final shown = f.price(p, decimals: instrument.priceDecimals);
+    if (!_isToday) return '${f.date(_pastPrices[date]!.day)} tarihli yaklaşık fiyat: $shown.';
     final day = priceDayOf?.call(args.instrumentId);
     final on = day == null ? '' : ' (${f.date(day)})';
     return switch (instrument.type) {
@@ -214,10 +232,13 @@ class TransactionFormViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
-  void setDate(DateTime d) => _set(() {
-    date = dayOnly(d);
-    if (!priceTouched) _prefillPrice();
-  });
+  void setDate(DateTime d) {
+    _set(() {
+      date = dayOnly(d);
+      if (!priceTouched) _prefillPrice();
+    });
+    _lookUpPastPrice();
+  }
 
   void setQuantity(String v) => _set(() => quantityText = v);
   void setPrice(String v) => _set(() {
@@ -237,13 +258,37 @@ class TransactionFormViewModel extends ChangeNotifier {
 
   void _onPricesChanged() {
     if (!priceTouched) _prefillPrice();
+    // A history download may have ended: a past date without a price yet
+    // is looked up again.
+    _lookUpPastPrice();
     // The hint under the price shows the new price too, and the offline
     // note follows the connection.
     notifyListeners();
   }
 
-  /// Puts today's market price in the price field; other dates have no
-  /// price yet, so the field is cleared for the user to fill in.
+  /// Looks up the stored price of a past [date] until one is found; when
+  /// it arrives and the date is still the same, an untouched price takes it.
+  Future<void> _lookUpPastPrice() async {
+    final lookUp = pastPriceOn, day = date;
+    if (lookUp == null || isCash || _isToday) return;
+    if (_pastPrices.containsKey(day) || !_lookingUp.add(day)) return;
+    DayPrice? got;
+    try {
+      got = await lookUp(args.instrumentId, day);
+    } catch (_) {
+      // no prefill; the user types the price
+    } finally {
+      _lookingUp.remove(day);
+    }
+    if (_disposed || got == null) return;
+    _pastPrices[day] = got;
+    if (date != day) return;
+    if (!priceTouched) _prefillPrice();
+    notifyListeners();
+  }
+
+  /// Puts the market price of the chosen date in the price field, or
+  /// clears it when there is none for the user to fill in.
   void _prefillPrice() {
     final p = marketPrice;
     priceText = p == null ? '' : f.priceInput(p, decimals: instrument.priceDecimals);
@@ -351,6 +396,7 @@ class TransactionFormViewModel extends ChangeNotifier {
 
   @override
   void dispose() {
+    _disposed = true;
     prices?.removeListener(_onPricesChanged);
     super.dispose();
   }

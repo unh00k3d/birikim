@@ -22,6 +22,12 @@ abstract class PriceRepository {
   /// Daily ₺ history for one instrument (charts, past-date prices).
   Future<PriceHistory> history(String instrumentId, {DateTime? from});
 
+  /// The ₺ price of [instrumentId] on a past [day] from the stored
+  /// history, or on the nearest earlier stored day within a week (weekends,
+  /// holidays, a missed download), with the day it is for. Null without
+  /// such a price (no history, e.g. funds and stocks). Never throws.
+  Future<DayPrice?> priceOn(String instrumentId, DateTime day);
+
   /// Downloads the missing daily history (US-7.2), at most once a day; a
   /// no-op without a local database. Slow (rate-limited sources), so don't
   /// await it on the UI path. Never throws.
@@ -88,6 +94,9 @@ class SamplePriceRepository implements PriceRepository {
   @override
   Future<PriceHistory> history(String instrumentId, {DateTime? from}) async =>
       PriceHistory(instrumentId, const {});
+
+  @override
+  Future<DayPrice?> priceOn(String instrumentId, DateTime day) async => null;
 
   @override
   Future<void> syncHistory() async {}

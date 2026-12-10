@@ -177,6 +177,25 @@ class AppDatabase {
     return r['first'] == null ? null : (first: r['first'] as String, last: r['last'] as String);
   }
 
+  /// The stored price of [instrumentId] on [day], or on the nearest earlier
+  /// day not before [notBefore] (all `YYYY-MM-DD`), or null.
+  Future<({String day, double price})?> priceOnOrBefore(
+    String instrumentId,
+    String day, {
+    required String notBefore,
+  }) async {
+    final rows = await db.query(
+      'price_history',
+      columns: ['day', 'price_try'],
+      where: 'instrument_id = ? AND day <= ? AND day >= ?',
+      whereArgs: [instrumentId, day, notBefore],
+      orderBy: 'day DESC',
+      limit: 1,
+    );
+    if (rows.isEmpty) return null;
+    return (day: rows.single['day'] as String, price: rows.single['price_try'] as double);
+  }
+
   /// `YYYY-MM-DD` → price, ascending, optionally from [fromDay].
   Future<Map<String, double>> loadHistory(String instrumentId, {String? fromDay}) async {
     final rows = await db.query(

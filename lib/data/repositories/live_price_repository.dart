@@ -222,6 +222,26 @@ class LivePriceRepository implements PriceRepository {
         : await db!.loadHistory(instrumentId, fromDay: from == null ? null : isoDay(from)),
   );
 
+  /// How far back [priceOn] looks for a stored day: a weekend or holiday
+  /// is a few days, a longer gap would give a misleading price.
+  static const priceOnLookback = Duration(days: 7);
+
+  @override
+  Future<DayPrice?> priceOn(String instrumentId, DateTime day) async {
+    final db = this.db;
+    if (db == null) return null;
+    try {
+      final row = await db.priceOnOrBefore(
+        instrumentId,
+        isoDay(day),
+        notBefore: isoDay(dayOnly(day).subtract(priceOnLookback)),
+      );
+      return row == null ? null : (price: row.price, day: parseDay(row.day));
+    } catch (_) {
+      return null; // the user types the price
+    }
+  }
+
   /// Downloads the daily history the charts need (US-7.2) into sqflite, in
   /// the background: at most once a day, and incremental — an instrument
   /// with every day up to yesterday stored makes no request. Sources:

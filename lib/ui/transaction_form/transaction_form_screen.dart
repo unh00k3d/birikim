@@ -48,8 +48,8 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
     _vm.addListener(_followPrice);
   }
 
-  /// An untouched price follows the date and live prices (today's price, or
-  /// empty for a past date).
+  /// An untouched price follows the date and live prices (today's price, a
+  /// past day's stored price, or empty when there is none).
   void _followPrice() {
     if (!_vm.priceTouched && _price.text != _vm.priceText) _price.text = _vm.priceText;
   }

@@ -7,6 +7,7 @@ import 'package:birikim/data/repositories/price_repository.dart';
 import 'package:birikim/data/sample/sample_portfolio.dart';
 import 'package:birikim/domain/models/holding.dart';
 import 'package:birikim/domain/models/portfolio_transaction.dart';
+import 'package:birikim/domain/models/price_snapshot.dart';
 import 'package:birikim/ui/holding_detail/holding_detail_screen.dart';
 import 'package:birikim/ui/transaction_form/transaction_form_screen.dart';
 import 'package:birikim/ui/transaction_form/transaction_form_view_model.dart';
@@ -36,7 +37,8 @@ class TransactionFormHarness {
 /// (or [holdings] / [transactions]) and the sample prices, or [livePrices]
 /// when given: changing its value acts like a price refresh. [priceDays] are
 /// the days fund and stock prices are for. [offline] says whether the
-/// device is offline; changing it acts like a connection change. S3 renders as the
+/// device is offline; changing it acts like a connection change.
+/// [pastPriceOn] answers past-date price lookups. S3 renders as the
 /// text `S3:<holdingId>` and records the row it should flash.
 Future<TransactionFormHarness> pumpTransactionForm(
   WidgetTester tester,
@@ -49,6 +51,7 @@ Future<TransactionFormHarness> pumpTransactionForm(
   Map<String, DateTime> priceDays = const {},
   ValueNotifier<bool>? offline,
   InMemoryPortfolioRepository? repository,
+  Future<DayPrice?> Function(String instrumentId, DateTime day)? pastPriceOn,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -98,6 +101,7 @@ Future<TransactionFormHarness> pumpTransactionForm(
               priceDayOf: (id) => priceDays[id],
               prices: Listenable.merge([livePrices, offline]),
               isOffline: offline == null ? null : () => offline.value,
+              pastPriceOn: pastPriceOn,
             ),
             child: const TransactionFormScreen(),
           );

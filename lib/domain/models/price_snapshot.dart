@@ -9,6 +9,10 @@ class ListedPrice {
   final DateTime day;
 }
 
+/// A stored daily ₺ price and the day it is for (UTC midnight), e.g. the
+/// price S5 prefills for a past date.
+typedef DayPrice = ({double price, DateTime day});
+
 /// Latest known ₺ price per instrument.
 class PriceSnapshot {
   const PriceSnapshot({
