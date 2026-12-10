@@ -171,10 +171,11 @@ class PortfolioViewModel extends ChangeNotifier {
           },
         );
       }
-      // Live prices arrived: time to fill in the history, in the background
-      // (the repository runs it at most once a day).
+      // Live prices arrived: time to fill in the history, held and watched
+      // funds and stocks included, in the background (the repository runs
+      // it at most once a day per instrument).
       if (snap.prices.keys.any((id) => !snap.failed.contains(id))) {
-        unawaited(prices.syncHistory().catchError((Object _) {}));
+        _syncHistory(prices.syncHistory(listed: listed));
       }
       return _allHeldFailed(snap) ? RefreshOutcome.failed : RefreshOutcome.updated;
     } catch (_) {
@@ -186,18 +187,28 @@ class PortfolioViewModel extends ChangeNotifier {
   }
 
   /// Held funds and stocks, plus those picked on S4 ([watchPrice]).
-  Set<String> get _listedIds => {
+  Set<String> get _listedIds => {..._heldListedIds, ..._watched};
+
+  Set<String> get _heldListedIds => {
     for (final h in holdings.whereType<MarketHolding>())
       if (h.instrument.isListed) h.instrumentId,
-    ..._watched,
   };
 
   /// Prices a fund or stock just picked on S4, and keeps it priced on every
-  /// refresh; S5 prefills the price once it arrives.
+  /// refresh; S5 prefills the price once it arrives. Its history is
+  /// downloaded too, so a past-dated first purchase gets a price.
   void watchPrice(String instrumentId) {
     _watched.add(instrumentId);
     _fetchMissingListed();
+    if (!offline) {
+      _syncHistory(prices.syncHistory(listed: {instrumentId}, catalogue: false));
+    }
   }
+
+  /// Tells the listeners when a history download ends, so an open S5 can
+  /// look up a past date's price again.
+  void _syncHistory(Future<void> sync) =>
+      unawaited(sync.then((_) => notifyListeners()).catchError((Object _) {}));
 
   /// Adds fund or stock prices found elsewhere, e.g. by S4's ticker check.
   void addListedPrices(Map<String, ListedPrice> got) {

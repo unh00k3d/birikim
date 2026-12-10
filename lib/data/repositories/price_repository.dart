@@ -25,13 +25,16 @@ abstract class PriceRepository {
   /// The ₺ price of [instrumentId] on a past [day] from the stored
   /// history, or on the nearest earlier stored day within a week (weekends,
   /// holidays, a missed download), with the day it is for. Null without
-  /// such a price (no history, e.g. funds and stocks). Never throws.
+  /// such a price (no history). Never throws.
   Future<DayPrice?> priceOn(String instrumentId, DateTime day);
 
-  /// Downloads the missing daily history (US-7.2), at most once a day; a
-  /// no-op without a local database. Slow (rate-limited sources), so don't
-  /// await it on the UI path. Never throws.
-  Future<void> syncHistory();
+  /// Downloads the missing daily history (US-7.2) of the catalogue
+  /// instruments and of the funds and stocks in [listed] (US-7.7), at most
+  /// once a day each; a no-op without a local database. Slow (rate-limited
+  /// sources), so don't await it on the UI path. With [catalogue] false,
+  /// only the funds and stocks, e.g. one just picked, so the returned
+  /// future doesn't wait for the catalogue's slow run. Never throws.
+  Future<void> syncHistory({Set<String> listed = const {}, bool catalogue = true});
 }
 
 /// The prototype's prices on 21.10.2026 — lets the UI be built offline,
@@ -99,7 +102,7 @@ class SamplePriceRepository implements PriceRepository {
   Future<DayPrice?> priceOn(String instrumentId, DateTime day) async => null;
 
   @override
-  Future<void> syncHistory() async {}
+  Future<void> syncHistory({Set<String> listed = const {}, bool catalogue = true}) async {}
 }
 
 /// Every priced instrument, popular funds and stocks included, must have a

@@ -96,7 +96,7 @@ class BirikimApp extends StatelessWidget {
         Provider<ListedCatalogRepository>(
           create: (_) => switch (prices) {
             PriceMode.sample => SampleListedCatalog(),
-            PriceMode.live => LiveListedCatalog(),
+            PriceMode.live => LiveListedCatalog(db: db),
           },
         ),
         ChangeNotifierProvider(create: (_) => PreferencesViewModel(settings)),

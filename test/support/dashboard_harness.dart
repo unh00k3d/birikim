@@ -101,11 +101,22 @@ class FakePriceRepository implements PriceRepository {
     return p == null ? null : (price: p, day: day);
   }
 
-  /// Number of [syncHistory] calls so far.
+  /// Number of [syncHistory] calls so far, and the funds and stocks the
+  /// last one was given and whether it included the catalogue.
   int historySyncs = 0;
+  Set<String> historyListed = const {};
+  bool historyCatalogue = true;
+
+  /// When set, [syncHistory] waits for it before it ends.
+  Completer<void>? historyPending;
 
   @override
-  Future<void> syncHistory() async => historySyncs++;
+  Future<void> syncHistory({Set<String> listed = const {}, bool catalogue = true}) async {
+    historySyncs++;
+    historyListed = listed;
+    historyCatalogue = catalogue;
+    await historyPending?.future;
+  }
 }
 
 class FakeInflationRepository implements InflationRepository {

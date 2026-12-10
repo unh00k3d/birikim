@@ -33,6 +33,23 @@ class TefasApi {
     return latestOf(decodeRows(utf8.decode(res.bodyBytes)));
   }
 
+  /// TEFAS's `periyod` values: how many months back a price request goes.
+  static const periods = [1, 3, 6, 12, 36, 60];
+
+  /// Daily prices of fund [code] for the last [months] (one of [periods]),
+  /// zero rows left out. Throws on network or server errors.
+  Future<Map<DateTime, double>> fetchHistory(String code, {required int months}) async {
+    final res = await postJsonWithRetry(
+      _client,
+      Uri.parse('$_root/api/funds/fonFiyatBilgiGetir'),
+      {'fonKodu': code, 'dil': 'TR', 'periyod': months},
+      source: 'TEFAS',
+      headers: _headers,
+      policy: policy,
+    );
+    return decodeRows(utf8.decode(res.bodyBytes));
+  }
+
   /// Every fund traded on TEFAS (~1,000), for search.
   Future<List<FundInfo>> fetchFundList() async {
     final res = await postJsonWithRetry(

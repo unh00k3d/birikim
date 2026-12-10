@@ -22,11 +22,11 @@ void main() {
     expect(await db.db.getVersion(), AppDatabase.version);
     expect(
       await _tables(db.db),
-      containsAll(['price_latest', 'price_history', 'holdings', 'transactions']),
+      containsAll(['price_latest', 'price_history', 'holdings', 'transactions', 'fund_catalog']),
     );
   });
 
-  test('v1 → current keeps the cached prices and adds the portfolio tables', () async {
+  test('v1 → current keeps the cached prices and adds the newer tables', () async {
     final path = dbPath(await tempDbDir(addTearDown));
     await createV1Database(factory, path);
 
@@ -34,7 +34,8 @@ void main() {
     addTearDown(db.close);
 
     expect(await db.db.getVersion(), AppDatabase.version);
-    expect(await _tables(db.db), containsAll(['holdings', 'transactions']));
+    expect(await _tables(db.db), containsAll(['holdings', 'transactions', 'fund_catalog']));
+    expect(await db.loadFundCatalog(), isNull);
     final latest = await db.loadLatest();
     expect(latest['gram']!.price, 5800.5);
     expect(latest['gram']!.fetchedAt, DateTime.fromMillisecondsSinceEpoch(1));

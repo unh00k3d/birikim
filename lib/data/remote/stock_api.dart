@@ -28,13 +28,19 @@ class StockApi {
   /// errors.
   Future<ListedPrice?> fetchLatest(String ticker) async {
     final today = _now();
-    final uri = Uri.parse(_url).replace(
-      queryParameters: {
-        'hisse': ticker,
-        'startdate': _day(today.subtract(lookback)),
-        'enddate': _day(today),
-      },
-    );
+    return latestOf(await fetchHistory(ticker, today.subtract(lookback), today));
+  }
+
+  /// Longest date range of one history request: İş Yatırım answers at
+  /// most ~1,400 rows, so longer ranges are split.
+  static const maxChunk = Duration(days: 730);
+
+  /// Daily closes of [ticker] from [from] to [to] (inclusive), in one
+  /// request; keep the range within [maxChunk]. Throws on network or
+  /// server errors.
+  Future<Map<DateTime, double>> fetchHistory(String ticker, DateTime from, DateTime to) async {
+    final uri = Uri.parse(_url)
+        .replace(queryParameters: {'hisse': ticker, 'startdate': _day(from), 'enddate': _day(to)});
     final res = await getWithRetry(
       _client,
       uri,
@@ -42,7 +48,7 @@ class StockApi {
       headers: const {'User-Agent': 'Birikim/1.0'},
       policy: policy,
     );
-    return latestOf(decodeRows(utf8.decode(res.bodyBytes)));
+    return decodeRows(utf8.decode(res.bodyBytes));
   }
 
   /// `value` rows as day → closing price; rows without a close are left out.

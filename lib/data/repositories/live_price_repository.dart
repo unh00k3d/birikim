@@ -69,12 +69,18 @@ class LivePriceRepository implements PriceRepository {
   /// Silver: PAX Gold says nothing about it, so it has no history.
   static const silverId = 'gumus';
 
-  /// The day [syncHistory] last ran for crypto and FX and for gold, and
-  /// the run in progress. Gold waits for today's live gram price, so it
-  /// counts as done only once it had one.
+  /// Months of fund and stock history kept: TEFAS's longest period, so
+  /// past-dated purchases of the last five years get a price.
+  static const listedHistoryMonths = 60;
+
+  /// The day [syncHistory] last ran for crypto and FX, for gold and for
+  /// each fund and stock, and the runs in progress. Gold waits for today's
+  /// live gram price, so it counts as done only once it had one.
   String? _historySyncedOn;
   String? _goldSyncedOn;
+  final _listedSyncedOn = <String, String>{};
   Future<void>? _historySync;
+  final _listedSyncs = <String, Future<void>>{};
 
   /// Last known prices when there is no sqflite (memory backend).
   final _memory = <String, LatestPrice>{};
@@ -243,34 +249,145 @@ class LivePriceRepository implements PriceRepository {
   }
 
   /// Downloads the daily history the charts need (US-7.2) into sqflite, in
-  /// the background: at most once a day, and incremental — an instrument
-  /// with every day up to yesterday stored makes no request. Sources:
+  /// the background: at most once a day per instrument, and incremental —
+  /// an instrument with every day up to yesterday stored makes no request.
+  /// Sources:
   /// - crypto: CoinGecko market_chart (up to 365 days)
   /// - USD/EUR/GBP: Frankfurter (ECB, business days; weekends and holidays
   ///   carry the previous rate forward)
   /// - gold: CoinGecko `pax-gold` (₺ per troy oz) / 31.1035, rescaled so
   ///   today equals Truncgil's gram price; coins and bilezik = gram history ×
   ///   (their price / gram price) today. Silver has no history source.
+  /// - the funds and stocks in [listed] (US-7.7): TEFAS and İş Yatırım,
+  ///   [listedHistoryMonths] back, publication / trading days only
   /// Today's row comes from the live price ([refresh]), so a download never
   /// writes today or overwrites a day already stored. A source that fails
   /// leaves its instruments' history as it was; a day it has no point for
   /// takes the previous day's. Gold waits for today's gram price: a call
-  /// before it arrived leaves gold to the next call. Never throws.
+  /// before it arrived leaves gold to the next call. A fund or stock added
+  /// after today's run is downloaded by the next call. Never throws.
   @override
-  Future<void> syncHistory() {
+  Future<void> syncHistory({Set<String> listed = const {}, bool catalogue = true}) {
     final db = this.db;
+    if (db == null) return Future.value();
     final today = isoDay(_now());
-    if (db == null || (_historySyncedOn == today && _goldSyncedOn == today)) {
-      return Future.value();
+    final ids = {
+      for (final id in listed)
+        if (isListedId(id) && _listedSyncedOn[id] != today) id,
+    };
+    // Funds and stocks run on their own, not after CoinGecko's slow paced
+    // calls: one picked on S4 while the catalogue syncs starts at once.
+    final start = ids.difference(_listedSyncs.keys.toSet());
+    if (start.isNotEmpty) {
+      final run = _syncListed(db, start, parseDay(today))
+          .catchError((Object _) {}) // e.g. a database error: try again tomorrow
+          .whenComplete(() {
+            for (final id in start) {
+              _listedSyncedOn[id] = today;
+              _listedSyncs.remove(id);
+            }
+          });
+      for (final id in start) {
+        _listedSyncs[id] = run;
+      }
     }
-    return _historySync ??=
-        _syncHistory(db, parseDay(today), cryptoAndFx: _historySyncedOn != today)
-            .catchError((Object _) {}) // e.g. a database error: try again tomorrow
-            .whenComplete(() {
-              _historySyncedOn = today;
-              _historySync = null;
-            });
+    return Future.wait([
+      if (catalogue) _syncCatalogue(db, today),
+      for (final id in ids) ?_listedSyncs[id],
+    ]).then((_) {});
   }
+
+  /// Crypto, FX and gold: one run at a time, at most once a day (gold
+  /// until it had today's gram price).
+  Future<void> _syncCatalogue(AppDatabase db, String today) {
+    if (_historySync case final running?) return running;
+    final cryptoAndFx = _historySyncedOn != today;
+    if (!cryptoAndFx && _goldSyncedOn == today) return Future.value();
+    return _historySync = _syncHistory(db, parseDay(today), cryptoAndFx: cryptoAndFx)
+        .catchError((Object _) {}) // e.g. a database error: try again tomorrow
+        .whenComplete(() {
+          _historySyncedOn = today;
+          _historySync = null;
+        });
+  }
+
+  /// Funds and stocks, one after the other; one that fails keeps what it
+  /// had and the others go on.
+  Future<void> _syncListed(AppDatabase db, Set<String> ids, DateTime today) async {
+    final latest = ids.isEmpty ? const <String, LatestPrice>{} : await db.loadLatest();
+    for (final id in ids) {
+      final i = instrumentById(id);
+      try {
+        final from = await _listedFrom(db, id, today, latest[id]);
+        if (from == null) continue;
+        switch (i.source) {
+          case PriceSource.tefas:
+            await _syncFund(db, i, from, today);
+          case PriceSource.isyatirim:
+            await _syncStock(db, i, from, today);
+          default:
+        }
+      } catch (_) {
+        // try again tomorrow; stored days stay as they are
+      }
+    }
+  }
+
+  /// The first day to download for fund or stock [id], or null when
+  /// nothing newer can exist. Their history only has publication / trading
+  /// days and comes only from downloads, so it continues after the last
+  /// stored day; with none stored, it goes [listedHistoryMonths] back.
+  /// Nothing is missing once the last stored day reaches yesterday, or the
+  /// day of today's latest price (e.g. Friday's close on a Monday).
+  Future<DateTime?> _listedFrom(
+    AppDatabase db,
+    String id,
+    DateTime today,
+    LatestPrice? latest,
+  ) async {
+    final range = await db.historyRange(id, before: isoDay(today));
+    if (range == null) {
+      return DateTime.utc(today.year, today.month - listedHistoryMonths, today.day);
+    }
+    final from = parseDay(range.last).add(const Duration(days: 1));
+    var newest = today.subtract(const Duration(days: 1));
+    if (latest?.day case final day?
+        when isoDay(latest!.fetchedAt) == isoDay(_now()) && day.isBefore(newest)) {
+      newest = day;
+    }
+    return from.isAfter(newest) ? null : from;
+  }
+
+  /// One TEFAS request with the shortest period that reaches back to [from].
+  Future<void> _syncFund(AppDatabase db, Instrument fund, DateTime from, DateTime today) async {
+    final months = TefasApi.periods.firstWhere(
+      (m) => !DateTime.utc(today.year, today.month - m, today.day).isAfter(from),
+      orElse: () => TefasApi.periods.last,
+    );
+    final rows = await _tefas.fetchHistory(fund.sourceKey!, months: months);
+    await db.saveHistory(fund.id, _listedBetween(rows, from, today), replace: false);
+  }
+
+  /// İş Yatırım in chunks of at most [StockApi.maxChunk], oldest first,
+  /// each saved before the next: a failure stops there and the next run
+  /// continues after the last stored day.
+  Future<void> _syncStock(AppDatabase db, Instrument stock, DateTime from, DateTime today) async {
+    final yesterday = today.subtract(const Duration(days: 1));
+    for (var start = from; !start.isAfter(yesterday);) {
+      var end = start.add(StockApi.maxChunk - const Duration(days: 1));
+      if (end.isAfter(yesterday)) end = yesterday;
+      final rows = await _stocks.fetchHistory(stock.sourceKey!, start, end);
+      await db.saveHistory(stock.id, _listedBetween(rows, start, today), replace: false);
+      start = end.add(const Duration(days: 1));
+    }
+  }
+
+  /// [rows] by `YYYY-MM-DD`, from [from] up to, not including, [today].
+  static Map<String, double> _listedBetween(
+    Map<DateTime, double> rows,
+    DateTime from,
+    DateTime today,
+  ) => _between({for (final e in rows.entries) isoDay(e.key): e.value}, from, today);
 
   Future<void> _syncHistory(AppDatabase db, DateTime today, {required bool cryptoAndFx}) async {
     // CoinGecko's free tier allows only a few calls a minute; a gold-only
@@ -430,7 +547,9 @@ class LivePriceRepository implements PriceRepository {
   }
 
   /// Today's live prices as today's history row (charts need every day).
-  /// Funds and stocks are left out: their history is a later step.
+  /// Funds and stocks are left out: their price is for their own price day,
+  /// and their history comes only from [syncHistory], which continues
+  /// after the last stored day.
   Future<void> _appendHistory(
     Map<String, double> live,
     DateTime now, {

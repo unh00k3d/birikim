@@ -3,6 +3,7 @@ import 'dart:async';
 
 import 'package:birikim/data/repositories/in_memory_portfolio_repository.dart';
 import 'package:birikim/data/sample/sample_portfolio.dart';
+import 'package:birikim/domain/models/holding.dart';
 import 'package:birikim/domain/models/price_snapshot.dart';
 import 'package:birikim/ui/shared/portfolio_view_model.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -93,6 +94,48 @@ void main() {
       addTearDown(vm.dispose);
       await vm.refreshPrices();
       expect(repo.historySyncs, greaterThan(0));
+    });
+
+    test('includes held funds and stocks and ones picked on S4', () async {
+      final repo = FakePriceRepository(samplePrices());
+      final vm = PortfolioViewModel(
+        uid: 'local',
+        portfolio: InMemoryPortfolioRepository(
+          holdings: [
+            ...sampleHoldings,
+            const MarketHolding(id: 'f1', instrumentId: 'fund:KLU'),
+            const MarketHolding(id: 's1', instrumentId: 'stock:ASELS'),
+          ],
+          transactions: sampleTransactions,
+        ),
+        prices: repo,
+        inflation: FakeInflationRepository(syntheticTufe()),
+        connectivity: FakeConnectivity(),
+      );
+      addTearDown(vm.dispose);
+      await pumpEventQueue();
+      vm.watchPrice('stock:THYAO');
+      await vm.refreshPrices();
+      expect(repo.historyListed, {'fund:KLU', 'stock:ASELS', 'stock:THYAO'});
+    });
+
+    test('a fund picked on S4 gets its history at once, and S5 is told', () async {
+      final repo = FakePriceRepository(samplePrices());
+      final vm = newViewModel(repo);
+      addTearDown(vm.dispose);
+      await vm.refreshPrices();
+      var notified = 0;
+      vm.addListener(() => notified++);
+
+      repo.historyPending = Completer();
+      vm.watchPrice('fund:MAC');
+      expect(repo.historyListed, {'fund:MAC'});
+      expect(repo.historyCatalogue, isFalse);
+      await pumpEventQueue();
+      final before = notified;
+      repo.historyPending!.complete();
+      await pumpEventQueue();
+      expect(notified, greaterThan(before));
     });
 
     test('is not synced when every price failed', () async {

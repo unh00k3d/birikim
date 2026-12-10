@@ -1,7 +1,10 @@
+import 'dart:math';
+
 import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
 
 import '../../domain/models/day.dart';
+import '../../domain/models/instrument.dart';
 
 /// A cached latest price: when it was fetched and, for funds and stocks,
 /// the day it is for (UTC midnight).
@@ -9,7 +12,8 @@ typedef LatestPrice = ({double price, DateTime fetchedAt, DateTime? day});
 
 /// Local sqflite database (`birikim.db`): the portfolio (holdings and
 /// transactions, used by `SqlitePortfolioRepository`), last known prices
-/// (offline use) and daily price history (charts). Schema:
+/// (offline use), daily price history (charts) and the TEFAS fund list
+/// (search). Schema:
 /// docs/06-data-model.md.
 class AppDatabase {
   AppDatabase._(this.db);
@@ -17,8 +21,8 @@ class AppDatabase {
   final Database db;
 
   /// v1: price tables. v2: holdings and transactions. v3: the day a
-  /// cached fund or stock price is for.
-  static const version = 3;
+  /// cached fund or stock price is for. v4: the fund list.
+  static const version = 4;
 
   /// Opens (creating or migrating) the database at [path], by default
   /// `birikim.db` in the app's database folder. Tests pass an ffi [factory].
@@ -33,6 +37,7 @@ class AppDatabase {
         onCreate: (db, _) async {
           await _createPriceTables(db);
           await _createPortfolioTables(db);
+          await _createFundCatalog(db);
         },
         onUpgrade: (db, oldVersion, _) async {
           // Adds tables and columns only, so the cached prices are kept.
@@ -40,6 +45,7 @@ class AppDatabase {
           if (oldVersion < 3) {
             await db.execute('ALTER TABLE price_latest ADD COLUMN price_day TEXT');
           }
+          if (oldVersion < 4) await _createFundCatalog(db);
         },
       ),
     );
@@ -92,6 +98,14 @@ class AppDatabase {
     )''');
     await db.execute('CREATE INDEX transactions_holding ON transactions(holding_id)');
   }
+
+  static Future<void> _createFundCatalog(DatabaseExecutor db) => db.execute('''
+    CREATE TABLE fund_catalog (
+      code       TEXT PRIMARY KEY,
+      name       TEXT NOT NULL,
+      category   TEXT NOT NULL DEFAULT '',
+      fetched_at INTEGER NOT NULL         -- ms since epoch
+    )''');
 
   Future<void> close() => db.close();
 
@@ -207,7 +221,44 @@ class AppDatabase {
     return {for (final r in rows) r['day'] as String: r['price_try'] as double};
   }
 
-  /// Called on sign-out (spec §9: local price cache cleared).
+  /// Replaces the stored fund list with [funds], fetched at [fetchedAt].
+  Future<void> saveFundCatalog(List<FundInfo> funds, DateTime fetchedAt) =>
+      db.transaction((txn) async {
+        await txn.delete('fund_catalog');
+        final batch = txn.batch();
+        for (final f in funds) {
+          batch.insert('fund_catalog', {
+            'code': f.code,
+            'name': f.title,
+            'category': f.category,
+            'fetched_at': fetchedAt.millisecondsSinceEpoch,
+          }, conflictAlgorithm: ConflictAlgorithm.replace);
+        }
+        await batch.commit(noResult: true);
+      });
+
+  /// The stored fund list (in the order it was saved) and when it was
+  /// fetched, or null if none is stored.
+  Future<({List<FundInfo> funds, DateTime fetchedAt})?> loadFundCatalog() async {
+    final rows = await db.query('fund_catalog', orderBy: 'rowid');
+    if (rows.isEmpty) return null;
+    return (
+      funds: [
+        for (final r in rows)
+          FundInfo(
+            code: r['code'] as String,
+            title: r['name'] as String,
+            category: r['category'] as String,
+          ),
+      ],
+      fetchedAt: DateTime.fromMillisecondsSinceEpoch(
+        rows.map((r) => r['fetched_at'] as int).reduce(min),
+      ),
+    );
+  }
+
+  /// Called on sign-out (spec §9: local price cache cleared). The fund
+  /// list is not the user's data and stays.
   Future<void> clear() async {
     await db.delete('price_latest');
     await db.delete('price_history');
