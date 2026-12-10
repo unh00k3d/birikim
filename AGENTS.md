@@ -26,9 +26,9 @@ flutter pub get
 dart format .          # page width 100 (analysis_options.yaml)
 flutter analyze        # must be clean
 flutter test           # must pass
-flutter run            # stage 2: in-memory portfolio + live prices, no setup
+flutter run            # stage 4: sqflite portfolio + live prices, no setup
 flutter run --dart-define=PRICES=sample
-flutter run --dart-define=BACKEND=sqlite --dart-define=PRICES=live
+flutter run --dart-define=BACKEND=memory   # in-memory sample portfolio
 ```
 
 Run `dart format . && flutter analyze && flutter test` before every commit.
@@ -63,7 +63,7 @@ Run `dart format . && flutter analyze && flutter test` before every commit.
   (`ChangeNotifier`, Provider) → repositories (interfaces in
   `lib/data/repositories/`) → `remote/`, `local/`. Widgets never call HTTP,
   sqflite or Firebase directly.
-- **Stages stay runnable.** `flutter run` with no flags (memory backend,
+- **Stages stay runnable.** `flutter run` with no flags (sqflite backend,
   live prices) must always work, and `--dart-define=PRICES=sample` gives the
   fixed sample prices; Firebase is only initialised when
   `BACKEND=firebase`. New backends go behind the existing repository

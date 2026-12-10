@@ -409,7 +409,7 @@ void main() {
     });
 
     test('is off for sqlite unless SEED_SAMPLE is passed', () {
-      expect(AppConfig.seedSample, isTrue); // memory backend default
+      expect(AppConfig.seedSample, isTrue); // for BACKEND=memory
       expect(AppConfig.seedSampleIntoSqlite, isFalse);
     });
 

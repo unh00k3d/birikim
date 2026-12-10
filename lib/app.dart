@@ -40,23 +40,29 @@ import 'ui/transaction_form/transaction_form_view_model.dart';
 /// Turkish locale and routes. Which implementation backs each repository
 /// depends on the stage (AppConfig). See docs/05-architecture.md.
 class BirikimApp extends StatelessWidget {
-  const BirikimApp({super.key, required this.settings, this.db});
+  BirikimApp({super.key, required this.settings, this.db, Backend? backend, PriceMode? prices})
+    : backend = backend ?? AppConfig.backend,
+      prices = prices ?? AppConfig.prices;
 
   final SettingsRepository settings;
 
-  /// sqflite, from stage 4 (or live prices with a cache).
+  /// sqflite: needed by every backend except memory.
   final AppDatabase? db;
+
+  /// From [AppConfig] unless a test pins them.
+  final Backend backend;
+  final PriceMode prices;
 
   @override
   Widget build(BuildContext context) {
-    final firebase = AppConfig.usesFirebase;
+    final firebase = backend == Backend.firebase;
     return MultiProvider(
       providers: [
         Provider<AuthRepository>(
           create: (_) => firebase ? FirebaseAuthRepository() : LocalAuthRepository(),
         ),
         Provider<PortfolioRepository>(
-          create: (_) => switch (AppConfig.backend) {
+          create: (_) => switch (backend) {
             Backend.firebase => FirestorePortfolioRepository(),
             Backend.sqlite =>
               AppConfig.seedSampleIntoSqlite
@@ -79,7 +85,7 @@ class BirikimApp extends StatelessWidget {
           create: (_) => firebase ? FirestoreInflationRepository() : AssetInflationRepository(),
         ),
         Provider<PriceRepository>(
-          create: (_) => switch (AppConfig.prices) {
+          create: (_) => switch (prices) {
             PriceMode.sample => SamplePriceRepository(),
             PriceMode.live => LivePriceRepository(
               db: db,
@@ -88,7 +94,7 @@ class BirikimApp extends StatelessWidget {
           },
         ),
         Provider<ListedCatalogRepository>(
-          create: (_) => switch (AppConfig.prices) {
+          create: (_) => switch (prices) {
             PriceMode.sample => SampleListedCatalog(),
             PriceMode.live => LiveListedCatalog(),
           },

@@ -1,15 +1,17 @@
 /// Which implementation backs each layer. The app is built up in stages
 /// (docs/08-roadmap.md): in-memory → sqflite → Firebase, sample → live prices.
 /// Override per run, e.g.
-///   flutter run --dart-define=BACKEND=firebase --dart-define=PRICES=live
+///   flutter run --dart-define=BACKEND=memory --dart-define=PRICES=sample
 /// and move the defaults forward as each stage lands.
 enum Backend { memory, sqlite, firebase }
 
 enum PriceMode { sample, live }
 
 class AppConfig {
+  /// sqflite by default (stage 4), so the portfolio survives a restart;
+  /// `BACKEND=memory` keeps the in-memory sample portfolio for UI work.
   static final backend = Backend.values.byName(
-    const String.fromEnvironment('BACKEND', defaultValue: 'memory'),
+    const String.fromEnvironment('BACKEND', defaultValue: 'sqlite'),
   );
 
   /// Live prices by default; `PRICES=sample` gives the design's fixed prices
