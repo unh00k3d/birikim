@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "881404246746",
+    "project_id": "birikim-38fb5",
+    "storage_bucket": "birikim-38fb5.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:881404246746:android:c46f0d261b20a72fdf83e3",
+        "android_client_info": {
+          "package_name": "com.birikim.birikim"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDfqAjdDMYWmca2omsevIz-t5QarBuA9d8"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
