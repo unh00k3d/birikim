@@ -34,6 +34,10 @@ class FakeAuthRepository implements AuthRepository {
   /// (as Firebase does while sign-up writes the profile).
   Completer<void>? afterSignIn;
 
+  /// When set, sign-in and sign-up wait for it before they answer, so tests
+  /// can look at the screen while the request is under way.
+  Completer<void>? beforeAnswer;
+
   void restore(AppUser? user) => _emit(user);
 
   @override
@@ -51,6 +55,7 @@ class FakeAuthRepository implements AuthRepository {
   }
 
   Future<void> _signInAs(String uid, String email, {String name = ''}) async {
+    await beforeAnswer?.future;
     final error = failWith;
     failWith = null;
     if (error != null) throw error;

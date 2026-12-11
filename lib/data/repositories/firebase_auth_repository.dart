@@ -62,14 +62,21 @@ class FirebaseAuthRepository implements AuthRepository {
 }
 
 /// Maps FirebaseAuthException codes to the S1 copy from the design handoff.
+///
+/// With email enumeration protection on (the default for new Firebase
+/// projects) sign-in never says whether the account exists: an unknown
+/// email and a wrong password both come back as `invalid-credential`, so
+/// that gets one message for both. `user-not-found` and `wrong-password`
+/// only arrive when the protection is turned off.
 String authErrorMessage(Object e) {
   final code = e is FirebaseAuthException ? e.code : '';
   return switch (code) {
     'invalid-email' => 'Geçerli bir e-posta adresi girin.',
     'weak-password' => 'Şifre en az 6 karakter olmalı.',
     'user-not-found' => 'Bu e-posta ile kayıtlı bir hesap yok.',
-    'wrong-password' ||
-    'invalid-credential' => 'Şifre hatalı. Tekrar deneyin veya şifrenizi sıfırlayın.',
+    'wrong-password' => 'Şifre hatalı. Tekrar deneyin veya şifrenizi sıfırlayın.',
+    'invalid-credential' ||
+    'INVALID_LOGIN_CREDENTIALS' => 'E-posta veya şifre hatalı. Tekrar deneyin.',
     'email-already-in-use' => 'Bu e-posta ile zaten bir hesap var. Giriş yapmayı deneyin.',
     'network-request-failed' =>
       'İnternet bağlantısı yok. Bağlantınızı kontrol edip tekrar deneyin.',

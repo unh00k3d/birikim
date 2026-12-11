@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/theme/birikim_theme.dart';
@@ -106,7 +108,7 @@ class _AuthScreenState extends State<AuthScreen> {
                       onSubmitted: (_) => submit?.call(),
                       autofillHints: const [AutofillHints.newPassword],
                     ),
-                  if (vm.error != null) AuthMessageBox(vm.error!),
+                  if (vm.error != null) AuthMessageBox(vm.error!, shakes: vm.errorCount),
                   Padding(
                     padding: const EdgeInsets.only(top: _ctaGap),
                     child: BirikimButton(label: cta, onPressed: submit),
@@ -162,26 +164,88 @@ class _BrandBlock extends StatelessWidget {
   }
 }
 
-/// S1 message box (radius 12, padding 12/14, 14/500): the first error on
-/// `negativeBg`.
-class AuthMessageBox extends StatelessWidget {
-  const AuthMessageBox(this.message, {super.key});
+/// S1 error box (radius 12, padding 12/14, 14/500 on `negativeBg`): the
+/// first validation error or why sign-in failed (US-1.5). Each failed
+/// submit (a new [shakes] count) shakes it ±4 dp with a heavy haptic, reads
+/// it out and scrolls it into view (handoff "Motion & haptics"). No shake
+/// when animations are turned off.
+class AuthMessageBox extends StatefulWidget {
+  const AuthMessageBox(this.message, {super.key, this.shakes = 0});
 
   final String message;
+  final int shakes;
+
+  @override
+  State<AuthMessageBox> createState() => _AuthMessageBoxState();
+}
+
+class _AuthMessageBoxState extends State<AuthMessageBox> with SingleTickerProviderStateMixin {
+  late final _shake = AnimationController(vsync: this, duration: BirikimMotion.shake);
+
+  /// The prototype's `bkshake` keyframes: 0, −4, +4, −2, 0 dp.
+  static final _offset = TweenSequence<double>([
+    TweenSequenceItem(tween: Tween(begin: 0, end: -4), weight: 25),
+    TweenSequenceItem(tween: Tween(begin: -4, end: 4), weight: 25),
+    TweenSequenceItem(tween: Tween(begin: 4, end: -2), weight: 25),
+    TweenSequenceItem(tween: Tween(begin: -2, end: 0), weight: 25),
+  ]).chain(CurveTween(curve: Curves.easeOut));
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _signal());
+  }
+
+  @override
+  void didUpdateWidget(AuthMessageBox old) {
+    super.didUpdateWidget(old);
+    if (old.shakes != widget.shakes || old.message != widget.message) _signal();
+  }
+
+  void _signal() {
+    if (!mounted) return;
+    HapticFeedback.heavyImpact();
+    // Said on every failed submit, also when the message repeats (a live
+    // region only speaks when its text changes).
+    SemanticsService.sendAnnouncement(
+      View.of(context),
+      widget.message,
+      Directionality.of(context),
+      assertiveness: Assertiveness.assertive,
+    );
+    Scrollable.ensureVisible(
+      context,
+      duration: BirikimMotion.shake,
+      alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+    );
+    if (!MediaQuery.of(context).disableAnimations) _shake.forward(from: 0);
+  }
+
+  @override
+  void dispose() {
+    _shake.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    return Semantics(
-      container: true,
-      liveRegion: true,
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: BirikimSpace.inputPadX),
-        decoration: BoxDecoration(
-          color: c.negativeBg,
-          borderRadius: BorderRadius.circular(BirikimRadius.input),
+    return AnimatedBuilder(
+      animation: _shake,
+      builder: (_, child) => Transform.translate(
+        offset: Offset(_shake.isAnimating ? _offset.evaluate(_shake) : 0, 0),
+        child: child,
+      ),
+      child: Semantics(
+        container: true,
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 12, horizontal: BirikimSpace.inputPadX),
+          decoration: BoxDecoration(
+            color: c.negativeBg,
+            borderRadius: BorderRadius.circular(BirikimRadius.input),
+          ),
+          child: Text(widget.message, style: ui(14, FontWeight.w500, c.negativeInk, height: 1.4)),
         ),
-        child: Text(message, style: ui(14, FontWeight.w500, c.negativeInk, height: 1.4)),
       ),
     );
   }

@@ -12,9 +12,33 @@ class AuthViewModel extends ChangeNotifier {
   final AuthRepository _auth;
 
   AuthMode mode = AuthMode.signIn;
-  String name = '', email = '', password = '', passwordRepeat = '';
   bool busy = false;
+
+  /// The message in the S1 error box: the first validation error or the
+  /// Turkish text for a failed sign-in (US-1.5). Cleared when a field is
+  /// edited, as the old message no longer fits.
   String? error;
+
+  /// Counts failed submits, so the error box reacts (shake, haptic,
+  /// announcement) also when the message is the same as last time.
+  int errorCount = 0;
+
+  String _name = '', _email = '', _password = '', _passwordRepeat = '';
+  String get name => _name;
+  String get email => _email;
+  String get password => _password;
+  String get passwordRepeat => _passwordRepeat;
+  set name(String v) => _edit(() => _name = v);
+  set email(String v) => _edit(() => _email = v);
+  set password(String v) => _edit(() => _password = v);
+  set passwordRepeat(String v) => _edit(() => _passwordRepeat = v);
+
+  void _edit(void Function() change) {
+    change();
+    if (error == null) return;
+    error = null;
+    notifyListeners();
+  }
 
   /// Success message, e.g. after sending a reset email.
   String? info;
@@ -37,9 +61,13 @@ class AuthViewModel extends ChangeNotifier {
   }
 
   Future<void> submit() async {
-    error = validate();
+    final invalid = validate();
     info = null;
-    if (error != null) return notifyListeners();
+    if (invalid != null) {
+      error = invalid;
+      errorCount++;
+      return notifyListeners();
+    }
     await _run(() async {
       switch (mode) {
         case AuthMode.signIn:
@@ -56,13 +84,15 @@ class AuthViewModel extends ChangeNotifier {
   Future<void> signInWithGoogle() => _run(_auth.signInWithGoogle);
 
   Future<void> _run(Future<void> Function() action) async {
+    // The last error stays up during a retry, so the form doesn't jump.
     busy = true;
-    error = null;
     notifyListeners();
     try {
       await action();
+      error = null;
     } catch (e) {
       error = authErrorMessage(e);
+      errorCount++;
     } finally {
       busy = false;
       // A successful sign-in swaps S1 for the dashboard (and disposes this
