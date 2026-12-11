@@ -25,8 +25,7 @@ import 'ui/add_holding/add_holding_screen.dart';
 import 'ui/add_holding/add_holding_view_model.dart';
 import 'ui/add_holding/deposit_form_screen.dart';
 import 'ui/add_holding/deposit_form_view_model.dart';
-import 'ui/auth/auth_screen.dart';
-import 'ui/auth/auth_view_model.dart';
+import 'ui/auth/auth_gate.dart';
 import 'ui/dashboard/dashboard_screen.dart';
 import 'ui/holding_detail/holding_detail_screen.dart';
 import 'ui/settings/settings_screen.dart';
@@ -40,9 +39,15 @@ import 'ui/transaction_form/transaction_form_view_model.dart';
 /// Turkish locale and routes. Which implementation backs each repository
 /// depends on the stage (AppConfig). See docs/05-architecture.md.
 class BirikimApp extends StatelessWidget {
-  BirikimApp({super.key, required this.settings, this.db, Backend? backend, PriceMode? prices})
-    : backend = backend ?? AppConfig.backend,
-      prices = prices ?? AppConfig.prices;
+  BirikimApp({
+    super.key,
+    required this.settings,
+    this.db,
+    Backend? backend,
+    PriceMode? prices,
+    this.auth,
+  }) : backend = backend ?? AppConfig.backend,
+       prices = prices ?? AppConfig.prices;
 
   final SettingsRepository settings;
 
@@ -53,13 +58,17 @@ class BirikimApp extends StatelessWidget {
   final Backend backend;
   final PriceMode prices;
 
+  /// Replaces the backend's [AuthRepository], so tests can sign in and out
+  /// without Firebase.
+  final AuthRepository? auth;
+
   @override
   Widget build(BuildContext context) {
     final firebase = backend == Backend.firebase;
     return MultiProvider(
       providers: [
         Provider<AuthRepository>(
-          create: (_) => firebase ? FirebaseAuthRepository() : LocalAuthRepository(),
+          create: (_) => auth ?? (firebase ? FirebaseAuthRepository() : LocalAuthRepository()),
         ),
         Provider<PortfolioRepository>(
           create: (_) => switch (backend) {
@@ -116,7 +125,7 @@ class _SessionScope extends StatelessWidget {
   Widget build(BuildContext context) {
     final session = context.watch<SessionViewModel>();
     final uid = session.user?.uid;
-    final app = _MaterialApp(signedIn: uid != null, initialised: session.initialised);
+    const app = _MaterialApp();
     if (uid == null) return app;
     return ChangeNotifierProvider(
       key: ValueKey(uid),
@@ -132,10 +141,7 @@ class _SessionScope extends StatelessWidget {
 }
 
 class _MaterialApp extends StatelessWidget {
-  const _MaterialApp({required this.signedIn, required this.initialised});
-
-  final bool signedIn;
-  final bool initialised;
+  const _MaterialApp();
 
   @override
   Widget build(BuildContext context) {
@@ -149,14 +155,7 @@ class _MaterialApp extends StatelessWidget {
       locale: const Locale('tr', 'TR'),
       supportedLocales: const [Locale('tr', 'TR')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
-      home: !initialised
-          ? const Scaffold(body: SizedBox())
-          : signedIn
-          ? const DashboardScreen()
-          : ChangeNotifierProvider(
-              create: (c) => AuthViewModel(c.read<AuthRepository>()),
-              child: const AuthScreen(),
-            ),
+      home: const AuthGate(home: DashboardScreen()),
       onGenerateRoute: (s) => MaterialPageRoute(settings: s, builder: (c) => _route(c, s)),
     );
   }

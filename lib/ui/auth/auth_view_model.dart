@@ -65,7 +65,18 @@ class AuthViewModel extends ChangeNotifier {
       error = authErrorMessage(e);
     } finally {
       busy = false;
-      notifyListeners();
+      // A successful sign-in swaps S1 for the dashboard (and disposes this
+      // ViewModel) before the call returns, e.g. while sign-up still writes
+      // the profile.
+      if (!_disposed) notifyListeners();
     }
+  }
+
+  bool _disposed = false;
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
   }
 }
