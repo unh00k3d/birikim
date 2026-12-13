@@ -19,6 +19,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/dashboard_harness.dart';
 import 'support/transaction_form_harness.dart';
+import 'support/settings_harness.dart';
 
 Widget _app(Widget home) => MaterialApp(
   theme: birikimTheme(Brightness.light),
@@ -164,7 +165,7 @@ void main() {
     await tester.pumpWidget(
       ChangeNotifierProvider(
         create: (_) => PreferencesViewModel(settings),
-        child: _app(const SettingsScreen()),
+        child: withSettingsDeps(_app(const SettingsScreen())),
       ),
     );
     await tester.pumpAndSettle();

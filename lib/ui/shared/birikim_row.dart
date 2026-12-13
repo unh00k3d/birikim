@@ -259,6 +259,21 @@ class BirikimSettingRow extends StatelessWidget {
           child: LayoutBuilder(
             builder: (context, box) {
               final stacked = trailing != null && !_fitsBeside(context, titleStyle, box.maxWidth);
+              final valueStyle = ui(14, FontWeight.w500, c.inkMuted);
+              // A long value (e.g. "TÜFE: Eylül 2026") goes under the title
+              // when a word of the title would break beside it.
+              final valueUnder =
+                  value != null && !_valueFits(context, titleStyle, valueStyle, box.maxWidth);
+              final valueText = value == null
+                  ? null
+                  : ExcludeSemantics(
+                      excluding: selected != null,
+                      child: Text(
+                        value!,
+                        style: valueStyle,
+                        textAlign: valueUnder ? TextAlign.left : TextAlign.right,
+                      ),
+                    );
               final row = Row(
                 spacing: BirikimSpace.fieldGap,
                 children: [
@@ -270,18 +285,11 @@ class BirikimSettingRow extends StatelessWidget {
                         Text(title, style: titleStyle),
                         if (subtitle != null)
                           Text(subtitle!, style: ui(12, FontWeight.w400, c.inkFaint, height: 1.35)),
+                        if (valueUnder) valueText!,
                       ],
                     ),
                   ),
-                  if (value != null)
-                    ExcludeSemantics(
-                      excluding: selected != null,
-                      child: Text(
-                        value!,
-                        style: ui(14, FontWeight.w500, c.inkMuted),
-                        textAlign: TextAlign.right,
-                      ),
-                    ),
+                  if (valueText != null && !valueUnder) valueText,
                   if (trailing != null && !stacked) SizedBox(width: trailingWidth, child: trailing),
                 ],
               );
@@ -296,6 +304,24 @@ class BirikimSettingRow extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  /// Whether [value] fits beside the title without breaking a title word.
+  bool _valueFits(BuildContext context, TextStyle titleStyle, TextStyle valueStyle, double width) {
+    double measure(String text, TextStyle style) {
+      final painter = TextPainter(
+        text: TextSpan(text: text, style: DefaultTextStyle.of(context).style.merge(style)),
+        textDirection: Directionality.of(context),
+        textScaler: MediaQuery.textScalerOf(context),
+        maxLines: 1,
+      )..layout();
+      final w = painter.width;
+      painter.dispose();
+      return w;
+    }
+
+    final word = title.split(' ').fold(0.0, (w, t) => math.max(w, measure(t, titleStyle)));
+    return word + BirikimSpace.fieldGap + measure(value!, valueStyle) <= width;
   }
 
   /// Whether the title fits on one line beside [trailingWidth].

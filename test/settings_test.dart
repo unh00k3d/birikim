@@ -1,6 +1,9 @@
 import 'package:birikim/core/theme/birikim_theme.dart';
+import 'package:birikim/data/repositories/auth_repository.dart';
+import 'package:birikim/data/repositories/portfolio_repository.dart';
 import 'package:birikim/data/repositories/settings_repository.dart';
 import 'package:birikim/domain/models/display_unit.dart';
+import 'package:birikim/domain/models/tufe_series.dart';
 import 'package:birikim/ui/settings/settings_screen.dart';
 import 'package:birikim/ui/shared/birikim_row.dart';
 import 'package:birikim/ui/shared/birikim_segmented.dart';
@@ -10,23 +13,40 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'support/dashboard_harness.dart';
 import 'support/reading_order.dart';
+import 'support/settings_harness.dart';
 
 /// Pumps S6 inside an app whose theme follows [PreferencesViewModel], as in
 /// `BirikimApp`, starting from the given stored preferences.
-Future<void> pumpSettings(WidgetTester tester, [Map<String, Object> stored = const {}]) async {
+Future<void> pumpSettings(
+  WidgetTester tester, {
+  Map<String, Object> stored = const {},
+  AuthRepository? auth,
+  PortfolioRepository? portfolio,
+  FakePriceRepository? prices,
+  TufeSeries? tufe,
+  FakeConnectivity? connectivity,
+}) async {
   SharedPreferences.setMockInitialValues(stored);
   final settings = SettingsRepository(await SharedPreferences.getInstance());
   await tester.pumpWidget(
     ChangeNotifierProvider(
       create: (_) => PreferencesViewModel(settings),
-      child: Consumer<PreferencesViewModel>(
-        builder: (_, prefs, _) => MaterialApp(
-          debugShowCheckedModeBanner: false,
-          theme: birikimTheme(Brightness.light),
-          darkTheme: birikimTheme(Brightness.dark),
-          themeMode: prefs.themeMode,
-          home: const SettingsScreen(),
+      child: withSettingsDeps(
+        auth: auth,
+        portfolio: portfolio,
+        prices: prices,
+        tufe: tufe,
+        connectivity: connectivity,
+        Consumer<PreferencesViewModel>(
+          builder: (_, prefs, _) => MaterialApp(
+            debugShowCheckedModeBanner: false,
+            theme: birikimTheme(Brightness.light),
+            darkTheme: birikimTheme(Brightness.dark),
+            themeMode: prefs.themeMode,
+            home: const SettingsScreen(),
+          ),
         ),
       ),
     ),
@@ -50,7 +70,9 @@ Brightness brightness(WidgetTester tester) =>
     Theme.of(tester.element(find.byType(SettingsScreen))).brightness;
 
 void main() {
-  testWidgets('shows Görünüm and the about footer, no account rows yet', (tester) async {
+  testWidgets('shows Görünüm, Veri and the about footer; no Hesap without an account', (
+    tester,
+  ) async {
     await pumpSettings(tester);
     expect(find.text('Ayarlar'), findsOneWidget);
     expect(find.text('GÖRÜNÜM'), findsOneWidget);
@@ -71,7 +93,7 @@ void main() {
   });
 
   testWidgets('reads the stored unit and theme', (tester) async {
-    await pumpSettings(tester, {'unit': 'XAU', 'themeMode': 'dark'});
+    await pumpSettings(tester, stored: {'unit': 'XAU', 'themeMode': 'dark'});
     expect(rowValue(tester, 'Gram altın'), '✓');
     expect(rowValue(tester, '₺ Lira'), isNull);
     expect(selectedTheme(tester), ThemeMode.dark);
@@ -91,7 +113,7 @@ void main() {
     expect(find.text(r'Varsayılan birim: $ Dolar'), findsNothing);
 
     // Rebuilt from storage, as on the next launch.
-    await pumpSettings(tester, {'unit': 'USD'});
+    await pumpSettings(tester, stored: {'unit': 'USD'});
     expect(rowValue(tester, r'$ Dolar'), '✓');
   });
 

@@ -290,12 +290,15 @@ until the device reconnects, then syncs automatically.
    - Refresh prices now; show last update time.
    - Inflation data status: latest month available (e.g. "TÜFE: Eylül 2026").
    - Data sources (read-only list with attribution: Truncgil, CoinGecko,
-     TCMB/TÜİK).
-3. **Account**
+     TEFAS, İş Yatırım, TCMB/TÜİK).
+3. **Account** (only with an account; the sqflite and memory backends have none)
    - Display name, email.
-   - Change password (email accounts only).
-   - Sign out (confirmation).
-   - Delete account and all data (strong confirmation: retype a word or email).
+   - Change password (email accounts only): sends a reset email.
+   - Sign out (confirmation); S1 then says "Çıkış yapıldı."
+   - Delete account and all data (strong confirmation: type SİL). Needs a
+     connection and a sign-in from the last few minutes; otherwise nothing is
+     deleted and the user is asked to sign in again. Afterwards S1 opens on
+     "Hesap oluştur" and says the account was deleted.
 
 4. **About**
    - App version, short description, "not financial advice" disclaimer.

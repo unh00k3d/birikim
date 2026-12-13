@@ -23,6 +23,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'support/dashboard_harness.dart';
 import 'support/holding_detail_harness.dart';
 import 'support/transaction_form_harness.dart';
+import 'support/settings_harness.dart';
 
 /// The drawn box of the decorated container around [text].
 Rect _box(WidgetTester tester, Finder text) => tester.getRect(
@@ -168,7 +169,9 @@ void main() {
     await tester.pumpWidget(
       ChangeNotifierProvider.value(
         value: prefs,
-        child: MaterialApp(theme: birikimTheme(Brightness.light), home: const SettingsScreen()),
+        child: withSettingsDeps(
+          MaterialApp(theme: birikimTheme(Brightness.light), home: const SettingsScreen()),
+        ),
       ),
     );
     await tester.pumpAndSettle();

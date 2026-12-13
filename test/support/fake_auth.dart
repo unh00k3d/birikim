@@ -79,14 +79,44 @@ class FakeAuthRepository implements AuthRepository {
   Future<void> signInWithGoogle() async => calls.add('google');
 
   @override
-  Future<void> sendPasswordReset(String email) async => calls.add('reset $email');
+  Future<void> sendPasswordReset(String email) async {
+    calls.add('reset $email');
+    final e = _takeAccountFailure();
+    if (e != null) throw e;
+  }
 
   @override
   Future<void> signOut() async {
     calls.add('signOut');
+    final e = _takeAccountFailure();
+    if (e != null) throw e;
     _emit(null);
   }
 
+  /// Thrown by [ensureRecentSignIn], e.g. `requires-recent-login`.
+  Object? staleSignIn;
+
+  /// Thrown by the next sign-out, password reset or account deletion.
+  Object? failAccountWith;
+
+  Object? _takeAccountFailure() {
+    final e = failAccountWith;
+    failAccountWith = null;
+    return e;
+  }
+
   @override
-  Future<void> deleteAccount() async => calls.add('delete');
+  Future<void> ensureRecentSignIn() async {
+    calls.add('ensureRecentSignIn');
+    if (staleSignIn != null) throw staleSignIn!;
+  }
+
+  /// Signs out, as Firebase does once the account is gone.
+  @override
+  Future<void> deleteAccount() async {
+    calls.add('delete');
+    final e = _takeAccountFailure();
+    if (e != null) throw e;
+    _emit(null);
+  }
 }

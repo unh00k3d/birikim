@@ -28,6 +28,7 @@ import 'ui/add_holding/deposit_form_view_model.dart';
 import 'ui/auth/auth_gate.dart';
 import 'ui/dashboard/dashboard_screen.dart';
 import 'ui/holding_detail/holding_detail_screen.dart';
+import 'ui/settings/account_view_model.dart';
 import 'ui/settings/settings_screen.dart';
 import 'ui/shared/portfolio_view_model.dart';
 import 'ui/shared/preferences_view_model.dart';
@@ -197,7 +198,15 @@ class _MaterialApp extends StatelessWidget {
         },
         child: const TransactionFormScreen(),
       ),
-      Routes.settings => const SettingsScreen(),
+      Routes.settings => ChangeNotifierProvider(
+        create: (_) => AccountViewModel(
+          auth: c.read<AuthRepository>(),
+          portfolio: c.read<PortfolioRepository>(),
+          session: c.read<SessionViewModel>(),
+          isOffline: () => c.read<PortfolioViewModel>().offline,
+        ),
+        child: const SettingsScreen(),
+      ),
       _ => const DashboardScreen(),
     };
   }

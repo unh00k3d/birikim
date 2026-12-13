@@ -109,6 +109,7 @@ class _AuthScreenState extends State<AuthScreen> {
                       autofillHints: const [AutofillHints.newPassword],
                     ),
                   if (vm.error != null) AuthMessageBox(vm.error!, shakes: vm.errorCount),
+                  if (vm.info != null) AuthInfoBox(vm.info!),
                   Padding(
                     padding: const EdgeInsets.only(top: _ctaGap),
                     child: BirikimButton(label: cta, onPressed: submit),
@@ -246,6 +247,31 @@ class _AuthMessageBoxState extends State<AuthMessageBox> with SingleTickerProvid
           ),
           child: Text(widget.message, style: ui(14, FontWeight.w500, c.negativeInk, height: 1.4)),
         ),
+      ),
+    );
+  }
+}
+
+/// S1 success box (same shape as [AuthMessageBox], on `positiveBg`), e.g.
+/// "Çıkış yapıldı." after signing out in S6. Read out when it appears.
+class AuthInfoBox extends StatelessWidget {
+  const AuthInfoBox(this.message, {super.key});
+
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Semantics(
+      container: true,
+      liveRegion: true,
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: BirikimSpace.inputPadX),
+        decoration: BoxDecoration(
+          color: c.positiveBg,
+          borderRadius: BorderRadius.circular(BirikimRadius.input),
+        ),
+        child: Text(message, style: ui(14, FontWeight.w500, c.positiveInk, height: 1.4)),
       ),
     );
   }

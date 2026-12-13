@@ -102,5 +102,7 @@ void main() {
   test('dates', () {
     expect(date(DateTime(2026, 10, 21)), '21.10.2026');
     expect(monthName('2026-09'), 'Eylül 2026');
+    expect(time(DateTime(2026, 10, 20, 8, 5)), '08:05');
+    expect(shortDateTime(DateTime(2026, 10, 20, 18, 40)), '20.10 18:40');
   });
 }

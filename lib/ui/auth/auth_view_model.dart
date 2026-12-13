@@ -7,11 +7,13 @@ enum AuthMode { signIn, signUp, forgot }
 
 /// S1 form state. Validation copy comes from the design handoff.
 class AuthViewModel extends ChangeNotifier {
-  AuthViewModel(this._auth);
+  /// [info] and [mode] carry the message S1 opens with after a sign-out or
+  /// an account deletion.
+  AuthViewModel(this._auth, {this.info, this.mode = AuthMode.signIn});
 
   final AuthRepository _auth;
 
-  AuthMode mode = AuthMode.signIn;
+  AuthMode mode;
   bool busy = false;
 
   /// The message in the S1 error box: the first validation error or the
@@ -40,7 +42,7 @@ class AuthViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Success message, e.g. after sending a reset email.
+  /// Success message, e.g. after sending a reset email or signing out.
   String? info;
 
   void setMode(AuthMode m) {

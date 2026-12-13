@@ -21,7 +21,14 @@ class AuthGate extends StatelessWidget {
     if (!session.initialised) return const Scaffold(body: SizedBox.shrink());
     if (session.signedIn) return home;
     return ChangeNotifierProvider(
-      create: (c) => AuthViewModel(c.read<AuthRepository>()),
+      create: (c) {
+        final notice = c.read<SessionViewModel>().takeNotice();
+        return AuthViewModel(
+          c.read<AuthRepository>(),
+          info: notice?.message,
+          mode: notice != null && notice.signUp ? AuthMode.signUp : AuthMode.signIn,
+        );
+      },
       child: const AuthScreen(),
     );
   }

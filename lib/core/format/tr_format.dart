@@ -120,6 +120,9 @@ String time(DateTime d) => DateFormat('HH:mm').format(d);
 /// `20.10.2026 18:40`
 String dateTime(DateTime d) => '${date(d)} ${time(d)}';
 
+/// `20.10 18:40`, e.g. S6's price time from an earlier day.
+String shortDateTime(DateTime d) => DateFormat('dd.MM HH:mm').format(d);
+
 const _months = [
   'Ocak',
   'Şubat',

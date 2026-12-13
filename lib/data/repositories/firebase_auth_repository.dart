@@ -13,11 +13,18 @@ class FirebaseAuthRepository implements AuthRepository {
   final FirebaseAuth _auth;
   final FirebaseFirestore _db;
 
+  /// Firebase's userChanges, not authStateChanges: it also fires when the
+  /// profile changes, so the name set right after sign-up reaches S6.
   @override
-  Stream<AppUser?> userChanges() => _auth.authStateChanges().map(
+  Stream<AppUser?> userChanges() => _auth.userChanges().map(
     (u) => u == null
         ? null
-        : AppUser(uid: u.uid, displayName: u.displayName ?? '', email: u.email ?? ''),
+        : AppUser(
+            uid: u.uid,
+            displayName: u.displayName ?? '',
+            email: u.email ?? '',
+            hasPassword: u.providerData.any((p) => p.providerId == 'password'),
+          ),
   );
 
   @override
@@ -56,7 +63,20 @@ class FirebaseAuthRepository implements AuthRepository {
   @override
   Future<void> signOut() => _auth.signOut();
 
-  /// May throw `requires-recent-login`.
+  /// Firebase asks for a new sign-in before deleting an account whose last
+  /// sign-in is more than about five minutes old; checked a little earlier,
+  /// so the user's data is not deleted while the account stays.
+  @override
+  Future<void> ensureRecentSignIn() async {
+    final at = _auth.currentUser?.metadata.lastSignInTime;
+    if (at == null || DateTime.now().difference(at) > recentSignIn) {
+      throw FirebaseAuthException(code: 'requires-recent-login');
+    }
+  }
+
+  static const recentSignIn = Duration(minutes: 4);
+
+  /// May still throw `requires-recent-login`.
   @override
   Future<void> deleteAccount() => _auth.currentUser!.delete();
 }
@@ -81,6 +101,8 @@ String authErrorMessage(Object e) {
     'network-request-failed' =>
       'İnternet bağlantısı yok. Bağlantınızı kontrol edip tekrar deneyin.',
     'too-many-requests' => 'Çok fazla deneme yapıldı. Lütfen biraz sonra tekrar deneyin.',
+    'requires-recent-login' =>
+      'Güvenlik için çıkış yapıp yeniden giriş yapın, sonra tekrar deneyin.',
     _ => 'Bir hata oluştu. Lütfen tekrar deneyin.',
   };
 }

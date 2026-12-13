@@ -12,6 +12,12 @@ abstract class AuthRepository {
   Future<void> sendPasswordReset(String email);
   Future<void> signOut();
 
+  /// Completes when the account may be deleted now. Firebase only deletes
+  /// an account shortly after its last sign-in; otherwise this throws
+  /// `requires-recent-login`, so nothing is deleted before the account can
+  /// go too.
+  Future<void> ensureRecentSignIn();
+
   /// Deletes the account. Delete the user's data first.
   Future<void> deleteAccount();
 }
@@ -31,6 +37,8 @@ class LocalAuthRepository implements AuthRepository {
   Future<void> sendPasswordReset(String email) => _unsupported();
   @override
   Future<void> signOut() => _unsupported();
+  @override
+  Future<void> ensureRecentSignIn() => _unsupported();
   @override
   Future<void> deleteAccount() => _unsupported();
 

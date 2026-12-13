@@ -33,6 +33,7 @@ import 'support/dashboard_harness.dart';
 import 'support/holding_detail_harness.dart';
 import 'support/real_fonts.dart';
 import 'support/transaction_form_harness.dart';
+import 'support/settings_harness.dart';
 
 /// A phone to lay the screens out on.
 typedef _Phone = ({String name, Size size, double scale});
@@ -345,7 +346,9 @@ void main() {
         await tester.pumpWidget(
           ChangeNotifierProvider(
             create: (_) => PreferencesViewModel(settings),
-            child: MaterialApp(theme: birikimTheme(Brightness.light), home: const SettingsScreen()),
+            child: withSettingsDeps(
+              MaterialApp(theme: birikimTheme(Brightness.light), home: const SettingsScreen()),
+            ),
           ),
         );
         await tester.pumpAndSettle();

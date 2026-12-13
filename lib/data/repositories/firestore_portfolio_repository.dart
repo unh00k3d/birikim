@@ -126,14 +126,23 @@ class FirestorePortfolioRepository implements PortfolioRepository {
   /// "Hesabı ve tüm verileri sil" — removes every document of the user.
   @override
   Future<void> deleteAllUserData(String uid) async {
-    final batch = _db.batch();
-    for (final d in (await _txs(uid).get()).docs) {
-      batch.delete(d.reference);
+    // Read from the server, so documents another device added are deleted
+    // too; fails offline rather than leaving them behind.
+    const server = GetOptions(source: Source.server);
+    final refs = [
+      for (final d in (await _txs(uid).get(server)).docs) d.reference,
+      for (final d in (await _holdings(uid).get(server)).docs) d.reference,
+      _db.doc('users/$uid'),
+    ];
+    // A batch takes at most 500 writes.
+    for (var i = 0; i < refs.length; i += _batchLimit) {
+      final batch = _db.batch();
+      for (final r in refs.skip(i).take(_batchLimit)) {
+        batch.delete(r);
+      }
+      await batch.commit();
     }
-    for (final d in (await _holdings(uid).get()).docs) {
-      batch.delete(d.reference);
-    }
-    batch.delete(_db.doc('users/$uid'));
-    await batch.commit();
   }
+
+  static const _batchLimit = 450;
 }
