@@ -93,15 +93,34 @@ EVDS: the key must not ship in the APK. Instead a scheduled GitHub Action,
 `.github/workflows/tufe.yml`, runs on the 5th and 10th of every month (TÜİK
 publishes around the 3rd) and on demand:
 
-1. Fetches the series with the `EVDS_API_KEY` repository secret.
-2. Commits the updated `assets/data/tufe.json` if a month was added.
-3. From stage 5, writes `inflation/tufe` in Firestore with the
-   `FIREBASE_SERVICE_ACCOUNT` secret (a service account bypasses the rules,
-   which block all writes from the app).
+1. Runs the parser tests (`python -m unittest discover -s tool/tufe`).
+2. Fetches the series with the `EVDS_API_KEY` repository secret
+   (`tool/tufe/update_tufe.py fetch`).
+3. Commits the updated `assets/data/tufe.json` if a month was added.
+4. Writes `inflation/tufe` in Firestore with the `FIREBASE_SERVICE_ACCOUNT`
+   secret (a service account bypasses the rules, which block all writes from
+   the app). Without that secret the step is skipped with a notice and the
+   app keeps using the bundled file.
 
-If EVDS is down or the response looks wrong, the run fails and GitHub emails
-the repo owner; the app keeps the last good data. Check the exact endpoint and
-response format when writing the workflow (EVDS has changed its API before).
+```
+GET https://evds3.tcmb.gov.tr/igmevdsms-dis/series=TP.GENENDEKS.T1&startDate=01-01-2020&endDate=31-12-2100&type=json
+key: <EVDS_API_KEY>          # a header, so the key never shows up in a URL or log
+```
+
+```jsonc
+{ "totalCount": 81,
+  "items": [ { "Tarih": "2020-1", "TP_GENENDEKS_T1": "446.45", "UNIXTIME": { "$numberLong": "1577826000" } },
+             ...,
+             { "Tarih": "2026-9", "TP_GENENDEKS_T1": null, ... } ] }   // not published yet
+```
+
+The parser takes `YYYY-M`, `YYYY-MM` and `MM-YYYY` dates and values as
+strings or numbers, skips null months and keeps months from Jan 2020 on.
+`EVDS_URL` overrides the base URL if EVDS moves again.
+
+If EVDS is down or the response looks wrong (no items, a value that is not a
+positive number, a month the file already has missing), the run fails and
+GitHub emails the repo owner; the file and Firestore keep the last good data.
 See `docs/06-data-model.md`.
 
 ## Etiquette

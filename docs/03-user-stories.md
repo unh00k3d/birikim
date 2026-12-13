@@ -150,7 +150,7 @@ inflation. She is not a finance professional.
 | US-6.3 | As Elif, I can **refresh prices**, see the **TÜFE coverage** and the **data sources**. | S | — | VM |
 | US-6.4 | As Elif, I can **change my password** (reset email). | C | Firebase Auth | VM |
 | US-6.5 | As Elif, I can **sign out**, or **delete my account and all data** after typing SİL. | M | Firebase Auth/Firestore | VM |
-| US-6.6 | As Elif, **new TÜFE months arrive automatically** every month, so my real return stays current without anyone doing anything. | M | CI (GitHub Actions), Firestore | — |
+| US-6.6 | As Elif, **new TÜFE months arrive automatically** every month, so my real return stays current without anyone doing anything. | M | CI (GitHub Actions), Firestore | Done (`tufe.yml`) |
 
 **AC**
 - 6.2 Handoff has a toggle; built as a "Tema" segmented control Sistem / Açık / Koyu, default Sistem, saved at once.

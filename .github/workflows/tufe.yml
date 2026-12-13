@@ -1,0 +1,59 @@
+# Adds new TÜFE months without anyone doing anything (US-6.6, docs/07).
+# TÜİK publishes around the 3rd; the 10th catches a late month.
+name: TÜFE update
+
+on:
+  schedule:
+    - cron: '0 6 5,10 * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: tufe
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      # Mapped here because step conditions can't read secrets directly.
+      FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Test the parser
+        run: python -m unittest discover -s tool/tufe
+
+      - name: Fetch TÜFE from EVDS
+        id: fetch
+        env:
+          EVDS_API_KEY: ${{ secrets.EVDS_API_KEY }}
+        run: python tool/tufe/update_tufe.py fetch assets/data/tufe.json
+
+      - name: Commit tufe.json
+        if: steps.fetch.outputs.changed == 'true'
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898283+github-actions[bot]@users.noreply.github.com'
+          git add assets/data/tufe.json
+          git commit -m "Update TÜFE data to ${{ steps.fetch.outputs.latest }}"
+          git push
+
+      - name: Write Firestore inflation/tufe
+        if: env.FIREBASE_SERVICE_ACCOUNT != ''
+        run: |
+          pip install --quiet 'google-auth==2.*' 'requests==2.*'
+          python tool/tufe/update_tufe.py firestore assets/data/tufe.json
+
+      - name: Skip Firestore
+        if: env.FIREBASE_SERVICE_ACCOUNT == ''
+        run: >-
+          echo "::notice title=Firestore not updated::FIREBASE_SERVICE_ACCOUNT is not set,
+          so inflation/tufe was not written. The app keeps using the bundled tufe.json."
