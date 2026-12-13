@@ -303,7 +303,9 @@ class TransactionFormViewModel extends ChangeNotifier {
     price: price ?? 0,
     fee: fee,
     note: note.trim(),
-    createdAt: args.editing?.createdAt ?? DateTime.now(),
+    // None for a new one: like a write not yet synced, it is the newest of
+    // its day (sortedByDate), also after other transactions saved offline.
+    createdAt: args.editing?.createdAt,
   );
 
   /// First validation error (shown in the error box) and the field it is

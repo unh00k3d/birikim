@@ -49,6 +49,7 @@ class PortfolioViewModel extends ChangeNotifier {
       }),
       portfolio.watchTransactions(uid).listen((t) {
         transactions = t;
+        _trackPendingSync();
         _recompute();
       }),
       portfolio.writeErrors.listen((_) => _writeFailures.add(null)),
@@ -59,6 +60,7 @@ class PortfolioViewModel extends ChangeNotifier {
       _connectivity.onConnectivityChanged.listen((r) {
         final wasOffline = offline;
         offline = r.every((c) => c == ConnectivityResult.none);
+        _trackPendingSync();
         notifyListeners();
         if (wasOffline && !offline) refreshPrices();
       }),
@@ -72,6 +74,10 @@ class PortfolioViewModel extends ChangeNotifier {
   final Connectivity _connectivity;
   final _subs = <StreamSubscription<Object?>>[];
   final _writeFailures = StreamController<void>.broadcast();
+  final _pendingSynced = StreamController<void>.broadcast();
+
+  /// True while changes saved offline wait for the server.
+  bool _pendingFromOffline = false;
   Future<RefreshOutcome>? _inFlight;
   bool _disposed = false;
 
@@ -100,6 +106,12 @@ class PortfolioViewModel extends ChangeNotifier {
   /// A save that already showed as done was rejected by the server and
   /// rolled back (saves don't wait for the server, see PortfolioRepository).
   Stream<void> get writeFailures => _writeFailures.stream;
+
+  /// Changes saved while offline reached the server after the connection
+  /// came back ("Bağlantı geldi — bekleyen işlemler senkronize edildi.").
+  /// Online saves are pending only for a moment and don't count.
+  Stream<void> get pendingSynced => _pendingSynced.stream;
+
   bool get isEmpty => loaded && holdings.isEmpty;
   bool get hasPendingSync => transactions.any((t) => t.pendingSync);
 
@@ -130,6 +142,7 @@ class PortfolioViewModel extends ChangeNotifier {
 
   Future<void> _init() async {
     offline = (await _connectivity.checkConnectivity()).every((c) => c == ConnectivityResult.none);
+    _trackPendingSync(); // e.g. started offline with changes saved earlier
     priceSnapshot = await prices.loadCached();
     if (_disposed) return;
     _recompute();
@@ -288,6 +301,15 @@ class PortfolioViewModel extends ChangeNotifier {
     gramGoldTry: priceSnapshot[gramGoldId],
   );
 
+  void _trackPendingSync() {
+    if (hasPendingSync) {
+      if (offline) _pendingFromOffline = true;
+    } else if (_pendingFromOffline) {
+      _pendingFromOffline = false;
+      if (!_pendingSynced.isClosed) _pendingSynced.add(null);
+    }
+  }
+
   void _recompute() {
     final now = DateTime.now();
     final byHolding = <Holding, HoldingResult>{
@@ -316,6 +338,7 @@ class PortfolioViewModel extends ChangeNotifier {
       s.cancel();
     }
     _writeFailures.close();
+    _pendingSynced.close();
     super.dispose();
   }
 }

@@ -1,3 +1,4 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 
@@ -14,6 +15,9 @@ Future<void> main() async {
   if (AppConfig.usesFirebase) {
     try {
       await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+      // Keep the user's data on the device: the app opens and saves
+      // offline, and queued writes sync once the connection is back.
+      FirebaseFirestore.instance.settings = const Settings(persistenceEnabled: true);
     } catch (e) {
       runApp(_SetupErrorApp(e.toString()));
       return;

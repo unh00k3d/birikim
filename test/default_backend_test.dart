@@ -1,5 +1,6 @@
-// Stage 4 makes sqflite the default backend: a first launch starts from an
-// empty portfolio, and BACKEND=memory still gives the sample portfolio.
+// Stage 5 makes Firebase the default backend on Android, where it is
+// configured; elsewhere sqflite stays the default. BACKEND=sqlite starts
+// from an empty portfolio, and BACKEND=memory still gives the sample one.
 
 import 'package:birikim/app.dart';
 import 'package:birikim/core/app_config.dart';
@@ -43,8 +44,10 @@ void _fakeConnectivity() {
 void main() {
   setUp(_fakeConnectivity);
 
-  test('sqflite is the default backend, without the sample portfolio', () {
-    expect(AppConfig.backend, Backend.sqlite);
+  test('Firebase is the default on Android, sqflite elsewhere, no sample in sqflite', () {
+    // Widget tests run as Android.
+    expect(AppConfig.backend, Backend.firebase);
+    expect(AppConfig.defaultBackend(TargetPlatform.linux), Backend.sqlite);
     expect(AppConfig.seedSampleIntoSqlite, isFalse);
   });
 
@@ -56,7 +59,9 @@ void main() {
     addTearDown(() => tester.runAsync(() => db!.db.close()));
     final settings = await _settings();
 
-    await tester.pumpWidget(BirikimApp(settings: settings, db: db, prices: PriceMode.sample));
+    await tester.pumpWidget(
+      BirikimApp(settings: settings, db: db, backend: Backend.sqlite, prices: PriceMode.sample),
+    );
     await _settle(tester);
 
     expect(find.byType(EmptyDashboard), findsOneWidget);

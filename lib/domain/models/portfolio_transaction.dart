@@ -92,13 +92,24 @@ class PortfolioTransaction {
   );
 }
 
-/// Sorts by date, then creation order (spec §8.1).
+/// Sorts by date, then creation order (spec §8.1). A write still waiting on
+/// the device for its server time (no `createdAt` yet) is the newest of its
+/// day; rows that still tie keep their order in [txs].
 List<PortfolioTransaction> sortedByDate(Iterable<PortfolioTransaction> txs) {
-  final list = txs.toList();
-  final epoch = DateTime.fromMillisecondsSinceEpoch(0);
-  list.sort((a, b) {
-    final c = a.date.compareTo(b.date);
-    return c != 0 ? c : (a.createdAt ?? epoch).compareTo(b.createdAt ?? epoch);
+  final indexed = txs.indexed.toList();
+  indexed.sort((a, b) {
+    final (i, x) = a;
+    final (j, y) = b;
+    var c = x.date.compareTo(y.date);
+    if (c == 0) c = _compareCreated(x.createdAt, y.createdAt);
+    return c != 0 ? c : i.compareTo(j);
   });
-  return list;
+  return [for (final (_, t) in indexed) t];
 }
+
+int _compareCreated(DateTime? a, DateTime? b) => switch ((a, b)) {
+  (null, null) => 0,
+  (null, _) => 1,
+  (_, null) => -1,
+  (final a?, final b?) => a.compareTo(b),
+};

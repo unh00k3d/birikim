@@ -30,7 +30,7 @@ class DashboardScreen extends StatelessWidget {
 
     final hasHoldings = s != null;
 
-    return _WriteFailureToast(
+    return _SyncToasts(
       child: Scaffold(
         body: SafeArea(
           bottom: false,
@@ -97,34 +97,50 @@ class DashboardScreen extends StatelessWidget {
 }
 
 /// Says so when a save that already showed as done is rejected by the
-/// server and rolled back. The dashboard is the root route, so it is
-/// mounted under whichever screen is open.
-class _WriteFailureToast extends StatefulWidget {
-  const _WriteFailureToast({required this.child});
+/// server and rolled back, and when changes saved offline have synced after
+/// the connection came back (US-5.5). The dashboard is the root route, so
+/// it is mounted under whichever screen is open.
+class _SyncToasts extends StatefulWidget {
+  const _SyncToasts({required this.child});
 
   final Widget child;
 
   @override
-  State<_WriteFailureToast> createState() => _WriteFailureToastState();
+  State<_SyncToasts> createState() => _SyncToastsState();
 }
 
-class _WriteFailureToastState extends State<_WriteFailureToast> {
-  StreamSubscription<void>? _sub;
+class _SyncToastsState extends State<_SyncToasts> {
+  final _subs = <StreamSubscription<void>>[];
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _sub?.cancel();
-    _sub = context.read<PortfolioViewModel>().writeFailures.listen((_) {
-      if (mounted) {
-        showBirikimToast(context, 'Değişiklik kaydedilemedi ve geri alındı.', success: false);
-      }
-    });
+    _cancel();
+    final vm = context.read<PortfolioViewModel>();
+    _subs.addAll([
+      vm.writeFailures.listen((_) {
+        if (mounted) {
+          showBirikimToast(context, 'Değişiklik kaydedilemedi ve geri alındı.', success: false);
+        }
+      }),
+      vm.pendingSynced.listen((_) {
+        if (mounted) {
+          showBirikimToast(context, 'Bağlantı geldi — bekleyen işlemler senkronize edildi.');
+        }
+      }),
+    ]);
+  }
+
+  void _cancel() {
+    for (final s in _subs) {
+      s.cancel();
+    }
+    _subs.clear();
   }
 
   @override
   void dispose() {
-    _sub?.cancel();
+    _cancel();
     super.dispose();
   }
 

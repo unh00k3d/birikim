@@ -11,14 +11,16 @@ flutter analyze
 flutter test
 ```
 
-`flutter run` works **without any setup**: stage 2 runs on an in-memory
-portfolio seeded with the design's sample data and live prices. Other stages:
+`flutter run` on Android starts stage 5: sign-in and a portfolio synced with
+Firestore, with live prices (uses the committed Firebase config; step 2 is
+only for your own project). On platforms without a Firebase config the
+default is the sqflite backend. Other stages:
 
 ```bash
-flutter run --dart-define=SEED_SAMPLE=false            # empty portfolio (empty state)
-flutter run --dart-define=PRICES=sample                # stage 1: fixed sample prices, no network
-flutter run --dart-define=BACKEND=sqlite --dart-define=PRICES=live     # stage 4
-flutter run --dart-define=BACKEND=firebase --dart-define=PRICES=live   # stage 5+ (needs step 2)
+flutter run --dart-define=BACKEND=sqlite               # stage 4: no account, portfolio on the device
+flutter run --dart-define=BACKEND=memory               # stages 1–3: sample portfolio in memory
+flutter run --dart-define=BACKEND=memory --dart-define=SEED_SAMPLE=false   # empty state
+flutter run --dart-define=PRICES=sample                # fixed sample prices, no network
 ```
 
 In VS Code, put the flags in `.vscode/launch.json` → `"args": ["--dart-define=PRICES=live"]`.

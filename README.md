@@ -41,8 +41,9 @@ Requires Flutter 3.47 (stable) and an Android emulator or phone.
 
 ```bash
 flutter pub get
-flutter run                                     # sample portfolio and live prices, no setup needed
-flutter run --dart-define=SEED_SAMPLE=false     # empty portfolio
+flutter run                                     # Android: sign in, portfolio synced with Firestore
+flutter run --dart-define=BACKEND=sqlite        # no account, portfolio kept on the device only
+flutter run --dart-define=BACKEND=memory        # sample portfolio in memory, no setup needed
 flutter run --dart-define=PRICES=sample         # fixed sample prices, no network
 flutter test
 ```

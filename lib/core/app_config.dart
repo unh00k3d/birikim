@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+
 /// Which implementation backs each layer. The app is built up in stages
 /// (docs/08-roadmap.md): in-memory → sqflite → Firebase, sample → live prices.
 /// Override per run, e.g.
@@ -8,11 +10,18 @@ enum Backend { memory, sqlite, firebase }
 enum PriceMode { sample, live }
 
 class AppConfig {
-  /// sqflite by default (stage 4), so the portfolio survives a restart;
-  /// `BACKEND=memory` keeps the in-memory sample portfolio for UI work.
-  static final backend = Backend.values.byName(
-    const String.fromEnvironment('BACKEND', defaultValue: 'sqlite'),
-  );
+  /// Firebase by default (stage 5) where it is configured, so the
+  /// portfolio is kept per account and synced; sqflite elsewhere.
+  /// `BACKEND=sqlite` keeps the portfolio on the device only and
+  /// `BACKEND=memory` gives the in-memory sample portfolio for UI work.
+  static final backend = const bool.hasEnvironment('BACKEND')
+      ? Backend.values.byName(const String.fromEnvironment('BACKEND'))
+      : defaultBackend(defaultTargetPlatform, web: kIsWeb);
+
+  /// Firebase is only configured for Android (lib/firebase_options.dart);
+  /// other platforms fall back to the sqflite backend.
+  static Backend defaultBackend(TargetPlatform platform, {bool web = false}) =>
+      !web && platform == TargetPlatform.android ? Backend.firebase : Backend.sqlite;
 
   /// Live prices by default; `PRICES=sample` gives the design's fixed prices
   /// without network access.

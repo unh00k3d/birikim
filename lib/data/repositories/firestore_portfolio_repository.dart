@@ -40,6 +40,8 @@ class FirestorePortfolioRepository implements PortfolioRepository {
           .snapshots()
           .map((s) => [for (final d in s.docs) Holding.fromMap(d.id, d.data())]);
 
+  /// With metadata changes, so a transaction's pending mark clears as soon
+  /// as the server has it, even though its data did not change.
   @override
   Stream<List<PortfolioTransaction>> watchTransactions(String uid) =>
       _txs(uid)
@@ -47,14 +49,22 @@ class FirestorePortfolioRepository implements PortfolioRepository {
           .map(
             (s) => [
               for (final d in s.docs)
-                PortfolioTransaction.fromMap(
-                  d.id,
-                  d.data(),
-                  createdAt: (d.data()['createdAt'] as Timestamp?)?.toDate(),
-                  pendingSync: d.metadata.hasPendingWrites,
-                ),
+                transactionFromDoc(d.id, d.data(), hasPendingWrites: d.metadata.hasPendingWrites),
             ],
           );
+
+  /// One transaction document: `pendingSync` while the change waits on the
+  /// device for the server (US-5.5).
+  static PortfolioTransaction transactionFromDoc(
+    String id,
+    Map<String, dynamic> data, {
+    required bool hasPendingWrites,
+  }) => PortfolioTransaction.fromMap(
+    id,
+    data,
+    createdAt: (data['createdAt'] as Timestamp?)?.toDate(),
+    pendingSync: hasPendingWrites,
+  );
 
   /// Creates a market holding and returns its id.
   @override
@@ -81,7 +91,9 @@ class FirestorePortfolioRepository implements PortfolioRepository {
   Future<void> updateDeposit(String uid, DepositHolding d) async =>
       _writes.start('updateDeposit', _holdings(uid).doc(d.id).update(d.toMap()));
 
-  /// Deletes a holding and all of its transactions in one batch.
+  /// Deletes a holding and all of its transactions in one batch. Offline,
+  /// the query is answered from the device cache and the batch waits there
+  /// for the server like every other write.
   @override
   Future<void> deleteHolding(String uid, String holdingId) async {
     final txs = await _txs(uid).where('holdingId', isEqualTo: holdingId).get();
@@ -90,7 +102,7 @@ class FirestorePortfolioRepository implements PortfolioRepository {
       batch.delete(d.reference);
     }
     batch.delete(_holdings(uid).doc(holdingId));
-    await batch.commit();
+    _writes.start('deleteHolding', batch.commit());
   }
 
   /// Firestore makes document ids on the device, also offline.
