@@ -14,6 +14,7 @@ import '../remote/stock_api.dart';
 import '../remote/tefas_api.dart';
 import '../remote/truncgil_api.dart';
 import 'price_repository.dart';
+import 'shared_price_cache.dart';
 
 /// Live prices (stage 2+) with fallback. Order of preference per instrument:
 /// 1. live API (Truncgil / CoinGecko / TEFAS / İş Yatırım)
@@ -40,7 +41,7 @@ class LivePriceRepository implements PriceRepository {
        _frankfurter = frankfurter ?? FrankfurterApi(),
        _tefas = tefas ?? TefasApi(),
        _stocks = stocks ?? StockApi(),
-       _fs = sharedCache;
+       _shared = sharedCache == null ? null : SharedPriceCache(sharedCache);
 
   final AppDatabase? db;
   final TruncgilApi _truncgil;
@@ -48,7 +49,7 @@ class LivePriceRepository implements PriceRepository {
   final FrankfurterApi _frankfurter;
   final TefasApi _tefas;
   final StockApi _stocks;
-  final FirebaseFirestore? _fs;
+  final SharedPriceCache? _shared;
   final DateTime Function() _now;
 
   /// Wait between CoinGecko history calls: its free tier allows only a few
@@ -128,7 +129,7 @@ class LivePriceRepository implements PriceRepository {
       await _saveLatest(live, now, days: days);
       await _appendHistory(live, now, listed: days.keys.toSet());
       // Not awaited: offline, Firestore only resolves once it is back online.
-      unawaited(_writeSharedCache(live, now));
+      unawaited(_writeSharedCache(live, now, days));
     }
 
     final missing = {
@@ -146,6 +147,7 @@ class LivePriceRepository implements PriceRepository {
       if (shared != null && shared.prices.containsKey(id)) {
         prices[id] = shared.prices[id]!;
         lastKnownAt[id] = shared.updatedAt;
+        if (shared.days[id] case final day?) days[id] = day;
       } else if (cached.containsKey(id)) {
         prices[id] = cached[id]!.price;
         lastKnownAt[id] = cached[id]!.fetchedAt;
@@ -534,13 +536,13 @@ class LivePriceRepository implements PriceRepository {
   static int _chartDays(DateTime from, DateTime today) =>
       min(daysBetween(from, today) + 1, historyDays);
 
-  Future<void> _writeSharedCache(Map<String, double> prices, DateTime at) async {
-    if (_fs == null) return;
+  Future<void> _writeSharedCache(
+    Map<String, double> prices,
+    DateTime at,
+    Map<String, DateTime> days,
+  ) async {
     try {
-      await _fs.doc('prices/${isoDay(at)}').set({
-        'prices': prices,
-        'updatedAt': FieldValue.serverTimestamp(),
-      }, SetOptions(merge: true));
+      await _shared?.write(prices, at, days: days);
     } catch (_) {
       /* shared cache is best-effort */
     }
@@ -566,24 +568,15 @@ class LivePriceRepository implements PriceRepository {
     }
   }
 
-  Future<({Map<String, double> prices, DateTime updatedAt})?> _readSharedCache() async {
-    if (_fs == null) return null;
+  /// Offline, a Firestore read can wait for the server; the caller has the
+  /// local last-known prices to fall back on, so it gives up after a while.
+  Future<SharedPrices?> _readSharedCache() async {
     try {
-      final snap = await _fs.doc('prices/${isoDay(_now())}').get().timeout(_sharedCacheTimeout);
-      final data = snap.data();
-      if (data == null) return null;
-      return (
-        prices: (data['prices'] as Map).map((k, v) => MapEntry(k as String, (v as num).toDouble())),
-        updatedAt: (data['updatedAt'] as Timestamp?)?.toDate() ?? DateTime.now(),
-      );
+      return await _shared?.read(_now());
     } catch (_) {
       return null;
     }
   }
-
-  /// Offline, a Firestore read can wait for the server; the caller has the
-  /// local last-known prices to fall back on.
-  static const _sharedCacheTimeout = Duration(seconds: 5);
 
   static DateTime? _latest(DateTime? a, DateTime b) => a == null || b.isAfter(a) ? b : a;
 }

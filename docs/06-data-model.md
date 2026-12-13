@@ -9,9 +9,11 @@ of them.
 ```
 users/{uid}                         displayName, email, createdAt
 users/{uid}/holdings/{holdingId}    kind: 'market' | 'deposit', instrumentId, createdAt
+                                    market only: title (optional; fund or stock name)
                                     deposit only: bank, principal, ratePct, startDate, termDays, note
 users/{uid}/transactions/{txId}     holdingId, date, side: 'buy' | 'sell', quantity, price, fee, note, createdAt
-prices/{YYYY-MM-DD}                 prices: {instrumentId: priceTRY}, updatedAt     (shared cache)
+prices/{YYYY-MM-DD}                 prices: {instrumentId: priceTRY}, days: {instrumentId: 'YYYY-MM-DD'}, updatedAt
+                                    (shared cache; days only for funds and stocks)
 inflation/tufe                      months: {'YYYY-MM': index}, updatedAt           (written by the monthly GitHub Action)
 ```
 
@@ -40,6 +42,10 @@ inflation/tufe                      months: {'YYYY-MM': index}, updatedAt       
 { "holdingId": "h1", "date": "2025-03-12", "side": "buy", "quantity": 4,
   "price": 5650, "fee": 0, "note": "Kuyumcu", "createdAt": <ts> }
 
+// prices/2026-11-27 (merged by every signed-in user who fetched prices that day)
+{ "prices": { "ceyrek": 10480, "USD": 34.5, "fund:AFT": 1.234567 },
+  "days": { "fund:AFT": "2026-11-26" }, "updatedAt": <ts> }
+
 // inflation/tufe
 { "months": { "2024-01": 2139.47, "2024-02": 2212.21, "...": 0 }, "updatedAt": <ts> }
 ```
@@ -48,14 +54,20 @@ inflation/tufe                      months: {'YYYY-MM': index}, updatedAt       
 
 | Path | Read | Write |
 |---|---|---|
-| `users/{uid}/**` | owner | owner; transactions must have valid side, quantity > 0, price > 0, `YYYY-MM-DD` date, and an existing holding |
-| `prices/{day}` | signed in | signed in, `day` must be a date, `prices` must be a map |
+| `users/{uid}/**` | owner | owner; only the fields above. Holdings: `kind` market or deposit, deposit terms typed and positive. Transactions: valid side, quantity > 0, price > 0, fee ≥ 0, `YYYY-MM-DD` date, an existing holding. `createdAt` is the server time on create and never changes |
+| `prices/{day}` | signed in | signed in; `day` a date within a day of the server's date; only `prices` (a map of 1–1000 entries), `days` and `updatedAt` = server time; never deleted |
 | `inflation/*` | signed in | nobody from the app (the GitHub Action uses a service account) |
 
-Deploy with `firebase deploy --only firestore:rules`. Test with the Firestore
-emulator or the Rules Playground in the console. The demo point for Q&A: a user
-cannot read another user's portfolio, and nobody can change the inflation data
-that every user's real return depends on.
+Deploy with `firebase deploy --only firestore:rules`. Check changes with the
+Firestore emulator (`firebase emulators:exec --only firestore`) or the Rules
+Playground in the console: the app's own payloads pass, a second account
+can't read or write another user's portfolio, and nobody can change the
+inflation data that every user's real return depends on.
+
+Rules can't check every value inside a map, so the app checks the shared
+price cache again when it reads it (`SharedPriceCache.decode`): unknown ids
+and anything that is not a positive price are dropped. The cache is only a
+fallback when a price API fails.
 
 
 ### TÜFE data

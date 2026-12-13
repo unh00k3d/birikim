@@ -166,7 +166,7 @@ inflation. She is not a finance professional.
 
 | ID | Story | Pri | Topic | Status |
 |---|---|---|---|---|
-| US-7.1 | As the developer, **security rules** ensure a user can only access their own data and nobody can change the shared TÜFE data from the app. | M | Firebase rules | Done (`firestore.rules`, deploy pending) |
+| US-7.1 | As the developer, **security rules** ensure a user can only access their own data and nobody can change the shared TÜFE data from the app. | M | Firebase rules | Done (`firestore.rules`, deployed) |
 | US-7.2 | As the app, I keep **daily price history** in sqflite for charts and past-date price prefill. | M | sqflite, API | — (`PriceRepository.syncHistory`) |
 | US-7.3 | As Elif, interactions have the designed **motion and haptics**, and respect reduce-motion. | S | Animations | — |
 | US-7.4 | As the developer, the **calculations are unit-tested** against the prototype numbers. | M | Testing | Done (`test/`) |
