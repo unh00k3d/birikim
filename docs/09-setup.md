@@ -53,6 +53,10 @@ In VS Code, put the flags in `.vscode/launch.json` → `"args": ["--dart-define=
    ```
    Copy the `SHA1` of the `debug` variant → Console → Project settings → Android app → Add fingerprint.
    Each machine has its own debug key — add one per machine you build on.
+   Run `flutterfire configure` again once Google is enabled, so
+   `google-services.json` gets its OAuth client. Without that setup, hide
+   the "Google ile devam et" button with
+   `flutter run --dart-define=GOOGLE_SIGN_IN=false`.
 8. **TÜFE updates:** Console → Project settings → Service accounts → Generate
    new private key. In GitHub → Settings → Secrets → Actions add
    `FIREBASE_SERVICE_ACCOUNT` (the JSON) and `EVDS_API_KEY` (from

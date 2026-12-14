@@ -23,12 +23,16 @@ Future<AuthViewModel> _pumpAuth(
   WidgetTester tester,
   FakeAuthRepository auth, {
   Brightness brightness = Brightness.light,
+  bool google = false,
 }) async {
   final vm = AuthViewModel(auth);
   await tester.pumpWidget(
     ChangeNotifierProvider.value(
       value: vm,
-      child: MaterialApp(theme: birikimTheme(brightness), home: const AuthScreen()),
+      child: MaterialApp(
+        theme: birikimTheme(brightness),
+        home: AuthScreen(google: google),
+      ),
     ),
   );
   return vm;
@@ -205,6 +209,65 @@ void main() {
 
       expect(auth.calls, ['signUp Elif Yıldız elif@ornek.com']);
       expect(find.byType(AuthMessageBox), findsNothing);
+    });
+
+    testWidgets('"Şifremi unuttum" mails a reset link (US-1.4)', (tester) async {
+      final auth = FakeAuthRepository();
+      await _pumpAuth(tester, auth);
+      await _type(tester, 'E-posta', 'elif@ornek.com');
+      await _tapCta(tester, 'Şifremi unuttum');
+      await tester.pumpAndSettle();
+
+      expect(_field('Şifre'), findsNothing);
+      expect(find.text('Girişe dön'), findsOneWidget);
+      // The email typed for sign-in stays.
+      expect(find.text('elif@ornek.com'), findsOneWidget);
+      await _tapCta(tester, 'Sıfırlama e-postası gönder');
+      await tester.pumpAndSettle();
+      expect(auth.calls, ['reset elif@ornek.com']);
+      expect(find.byType(AuthInfoBox), findsOneWidget);
+      expect(
+        find.text('elif@ornek.com adresine şifre sıfırlama bağlantısı gönderildi.'),
+        findsOneWidget,
+      );
+
+      await _tapCta(tester, 'Girişe dön');
+      await tester.pumpAndSettle();
+      expect(_field('Şifre'), findsOneWidget);
+      expect(find.byType(AuthInfoBox), findsNothing);
+      expect(find.text('Şifremi unuttum'), findsOneWidget);
+    });
+
+    testWidgets('a reset needs a valid email', (tester) async {
+      final auth = FakeAuthRepository();
+      await _pumpAuth(tester, auth);
+      await _tapCta(tester, 'Şifremi unuttum');
+      await tester.pumpAndSettle();
+      await _type(tester, 'E-posta', 'elif');
+      await _tapCta(tester, 'Sıfırlama e-postası gönder');
+      await tester.pump();
+      expect(find.text('Geçerli bir e-posta adresi girin.'), findsOneWidget);
+      expect(auth.calls, isEmpty);
+    });
+
+    testWidgets('Google sign-in only shows when it is turned on (US-1.3)', (tester) async {
+      await _pumpAuth(tester, FakeAuthRepository());
+      expect(find.text('Google ile devam et'), findsNothing);
+
+      final auth = FakeAuthRepository();
+      await _pumpAuth(tester, auth, google: true);
+      await tester.pumpAndSettle();
+      final google = find.text('Google ile devam et');
+      await tester.ensureVisible(google);
+      await tester.pumpAndSettle();
+      await tester.tap(google);
+      await tester.pump();
+      expect(auth.calls, ['google']);
+
+      // Not on the reset form.
+      await _tapCta(tester, 'Şifremi unuttum');
+      await tester.pumpAndSettle();
+      expect(find.text('Google ile devam et'), findsNothing);
     });
 
     testWidgets('renders in the dark theme', (tester) async {

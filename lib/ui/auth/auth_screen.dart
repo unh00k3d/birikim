@@ -3,6 +3,7 @@ import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/app_config.dart';
 import '../../core/theme/birikim_theme.dart';
 import '../shared/birikim_button.dart';
 import '../shared/birikim_input.dart';
@@ -11,8 +12,14 @@ import 'auth_view_model.dart';
 
 /// S1 — Sign in / Sign up (design handoff "S1", screens 01, 02, 20). Shown by
 /// [AuthGate] while nobody is signed in; success swaps it for the dashboard.
+///
+/// "Şifremi unuttum" switches to the reset form: only the email, and the
+/// main button sends a reset link (US-1.4). "Google ile devam et" (US-1.3)
+/// is only there when [google] is on, see [AppConfig.googleSignIn].
 class AuthScreen extends StatefulWidget {
-  const AuthScreen({super.key});
+  const AuthScreen({super.key, this.google = AppConfig.googleSignIn});
+
+  final bool google;
 
   @override
   State<AuthScreen> createState() => _AuthScreenState();
@@ -39,7 +46,12 @@ class _AuthScreenState extends State<AuthScreen> {
   Widget build(BuildContext context) {
     final vm = context.watch<AuthViewModel>();
     final signUp = vm.mode == AuthMode.signUp;
-    final cta = signUp ? 'Hesap oluştur' : 'Giriş yap';
+    final forgot = vm.mode == AuthMode.forgot;
+    final cta = switch (vm.mode) {
+      AuthMode.signIn => 'Giriş yap',
+      AuthMode.signUp => 'Hesap oluştur',
+      AuthMode.forgot => 'Sıfırlama e-postası gönder',
+    };
     final submit = vm.busy ? null : vm.submit;
 
     return Scaffold(
@@ -83,20 +95,22 @@ class _AuthScreenState extends State<AuthScreen> {
                     controller: _email,
                     onChanged: (v) => vm.email = v,
                     keyboardType: TextInputType.emailAddress,
-                    textInputAction: TextInputAction.next,
+                    textInputAction: forgot ? TextInputAction.done : TextInputAction.next,
+                    onSubmitted: forgot ? (_) => submit?.call() : null,
                     autofillHints: const [AutofillHints.email],
                   ),
-                  BirikimTextField(
-                    key: const ValueKey('password'),
-                    label: 'Şifre',
-                    hint: 'En az 6 karakter',
-                    controller: _password,
-                    onChanged: (v) => vm.password = v,
-                    obscureText: true,
-                    textInputAction: signUp ? TextInputAction.next : TextInputAction.done,
-                    onSubmitted: signUp ? null : (_) => submit?.call(),
-                    autofillHints: [signUp ? AutofillHints.newPassword : AutofillHints.password],
-                  ),
+                  if (!forgot)
+                    BirikimTextField(
+                      key: const ValueKey('password'),
+                      label: 'Şifre',
+                      hint: 'En az 6 karakter',
+                      controller: _password,
+                      onChanged: (v) => vm.password = v,
+                      obscureText: true,
+                      textInputAction: signUp ? TextInputAction.next : TextInputAction.done,
+                      onSubmitted: signUp ? null : (_) => submit?.call(),
+                      autofillHints: [signUp ? AutofillHints.newPassword : AutofillHints.password],
+                    ),
                   if (signUp)
                     BirikimTextField(
                       key: const ValueKey('repeat'),
@@ -114,11 +128,45 @@ class _AuthScreenState extends State<AuthScreen> {
                     padding: const EdgeInsets.only(top: _ctaGap),
                     child: BirikimButton(label: cta, onPressed: submit),
                   ),
+                  if (widget.google && !forgot)
+                    BirikimButton.secondary(
+                      label: 'Google ile devam et',
+                      leading: const _GoogleMark(),
+                      onPressed: vm.busy ? null : vm.signInWithGoogle,
+                    ),
+                  Center(
+                    child: BirikimButton.text(
+                      label: forgot ? 'Girişe dön' : 'Şifremi unuttum',
+                      onPressed: () => vm.setMode(forgot ? AuthMode.signIn : AuthMode.forgot),
+                    ),
+                  ),
                 ],
               ),
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// The prototype's Google mark: a "G" in a 22 dp ink ring.
+class _GoogleMark extends StatelessWidget {
+  const _GoogleMark();
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return ExcludeSemantics(
+      child: Container(
+        width: _googleMark,
+        height: _googleMark,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          border: Border.all(color: c.ink, width: 1.5),
+        ),
+        child: Text('G', style: ui(12, FontWeight.w700, c.ink, height: 1)),
       ),
     );
   }
@@ -286,3 +334,5 @@ const _segmentHeight = 40.0;
 
 /// Extra space above the main button (prototype `margin-top: 4px`).
 const _ctaGap = 4.0;
+
+const _googleMark = 22.0;

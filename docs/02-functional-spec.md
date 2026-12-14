@@ -124,7 +124,8 @@ devices.
 
 **Functions:**
 - Sign in with **email + password**.
-- Sign in with **Google**.
+- Sign in with **Google** (needs the build machine's SHA-1 in Firebase, see
+  `docs/09-setup.md`; `--dart-define=GOOGLE_SIGN_IN=false` hides it).
 - **Create account** (email, password, password confirmation, display name).
 - **Forgot password** → sends a reset email; confirms that it was sent.
 - A short statement of what the app does (one or two lines) for first-time users.

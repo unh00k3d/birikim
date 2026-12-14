@@ -78,7 +78,7 @@ class AuthViewModel extends ChangeNotifier {
           await _auth.signUp(name.trim(), email.trim(), password);
         case AuthMode.forgot:
           await _auth.sendPasswordReset(email.trim());
-          info = 'Sıfırlama bağlantısı ${email.trim()} adresine gönderildi.';
+          info = '${email.trim()} adresine şifre sıfırlama bağlantısı gönderildi.';
       }
     });
   }

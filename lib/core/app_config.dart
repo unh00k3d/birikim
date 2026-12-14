@@ -39,6 +39,11 @@ class AppConfig {
   static const seedSampleIntoSqlite =
       bool.hasEnvironment('SEED_SAMPLE') && bool.fromEnvironment('SEED_SAMPLE');
 
+  /// "Google ile devam et" on S1. Needs the Google provider enabled in the
+  /// Firebase console and the build machine's SHA-1 registered
+  /// (docs/09-setup.md); `--dart-define=GOOGLE_SIGN_IN=false` hides it.
+  static const googleSignIn = bool.fromEnvironment('GOOGLE_SIGN_IN', defaultValue: true);
+
   static bool get usesFirebase => backend == Backend.firebase;
 
   /// Sign-in (S1) only exists once Firebase is in.

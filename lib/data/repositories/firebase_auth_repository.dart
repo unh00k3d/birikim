@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 
 import '../../domain/models/app_user.dart';
 import 'auth_repository.dart';
@@ -42,11 +43,24 @@ class FirebaseAuthRepository implements AuthRepository {
     });
   }
 
-  /// Google sign-in through Firebase's own provider flow (no google_sign_in
-  /// package needed). Requires the SHA-1 fingerprint in the Firebase console.
+  /// Google sign-in with Android's own account picker (google_sign_in), then
+  /// Firebase with the Google ID token. Firebase's browser flow failed in
+  /// privacy browsers such as Brave ("missing initial state"). Needs the
+  /// SHA-1 in the Firebase console; the web client ID comes from
+  /// google-services.json. Closing the picker is not an error: S1 just stays.
   @override
   Future<void> signInWithGoogle() async {
-    final cred = await _auth.signInWithProvider(GoogleAuthProvider());
+    final GoogleSignInAccount account;
+    try {
+      await (_googleReady ??= GoogleSignIn.instance.initialize());
+      account = await GoogleSignIn.instance.authenticate();
+    } on GoogleSignInException catch (e) {
+      if (_cancelled.contains(e.code)) return;
+      rethrow;
+    }
+    final cred = await _auth.signInWithCredential(
+      GoogleAuthProvider.credential(idToken: account.authentication.idToken),
+    );
     final user = cred.user!;
     if (cred.additionalUserInfo?.isNewUser ?? false) {
       await _db.doc('users/${user.uid}').set({
@@ -57,11 +71,29 @@ class FirebaseAuthRepository implements AuthRepository {
     }
   }
 
+  static const _cancelled = {
+    GoogleSignInExceptionCode.canceled,
+    GoogleSignInExceptionCode.interrupted,
+  };
+
+  /// google_sign_in must be initialised once before any other call.
+  static Future<void>? _googleReady;
+
   @override
   Future<void> sendPasswordReset(String email) => _auth.sendPasswordResetEmail(email: email);
 
   @override
-  Future<void> signOut() => _auth.signOut();
+  Future<void> signOut() async {
+    await _auth.signOut();
+    // Forget the Google account too, so the picker shows again next time.
+    if (_googleReady != null) {
+      try {
+        await GoogleSignIn.instance.signOut();
+      } on Exception {
+        // Firebase is already signed out; that is what matters.
+      }
+    }
+  }
 
   /// Firebase asks for a new sign-in before deleting an account whose last
   /// sign-in is more than about five minutes old; checked a little earlier,
@@ -101,6 +133,8 @@ String authErrorMessage(Object e) {
     'network-request-failed' =>
       'İnternet bağlantısı yok. Bağlantınızı kontrol edip tekrar deneyin.',
     'too-many-requests' => 'Çok fazla deneme yapıldı. Lütfen biraz sonra tekrar deneyin.',
+    'account-exists-with-different-credential' =>
+      'Bu e-posta ile şifreli bir hesap var. E-posta ve şifrenizle giriş yapın.',
     'requires-recent-login' =>
       'Güvenlik için çıkış yapıp yeniden giriş yapın, sonra tekrar deneyin.',
     _ => 'Bir hata oluştu. Lütfen tekrar deneyin.',
