@@ -348,6 +348,11 @@ shows "TÜFE: Ekim 2026". Nobody has to remember to do anything.
 - **Account data** (holdings, transactions, preferences) is stored in the cloud
   (Firebase) under the user's account and is only ever visible to that user.
 - **Sync** is automatic and near real-time across the user's devices.
+- **First sign-in:** a portfolio kept on the device without an account
+  (the sqflite backend) is copied into the account on the first sign-in and
+  then removed from the device, once the server has all of it. The dashboard
+  says "Bu cihazdaki N varlık hesabınıza aktarıldı." A holding of an
+  instrument the account already has is merged into it.
 - **Offline-first:** the app must open and be fully usable without a
   connection, using the last synced data and last known prices.
 - **Prices:** fetched from public APIs at most every few minutes while the app
@@ -439,7 +444,8 @@ last (§8.5).
 - Tax calculations, withholding (stopaj) on deposits.
 - Notifications and reminders.
 - Multiple portfolios per user.
-- Exporting / importing data.
+- Exporting / importing data (files). The only import is the one-time move
+  of a device-only portfolio into the account, below.
 
 ## 11. Planned later (TODO, if time allows)
 

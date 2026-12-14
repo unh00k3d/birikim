@@ -14,6 +14,7 @@ import 'data/repositories/firestore_portfolio_repository.dart';
 import 'data/repositories/in_memory_portfolio_repository.dart';
 import 'data/repositories/inflation_repository.dart';
 import 'data/repositories/listed_catalog_repository.dart';
+import 'data/repositories/local_data_import.dart';
 import 'data/repositories/live_price_repository.dart';
 import 'data/repositories/portfolio_repository.dart';
 import 'data/repositories/price_repository.dart';
@@ -91,6 +92,16 @@ class BirikimApp extends StatelessWidget {
                   : InMemoryPortfolioRepository(),
           },
         ),
+        // The first sign-in moves a portfolio kept on the device without an
+        // account (the earlier sqflite default) into the account.
+        Provider<LocalDataImport?>(
+          create: (c) => firebase && db != null
+              ? LocalDataImport(
+                  device: SqlitePortfolioRepository(db!),
+                  account: c.read<PortfolioRepository>(),
+                )
+              : null,
+        ),
         Provider<InflationRepository>(
           create: (_) => firebase ? FirestoreInflationRepository() : AssetInflationRepository(),
         ),
@@ -135,6 +146,7 @@ class _SessionScope extends StatelessWidget {
         portfolio: c.read<PortfolioRepository>(),
         prices: c.read<PriceRepository>(),
         inflation: c.read<InflationRepository>(),
+        localImport: c.read<LocalDataImport?>(),
       ),
       child: app,
     );

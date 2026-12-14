@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/format/tr_format.dart';
 import '../../core/theme/birikim_theme.dart';
 import '../shared/birikim_toast.dart';
 import '../shared/portfolio_view_model.dart';
@@ -126,6 +127,11 @@ class _SyncToastsState extends State<_SyncToasts> {
       vm.pendingSynced.listen((_) {
         if (mounted) {
           showBirikimToast(context, 'Bağlantı geldi — bekleyen işlemler senkronize edildi.');
+        }
+      }),
+      vm.imported.listen((n) {
+        if (mounted) {
+          showBirikimToast(context, 'Bu cihazdaki ${n0(n)} varlık hesabınıza aktarıldı.');
         }
       }),
     ]);

@@ -125,6 +125,9 @@ class FirestorePortfolioRepository implements PortfolioRepository {
 
   /// "Hesabı ve tüm verileri sil" — removes every document of the user.
   @override
+  Future<void> synced() => _db.waitForPendingWrites();
+
+  @override
   Future<void> deleteAllUserData(String uid) async {
     // Read from the server, so documents another device added are deleted
     // too; fails offline rather than leaving them behind.

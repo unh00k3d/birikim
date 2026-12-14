@@ -72,6 +72,7 @@ class PortfolioTransaction {
   );
 
   PortfolioTransaction copyWith({
+    String? holdingId,
     DateTime? date,
     TxSide? side,
     double? quantity,
@@ -80,7 +81,7 @@ class PortfolioTransaction {
     String? note,
   }) => PortfolioTransaction(
     id: id,
-    holdingId: holdingId,
+    holdingId: holdingId ?? this.holdingId,
     date: date ?? this.date,
     side: side ?? this.side,
     quantity: quantity ?? this.quantity,

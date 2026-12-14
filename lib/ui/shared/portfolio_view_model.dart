@@ -1,9 +1,11 @@
 import 'dart:async';
+import 'dart:developer' show log;
 
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/foundation.dart';
 
 import '../../data/repositories/inflation_repository.dart';
+import '../../data/repositories/local_data_import.dart';
 import '../../data/repositories/portfolio_repository.dart';
 import '../../data/repositories/price_repository.dart';
 import '../../domain/models/display_unit.dart';
@@ -38,6 +40,7 @@ class PortfolioViewModel extends ChangeNotifier {
     required this.prices,
     required InflationRepository inflation,
     Connectivity? connectivity,
+    this._localImport,
   }) : _portfolio = portfolio,
        _connectivity = connectivity ?? Connectivity() {
     _subs.addAll([
@@ -75,6 +78,8 @@ class PortfolioViewModel extends ChangeNotifier {
   final _subs = <StreamSubscription<Object?>>[];
   final _writeFailures = StreamController<void>.broadcast();
   final _pendingSynced = StreamController<void>.broadcast();
+  final _imported = StreamController<int>.broadcast();
+  final LocalDataImport? _localImport;
 
   /// True while changes saved offline wait for the server.
   bool _pendingFromOffline = false;
@@ -112,6 +117,10 @@ class PortfolioViewModel extends ChangeNotifier {
   /// Online saves are pending only for a moment and don't count.
   Stream<void> get pendingSynced => _pendingSynced.stream;
 
+  /// How many holdings were moved from the device into the account, once
+  /// that is done (on the first sign-in after using the app without one).
+  Stream<int> get imported => _imported.stream;
+
   bool get isEmpty => loaded && holdings.isEmpty;
   bool get hasPendingSync => transactions.any((t) => t.pendingSync);
 
@@ -141,12 +150,25 @@ class PortfolioViewModel extends ChangeNotifier {
   }
 
   Future<void> _init() async {
+    unawaited(_importFromDevice());
     offline = (await _connectivity.checkConnectivity()).every((c) => c == ConnectivityResult.none);
     _trackPendingSync(); // e.g. started offline with changes saved earlier
     priceSnapshot = await prices.loadCached();
     if (_disposed) return;
     _recompute();
     if (!offline) await refreshPrices();
+  }
+
+  Future<void> _importFromDevice() async {
+    final import = _localImport;
+    if (import == null) return;
+    try {
+      final n = await import.run(uid);
+      if (n > 0 && !_disposed) _imported.add(n);
+    } catch (e, s) {
+      // The device keeps its copy; the next start tries again.
+      log('Importing the device portfolio failed', error: e, stackTrace: s);
+    }
   }
 
   /// ↻ / pull-to-refresh. Keeps last values visible while loading. Calls
@@ -339,6 +361,7 @@ class PortfolioViewModel extends ChangeNotifier {
     }
     _writeFailures.close();
     _pendingSynced.close();
+    _imported.close();
     super.dispose();
   }
 }

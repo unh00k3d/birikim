@@ -195,6 +195,9 @@ class SqlitePortfolioRepository implements PortfolioRepository {
   );
 
   @override
+  Future<void> synced() async {}
+
+  @override
   Future<void> deleteAllUserData(String uid) async {
     await _ready;
     await _db.transaction((db) async {

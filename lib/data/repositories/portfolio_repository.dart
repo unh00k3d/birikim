@@ -44,6 +44,10 @@ abstract class PortfolioRepository {
   /// device, so an offline save waits to be synced (S5's offline note).
   bool get syncsWithServer;
 
+  /// Completes once every write made so far has reached the server; at
+  /// once where [syncsWithServer] is false.
+  Future<void> synced();
+
   /// "Hesabı ve tüm verileri sil".
   Future<void> deleteAllUserData(String uid);
 }

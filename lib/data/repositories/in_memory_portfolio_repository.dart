@@ -125,6 +125,9 @@ class InMemoryPortfolioRepository implements PortfolioRepository {
   }
 
   @override
+  Future<void> synced() async {}
+
+  @override
   Future<void> deleteAllUserData(String uid) async {
     _holdings.clear();
     _txs.clear();
