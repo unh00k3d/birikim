@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 
 import '../../core/format/tr_format.dart';
 import '../../core/theme/birikim_theme.dart';
+import '../../domain/models/chart_range.dart';
 import '../shared/birikim_toast.dart';
 import '../shared/portfolio_view_model.dart';
 import '../shared/preferences_view_model.dart';
@@ -16,6 +17,7 @@ import 'empty_dashboard.dart';
 import 'gain_card.dart';
 import 'holdings_section.dart';
 import 'total_hero.dart';
+import 'value_chart_card.dart';
 
 /// S2 — Dashboard (root). One scrolling column with an 18 dp gap; every
 /// number comes from [PortfolioViewModel] and is shown in the unit chosen in
@@ -26,7 +28,8 @@ class DashboardScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final vm = context.watch<PortfolioViewModel>();
-    final unit = context.watch<PreferencesViewModel>().unit;
+    final prefs = context.watch<PreferencesViewModel>();
+    final unit = prefs.unit;
     final s = vm.summary;
 
     final hasHoldings = s != null;
@@ -69,6 +72,15 @@ class DashboardScreen extends StatelessWidget {
                         if (s != null) ...[
                           TotalHero(value: vm.toUnit(s.totalValue, unit), unit: unit),
                           GainCard(summary: s, unit: unit, convert: vm.toUnit, tufe: vm.tufe),
+                          // No zero-filled charts: shown from two days on.
+                          if (vm
+                              .valueSeries(
+                                ChartRange.fromCode(prefs.chartRange),
+                                unit,
+                                real: prefs.chartReal,
+                              )
+                              .canDraw)
+                            ValueChartCard(unit: unit),
                           AllocationSection(
                             slices: s.allocationSlices,
                             unit: unit,

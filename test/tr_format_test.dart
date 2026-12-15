@@ -25,6 +25,14 @@ void main() {
     }
   });
 
+  test('chart axis amounts are whole numbers in the unit', () {
+    expect(wholeMoney(654592.6, DisplayUnit.tryLira), '654.593$nbsp₺');
+    expect(wholeMoney(13525.49, DisplayUnit.usd), '13.525$nbsp\$');
+    expect(wholeMoney(98.86, DisplayUnit.gramGold), '99${nbsp}gr');
+    expect(wholeMoney(-1200, DisplayUnit.tryLira), '−1.200$nbsp₺');
+    expect(wholeMoney(null, DisplayUnit.tryLira), '—');
+  });
+
   test('allocation shares are unsigned', () {
     expect(share(0.2510), '25,1 %');
     expect(share(1), '100,0 %');

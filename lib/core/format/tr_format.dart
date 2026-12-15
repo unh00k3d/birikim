@@ -53,6 +53,12 @@ String money(num? v, DisplayUnit unit) {
   return '${n2(v)}$nbsp${unit.symbol}';
 }
 
+/// Whole amount in [unit], for chart axes: `654.593 ₺`, `13.525 $`, `99 gr`.
+String wholeMoney(num? v, DisplayUnit unit) {
+  if (v == null || !v.isFinite) return '—';
+  return '${n0(v)}$nbsp${unit.symbol}';
+}
+
 /// Signed amount: `+148.659,38 ₺` / `−5.442,58 ₺`.
 String signedMoney(num? v, DisplayUnit unit) {
   if (v == null || !v.isFinite) return '—';
