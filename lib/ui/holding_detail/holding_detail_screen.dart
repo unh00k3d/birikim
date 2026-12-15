@@ -5,6 +5,7 @@ import '../../core/format/tr_format.dart' as f;
 import '../../core/routing/routes.dart';
 import '../../core/theme/birikim_theme.dart';
 import '../../domain/models/asset_type.dart';
+import '../../domain/models/chart_range.dart';
 import '../../domain/models/instrument.dart';
 import '../../domain/models/display_unit.dart';
 import '../../domain/models/holding.dart';
@@ -20,6 +21,7 @@ import '../shared/gain_text.dart';
 import '../shared/portfolio_view_model.dart';
 import '../shared/preferences_view_model.dart';
 import '../transaction_form/transaction_form_view_model.dart';
+import 'price_history_card.dart';
 import 'transaction_list.dart';
 
 /// Arguments for the S3 route when there is more to say than the holding
@@ -75,7 +77,9 @@ class HoldingDetailScreen extends StatelessWidget {
       MarketHolding() => [
         _MarketHeader(holding: h, result: r, unit: unit),
         _MarketStats(holding: h, result: r, unit: unit),
-        // TODO(US-3.2): the price history card goes here (stage 6, if time).
+        // Not for TL cash, nor without stored prices (e.g. sample prices).
+        if (h.type != AssetType.cash && vm.priceSeries(h, ChartRange.all).canDraw)
+          PriceHistoryCard(holding: h, seriesOf: (range) => vm.priceSeries(h, range)),
         if (txs.isNotEmpty)
           TransactionList(holding: h, transactions: txs, flashTransactionId: flashTransactionId),
         _DeleteButton(holding: h),

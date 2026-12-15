@@ -66,7 +66,7 @@ Rules of thumb:
 |---|---|---|
 | `SessionViewModel` | app | Current user (local user before stage 5). Drives AuthGate (S1 vs S2). |
 | `PreferencesViewModel` | app | Display unit, theme mode, chart range/mode (persisted). |
-| `PortfolioViewModel` | per signed-in user | Streams holdings, transactions, TÜFE; loads cached + live prices; connectivity; computes `results` per holding and `summary` (spec §8); `realGainOf(id)`, `hasPrices`, `priceFailed(h)`, `lastPriceAt(h)`, `failedHoldingCount`, `deleteHolding(id)`, `valueSeries(range, unit, real:)` (chart series, memoised; maths in `domain/services/value_series.dart`). Read by S2, S3, S4, S6. |
+| `PortfolioViewModel` | per signed-in user | Streams holdings, transactions, TÜFE; loads cached + live prices; connectivity; computes `results` per holding and `summary` (spec §8); `realGainOf(id)`, `hasPrices`, `priceFailed(h)`, `lastPriceAt(h)`, `failedHoldingCount`, `deleteHolding(id)`, `valueSeries(range, unit, real:)` and `priceSeries(holding, range)` (S2 and S3 chart series, memoised; maths in `domain/services/value_series.dart` and `price_series.dart`). Read by S2, S3, S4, S6. |
 | `AuthViewModel` | S1 | Mode, fields, validation, sign-in/up/reset/Google, error copy. |
 | `AddHoldingViewModel` | S4 | Step, chosen type, crypto search. |
 | `DepositFormViewModel` | S4 deposit / S3 edit | Fields, validation, live maturity summary, save. |

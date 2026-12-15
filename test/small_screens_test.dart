@@ -13,7 +13,9 @@ import 'package:birikim/core/theme/birikim_theme.dart';
 import 'package:birikim/data/repositories/price_repository.dart';
 import 'package:birikim/data/repositories/settings_repository.dart';
 import 'package:birikim/data/sample/sample_portfolio.dart';
+import 'package:birikim/domain/models/day.dart';
 import 'package:birikim/domain/models/holding.dart';
+import 'package:birikim/ui/holding_detail/price_history_card.dart';
 import 'package:birikim/domain/models/instrument.dart';
 import 'package:birikim/domain/models/portfolio_transaction.dart';
 import 'package:birikim/domain/models/price_snapshot.dart';
@@ -134,6 +136,20 @@ final _transactions = [
       price: price,
     ),
 ];
+
+/// A stored daily price for every held instrument since 2024, so S3 shows
+/// its price chart.
+Map<String, Map<String, double>> _histories() {
+  final today = DateTime.now();
+  return {
+    for (final e in _prices().prices.entries)
+      e.key: {
+        for (var d = DateTime.utc(2024); d.isBefore(today); d = d.add(const Duration(days: 1)))
+          isoDay(d): e.value * (0.6 + 0.4 * d.difference(DateTime.utc(2024)).inDays / 1100),
+      },
+  };
+}
+
 PriceSnapshot _prices({Set<String> failed = const {}}) => PriceSnapshot(
   prices: {...SamplePriceRepository.prices, 'fund:ZPC': 1.402215},
   asOf: DateTime.now(),
@@ -198,9 +214,15 @@ void main() {
             holdings: _holdings,
             transactions: _transactions,
             prices: _prices(failed: {'BTC'}),
+            histories: _histories(),
             size: phone.size,
           );
           await _expectLaysOut(tester);
+          // The price chart was among what was checked.
+          if (id != 'h5' && id != 'h6') {
+            await scrollDetailTo(tester, find.byType(PriceHistoryCard));
+            await _expectLaysOut(tester, 'price chart');
+          }
           if (id == 'h6') return; // TL cash can't be deleted
           await _tapScrolled(tester, find.text('Varlığı sil'));
           await _expectLaysOut(tester, 'delete sheet');

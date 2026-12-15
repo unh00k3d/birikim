@@ -47,7 +47,7 @@ class HoldingDetailHarness {
 
 /// Pumps S3 of [holdingId] over an "Ana sayfa" home page, on the sample
 /// portfolio (or [holdings] / [transactions]), the sample prices and the
-/// prototype's TÜFE. [routeArgs] replaces the plain holding id as the route
+/// prototype's TÜFE, with the stored daily prices in [histories]. [routeArgs] replaces the plain holding id as the route
 /// argument. Other routes render `route:<name>`.
 Future<HoldingDetailHarness> pumpHoldingDetail(
   WidgetTester tester,
@@ -56,6 +56,7 @@ Future<HoldingDetailHarness> pumpHoldingDetail(
   List<Holding>? holdings,
   List<PortfolioTransaction>? transactions,
   PriceSnapshot? prices,
+  Map<String, Map<String, double>> histories = const {},
   TufeSeries? tufe,
   DisplayUnit unit = DisplayUnit.tryLira,
   Brightness brightness = Brightness.light,
@@ -74,7 +75,7 @@ Future<HoldingDetailHarness> pumpHoldingDetail(
   final vm = PortfolioViewModel(
     uid: 'local',
     portfolio: repo,
-    prices: FakePriceRepository(prices ?? samplePrices()),
+    prices: FakePriceRepository(prices ?? samplePrices())..histories = histories,
     inflation: FakeInflationRepository(tufe ?? prototypeTufe()),
     connectivity: FakeConnectivity(),
   );

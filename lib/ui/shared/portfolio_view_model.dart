@@ -17,6 +17,7 @@ import '../../domain/models/portfolio_transaction.dart';
 import '../../domain/models/price_snapshot.dart';
 import '../../domain/models/tufe_series.dart';
 import '../../domain/services/portfolio_calculator.dart';
+import '../../domain/services/price_series.dart';
 import '../../domain/services/value_series.dart';
 
 enum PriceStatus { live, refreshing, offline, stale, partialFailure }
@@ -114,6 +115,7 @@ class PortfolioViewModel extends ChangeNotifier {
   Map<String, PriceHistory> _histories = const {};
   Set<String>? _historyIds;
   final _seriesCache = <(ChartRange, DisplayUnit, bool), ValueSeries>{};
+  final _priceSeriesCache = <(String, ChartRange), PriceSeries>{};
 
   /// The day the cached series end on; a new day drops them.
   DateTime? _cacheDay;
@@ -284,6 +286,7 @@ class PortfolioViewModel extends ChangeNotifier {
       if (_disposed || !setEquals(ids, _historyIds)) return;
       _histories = {for (final h in loaded) h.instrumentId: h};
       _seriesCache.clear();
+      _priceSeriesCache.clear();
       notifyListeners();
     } catch (e, s) {
       log('Reading the price history failed', error: e, stackTrace: s);
@@ -388,6 +391,7 @@ class PortfolioViewModel extends ChangeNotifier {
     results = {for (final e in byHolding.entries) e.key.id: e.value};
     summary = holdings.isEmpty ? null : PortfolioCalculator.summarize(byHolding, tufe);
     _seriesCache.clear();
+    _priceSeriesCache.clear();
     notifyListeners();
   }
 
@@ -415,6 +419,21 @@ class PortfolioViewModel extends ChangeNotifier {
     if (today == _cacheDay) return;
     _cacheDay = today;
     _seriesCache.clear();
+    _priceSeriesCache.clear();
+  }
+
+  /// The S3 price chart of a held holding's instrument (US-3.2): its
+  /// stored daily ₺ prices over [range] and the holding's trades as
+  /// markers. Memoised like [valueSeries].
+  PriceSeries priceSeries(MarketHolding holding, ChartRange range) {
+    _dropCachesOnNewDay();
+    return _priceSeriesCache[(holding.id, range)] ??= PriceSeriesCalculator.compute(
+      history: _histories[holding.instrumentId],
+      todayPrice: priceSnapshot[holding.instrumentId],
+      trades: transactionsOf(holding.id),
+      range: range,
+      today: DateTime.now(),
+    );
   }
 
   /// A refresh or stream event can land after the provider is gone (e.g. on
