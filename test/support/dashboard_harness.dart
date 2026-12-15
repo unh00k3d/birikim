@@ -88,9 +88,21 @@ class FakePriceRepository implements PriceRepository {
     };
   }
 
+  /// What [history] answers from: instrument id → `YYYY-MM-DD` → price.
+  Map<String, Map<String, double>> histories = const {};
+
+  /// Number of [history] calls so far.
+  int historyReads = 0;
+
+  /// When set, [history] throws it (a failed read).
+  Object? historyError;
+
   @override
-  Future<PriceHistory> history(String instrumentId, {DateTime? from}) async =>
-      PriceHistory(instrumentId, const {});
+  Future<PriceHistory> history(String instrumentId, {DateTime? from}) async {
+    historyReads++;
+    if (historyError case final e?) throw e;
+    return PriceHistory(instrumentId, histories[instrumentId] ?? const {});
+  }
 
   /// What [priceOn] answers from: instrument id → day → price.
   Map<String, Map<DateTime, double>> pastPrices = const {};

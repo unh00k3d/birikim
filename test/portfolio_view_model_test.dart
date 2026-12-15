@@ -3,6 +3,10 @@ import 'dart:async';
 
 import 'package:birikim/data/repositories/in_memory_portfolio_repository.dart';
 import 'package:birikim/data/sample/sample_portfolio.dart';
+import 'package:birikim/data/repositories/price_repository.dart';
+import 'package:birikim/domain/models/chart_range.dart';
+import 'package:birikim/domain/models/day.dart';
+import 'package:birikim/domain/models/display_unit.dart';
 import 'package:birikim/domain/models/holding.dart';
 import 'package:birikim/domain/models/price_snapshot.dart';
 import 'package:birikim/ui/shared/portfolio_view_model.dart';
@@ -154,6 +158,78 @@ void main() {
       await Future<void>.delayed(Duration.zero); // connectivity checked
       expect(await vm.refreshPrices(), RefreshOutcome.offline);
       expect(repo.historySyncs, 0);
+    });
+  });
+
+  group('value series (US-2.6)', () {
+    test('ends at the dashboard total and is memoised until data changes', () async {
+      final repo = FakePriceRepository(samplePrices());
+      final vm = newViewModel(repo);
+      addTearDown(vm.dispose);
+      await pumpEventQueue();
+
+      final s = vm.valueSeries(ChartRange.all, DisplayUnit.tryLira, real: false);
+      expect(s.canDraw, isTrue);
+      expect(s.points.last.value, closeTo(vm.summary!.totalValue, 1e-6));
+      expect(s.points.last.netInvested, closeTo(vm.summary!.netInvested, 1e-6));
+      expect(vm.valueSeries(ChartRange.all, DisplayUnit.tryLira, real: false), same(s));
+      expect(vm.valueSeries(ChartRange.month1, DisplayUnit.tryLira, real: false), isNot(same(s)));
+
+      await vm.refreshPrices();
+      expect(vm.valueSeries(ChartRange.all, DisplayUnit.tryLira, real: false), isNot(same(s)));
+    });
+
+    test('reads the stored history, again after a download', () async {
+      final repo = FakePriceRepository(samplePrices());
+      final vm = newViewModel(repo);
+      addTearDown(vm.dispose);
+      await pumpEventQueue();
+      expect(repo.historyReads, greaterThan(0));
+      final yesterday = dayOnly(DateTime.now()).subtract(const Duration(days: 1));
+      final before = vm.valueSeries(ChartRange.month1, DisplayUnit.tryLira, real: false);
+
+      // A download stores yesterday's dollar rate at twice today's.
+      repo.histories = {
+        'USD': {isoDay(yesterday): SamplePriceRepository.prices['USD']! * 2},
+      };
+      await vm.refreshPrices();
+      await pumpEventQueue();
+      final after = vm.valueSeries(ChartRange.month1, DisplayUnit.tryLira, real: false);
+      final y = after.points.firstWhere((p) => p.day == yesterday);
+      final yBefore = before.points.firstWhere((p) => p.day == yesterday);
+      expect(y.value, greaterThan(yBefore.value));
+    });
+
+    test('a failed history read is tried again on the next holdings event', () async {
+      final repo = FakePriceRepository(samplePrices())..historyError = StateError('disk');
+      final portfolio = InMemoryPortfolioRepository(
+        holdings: sampleHoldings,
+        transactions: sampleTransactions,
+      );
+      final vm = PortfolioViewModel(
+        uid: 'local',
+        portfolio: portfolio,
+        prices: repo,
+        inflation: FakeInflationRepository(syntheticTufe()),
+        connectivity: FakeConnectivity(),
+      );
+      addTearDown(vm.dispose);
+      await pumpEventQueue();
+      final yesterday = dayOnly(DateTime.now()).subtract(const Duration(days: 1));
+      final before = vm.valueSeries(ChartRange.month1, DisplayUnit.tryLira, real: false);
+
+      repo
+        ..historyError = null
+        ..histories = {
+          'USD': {isoDay(yesterday): SamplePriceRepository.prices['USD']! * 2},
+        };
+      final deposit = sampleHoldings.whereType<DepositHolding>().first;
+      await portfolio.updateDeposit('local', deposit); // same ids as before
+      await pumpEventQueue();
+      final after = vm.valueSeries(ChartRange.month1, DisplayUnit.tryLira, real: false);
+      final y = after.points.firstWhere((p) => p.day == yesterday);
+      final yBefore = before.points.firstWhere((p) => p.day == yesterday);
+      expect(y.value, greaterThan(yBefore.value));
     });
   });
 }

@@ -8,6 +8,8 @@ import '../../data/repositories/inflation_repository.dart';
 import '../../data/repositories/local_data_import.dart';
 import '../../data/repositories/portfolio_repository.dart';
 import '../../data/repositories/price_repository.dart';
+import '../../domain/models/chart_range.dart';
+import '../../domain/models/day.dart';
 import '../../domain/models/display_unit.dart';
 import '../../domain/models/holding.dart';
 import '../../domain/models/instrument.dart';
@@ -15,6 +17,7 @@ import '../../domain/models/portfolio_transaction.dart';
 import '../../domain/models/price_snapshot.dart';
 import '../../domain/models/tufe_series.dart';
 import '../../domain/services/portfolio_calculator.dart';
+import '../../domain/services/value_series.dart';
 
 enum PriceStatus { live, refreshing, offline, stale, partialFailure }
 
@@ -49,6 +52,7 @@ class PortfolioViewModel extends ChangeNotifier {
         loaded = true;
         _recompute();
         _fetchMissingListed(); // e.g. a fund added on another device
+        _loadHistories();
       }),
       portfolio.watchTransactions(uid).listen((t) {
         transactions = t;
@@ -104,6 +108,15 @@ class PortfolioViewModel extends ChangeNotifier {
   bool loaded = false;
 
   Map<String, HoldingResult> results = const {};
+
+  /// Stored daily prices of the held instruments and the display-unit
+  /// rates, for the value chart (US-2.6).
+  Map<String, PriceHistory> _histories = const {};
+  Set<String>? _historyIds;
+  final _seriesCache = <(ChartRange, DisplayUnit, bool), ValueSeries>{};
+
+  /// The day the cached series end on; a new day drops them.
+  DateTime? _cacheDay;
   PortfolioSummary? summary;
 
   PortfolioRepository get repository => _portfolio;
@@ -242,8 +255,42 @@ class PortfolioViewModel extends ChangeNotifier {
 
   /// Tells the listeners when a history download ends, so an open S5 can
   /// look up a past date's price again.
-  void _syncHistory(Future<void> sync) =>
-      unawaited(sync.then((_) => notifyListeners()).catchError((Object _) {}));
+  void _syncHistory(Future<void> sync) => unawaited(
+    sync
+        .then((_) {
+          notifyListeners();
+          return _loadHistories(force: true);
+        })
+        .catchError((Object _) {}),
+  );
+
+  /// Instruments whose history the value chart needs: held market
+  /// instruments (not TL cash) and the dollar and gram gold rates.
+  Set<String> get _chartIds => {
+    usdId,
+    gramGoldId,
+    for (final h in holdings.whereType<MarketHolding>())
+      if (h.instrumentId != cashInstrumentId) h.instrumentId,
+  };
+
+  /// Reads the stored histories of [_chartIds], when they changed or
+  /// with [force] (a download ended).
+  Future<void> _loadHistories({bool force = false}) async {
+    final ids = _chartIds;
+    if (!force && setEquals(ids, _historyIds)) return;
+    _historyIds = ids;
+    try {
+      final loaded = await Future.wait(ids.map((id) => prices.history(id)));
+      if (_disposed || !setEquals(ids, _historyIds)) return;
+      _histories = {for (final h in loaded) h.instrumentId: h};
+      _seriesCache.clear();
+      notifyListeners();
+    } catch (e, s) {
+      log('Reading the price history failed', error: e, stackTrace: s);
+      // The next holdings event reads them again.
+      if (setEquals(ids, _historyIds)) _historyIds = null;
+    }
+  }
 
   /// Adds fund or stock prices found elsewhere, e.g. by S4's ticker check.
   void addListedPrices(Map<String, ListedPrice> got) {
@@ -340,11 +387,35 @@ class PortfolioViewModel extends ChangeNotifier {
     };
     results = {for (final e in byHolding.entries) e.key.id: e.value};
     summary = holdings.isEmpty ? null : PortfolioCalculator.summarize(byHolding, tufe);
+    _seriesCache.clear();
     notifyListeners();
   }
 
-  // TODO(US-2.6): chart series — daily total value and net invested for the
-  // selected range, converted per day (§8.5) and optionally restated (§8.3).
+  /// The value chart's series (US-2.6): daily value and net invested over
+  /// [range] in [unit], nominal or [real]. Memoised until the portfolio,
+  /// prices, TÜFE or stored history change.
+  ValueSeries valueSeries(ChartRange range, DisplayUnit unit, {required bool real}) {
+    _dropCachesOnNewDay();
+    return _seriesCache[(range, unit, real)] ??= ValueSeriesCalculator.compute(
+      holdings: holdings,
+      transactions: transactions,
+      histories: _histories,
+      todayPrices: priceSnapshot.prices,
+      tufe: tufe,
+      unit: unit,
+      range: range,
+      real: real,
+      today: DateTime.now(),
+    );
+  }
+
+  /// An app left open past midnight would keep yesterday as today.
+  void _dropCachesOnNewDay() {
+    final today = dayOnly(DateTime.now());
+    if (today == _cacheDay) return;
+    _cacheDay = today;
+    _seriesCache.clear();
+  }
 
   /// A refresh or stream event can land after the provider is gone (e.g. on
   /// sign-out); there is no one left to tell.
