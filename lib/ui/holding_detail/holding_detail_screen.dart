@@ -105,7 +105,11 @@ class HoldingDetailScreen extends StatelessWidget {
     };
 
     return Scaffold(
-      appBar: BirikimTopBar(title: h.type.label, caption: unitCaption(unit)),
+      appBar: BirikimTopBar(
+        title: h.type.label,
+        caption: unitCaption(unit),
+        captionSemanticsLabel: '',
+      ),
       // The list runs under the bar's fade; the Scaffold measures the bar
       // (taller with large text or a gesture bar) and reports it as padding.
       extendBody: true,
@@ -280,7 +284,7 @@ class _MarketStats extends StatelessWidget {
           label: 'Gerçekleşmemiş',
           value: f.signedMoney(vm.toUnit(r.unrealised, unit), unit),
           valueColor: c.gain(r.unrealised),
-          note: f.pct(r.unrealisedPct),
+          note: f.pct(r.unrealisedPct, signOf: r.unrealised),
         ),
         BirikimStat(
           label: 'Gerçekleşen',

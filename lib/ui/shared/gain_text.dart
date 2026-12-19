@@ -25,7 +25,7 @@ String realUnavailableReason(TufeSeries tufe) {
 /// - percent only: `+30,7 %`
 /// - both: `+148.659,38 ₺ (+30,7 %)`
 ///
-/// The colour follows [amount] when given, otherwise [percent]. When both are
+/// The colour follows [amount] (or [signOf]) when given, otherwise [percent]. When both are
 /// null the gain is unknown: the text reads "Hesaplanamıyor" in `inkFaint`.
 /// Values come from the calculator; this widget only formats and colours them.
 class GainText extends StatelessWidget {
@@ -39,6 +39,7 @@ class GainText extends StatelessWidget {
     this.weight = FontWeight.w600,
     this.height,
     this.textAlign,
+    this.signOf,
   });
 
   /// Gain amount, already in [unit].
@@ -59,13 +60,18 @@ class GainText extends StatelessWidget {
   final double? height;
   final TextAlign? textAlign;
 
+  /// The amount a percent-only gain belongs to, shown elsewhere (the gain
+  /// card prints it on the next line). It colours the percent and signs a
+  /// `0,0 %`, so a tiny loss never reads as a green `+0,0 %`.
+  final num? signOf;
+
   bool get _known => amount != null || percent != null;
 
   /// The formatted text, without [prefix].
   String get value {
     if (!_known) return unavailableLabel;
     final a = amount == null ? null : f.signedMoney(amount, unit);
-    final p = percent == null ? null : f.pct(percent);
+    final p = percent == null ? null : f.pct(percent, signOf: amount ?? signOf);
     if (a != null && p != null) return '$a ($p)';
     return a ?? p!;
   }
@@ -75,12 +81,10 @@ class GainText extends StatelessWidget {
     final c = context.colors;
     return Text(
       '${prefix ?? ''}$value',
-      style: ui(
-        size,
-        weight,
-        amount != null ? c.gain(amount) : c.gain(percent, decimals: 3),
-        height: height,
-      ),
+      style: ui(size, weight, switch (amount ?? signOf) {
+        final a? => c.gain(a),
+        null => c.gain(percent, decimals: 3),
+      }, height: height),
       textAlign: textAlign,
     );
   }

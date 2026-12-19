@@ -67,15 +67,24 @@ String signedMoney(num? v, DisplayUnit unit) {
 }
 
 /// Fraction → percent with explicit sign: 0.307 → `+30,7 %`, −0.009 → `−0,9 %`.
-String pct(num? fraction) {
+///
+/// A percent that rounds to 0,0 takes its sign from [signOf], the gain
+/// amount shown beside it (rounded to kuruş as [signedMoney] shows it): a
+/// 5 ₺ loss on a large portfolio reads `−0,0 %`, never `+0,0 %` next to
+/// `−5,00 ₺`.
+String pct(num? fraction, {num? signOf}) {
   if (fraction == null || !fraction.isFinite) return '—';
   final p = roundHalfUp(fraction * 100, 1);
-  return '${p < 0 ? minus : '+'}${_n1.format(p.abs())}$nbsp%';
+  final negative = p == 0 && signOf != null && signOf.isFinite ? roundHalfUp(signOf, 2) < 0 : p < 0;
+  return '${negative ? minus : '+'}${_n1.format(p.abs())}$nbsp%';
 }
 
-/// Fraction → unsigned share: 0.2510 → `25,1 %` (allocation).
+/// Fraction → unsigned share: 0.2510 → `25,1 %` (allocation). A share too
+/// small to show reads `<0,1 %`, not `0,0 %`, so a holding that is there
+/// never looks empty.
 String share(num? fraction) {
   if (fraction == null || !fraction.isFinite) return '—';
+  if (fraction > 0 && roundHalfUp(fraction * 100, 1) == 0) return '<0,1$nbsp%';
   return '${_fmt(_n1, fraction * 100, 1)}$nbsp%';
 }
 

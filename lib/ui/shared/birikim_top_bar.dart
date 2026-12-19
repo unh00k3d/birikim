@@ -37,7 +37,9 @@ class BirikimTopBar extends StatelessWidget implements PreferredSizeWidget {
   /// Small text on the right, e.g. the display unit or the step "1 / 2".
   final String? caption;
 
-  /// What a screen reader says for [caption], e.g. "Adım 1 / 2".
+  /// What a screen reader says for [caption], e.g. "Adım 1 / 2". An empty
+  /// label leaves the caption out, e.g. S3's unit "₺", which would be read
+  /// on its own while every amount already names its unit.
   final String? captionSemanticsLabel;
 
   /// Set only by [BirikimTopBar.cancel].
@@ -91,7 +93,15 @@ class BirikimTopBar extends StatelessWidget implements PreferredSizeWidget {
             onTap: onBack ?? () => Navigator.maybePop(context),
             child: SizedBox.square(
               dimension: BirikimSize.backButton,
-              child: Center(child: Text('←', style: ui(22, FontWeight.w400, c.ink))),
+              // An icon, not text: it keeps its size with large text, as
+              // Android icons do, so it stays centred on the title.
+              child: Center(
+                child: Text(
+                  '←',
+                  style: ui(22, FontWeight.w400, c.ink),
+                  textScaler: TextScaler.noScaling,
+                ),
+              ),
             ),
           ),
           Expanded(
@@ -100,12 +110,15 @@ class BirikimTopBar extends StatelessWidget implements PreferredSizeWidget {
             ),
           ),
           if (caption != null)
-            Padding(
-              padding: const EdgeInsets.only(right: BirikimSpace.fieldGap),
-              child: Text(
-                caption!,
-                style: ui(12, FontWeight.w600, c.inkMuted),
-                semanticsLabel: captionSemanticsLabel,
+            ExcludeSemantics(
+              excluding: captionSemanticsLabel == '',
+              child: Padding(
+                padding: const EdgeInsets.only(right: BirikimSpace.fieldGap),
+                child: Text(
+                  caption!,
+                  style: ui(12, FontWeight.w600, c.inkMuted),
+                  semanticsLabel: captionSemanticsLabel,
+                ),
               ),
             ),
         ],

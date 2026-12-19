@@ -12,6 +12,7 @@ import '../shared/chart_parts.dart';
 import '../shared/hit_slop.dart';
 import '../shared/portfolio_view_model.dart';
 import '../shared/preferences_view_model.dart';
+import '../shared/text_scale.dart';
 
 /// "Zaman içinde değer" (US-2.6): the portfolio's value by day with the net
 /// invested as a dashed line, a Nominal | Reel toggle and the range buttons.
@@ -104,29 +105,42 @@ class _TitleRow extends StatelessWidget {
       margin: margin,
       onTap: () => onReal(value),
     );
+    final title = Semantics(
+      header: true,
+      container: true,
+      child: Text('Zaman içinde değer', style: ui(15, FontWeight.w600, c.ink)),
+    );
+    final toggle = DecoratedBox(
+      decoration: BoxDecoration(color: c.track, borderRadius: BorderRadius.circular(8)),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          mode('Nominal', false, const EdgeInsets.fromLTRB(2, 2, 1, 2)),
+          mode('Reel', true, const EdgeInsets.fromLTRB(1, 2, 2, 2)),
+        ],
+      ),
+    );
     // The 30 dp toggle takes taps over 48 dp, into the gap below and the
-    // card padding above.
+    // card padding above (or the gap under the title).
+    const slop = EdgeInsets.symmetric(vertical: 9);
+    // Large text: the toggle goes under the title, which would otherwise
+    // break over three lines beside it.
+    if (isLargeText(context)) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: 10,
+        children: [
+          title,
+          HitSlop(margin: slop, child: toggle),
+        ],
+      );
+    }
     return HitSlop(
-      margin: const EdgeInsets.symmetric(vertical: 9),
+      margin: slop,
       child: Row(
         children: [
-          Expanded(
-            child: Semantics(
-              header: true,
-              container: true,
-              child: Text('Zaman içinde değer', style: ui(15, FontWeight.w600, c.ink)),
-            ),
-          ),
-          DecoratedBox(
-            decoration: BoxDecoration(color: c.track, borderRadius: BorderRadius.circular(8)),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                mode('Nominal', false, const EdgeInsets.fromLTRB(2, 2, 1, 2)),
-                mode('Reel', true, const EdgeInsets.fromLTRB(1, 2, 2, 2)),
-              ],
-            ),
-          ),
+          Expanded(child: title),
+          toggle,
         ],
       ),
     );

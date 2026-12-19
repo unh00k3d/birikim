@@ -43,7 +43,12 @@ class GainCard extends StatelessWidget {
       children: [
         // Net invested ≤ 0 has no meaningful %: the amount takes its place.
         if (s.nominalPct != null) ...[
-          GainText(percent: s.nominalPct, size: _pctSize, height: 1),
+          GainText(
+            percent: s.nominalPct,
+            signOf: convert(s.nominalGain, unit),
+            size: _pctSize,
+            height: 1,
+          ),
           _Amount(_signed(s.nominalGain)),
         ] else ...[
           GainText(amount: convert(s.nominalGain, unit), unit: unit, size: _pctSize, height: 1),
@@ -59,7 +64,7 @@ class GainCard extends StatelessWidget {
         if (realGain == null)
           GainUnavailable(reason: realUnavailableReason(tufe))
         else if (s.realPct != null) ...[
-          GainText(percent: s.realPct, size: _pctSize, height: 1),
+          GainText(percent: s.realPct, signOf: convert(realGain, unit), size: _pctSize, height: 1),
           _Amount(_signed(realGain)),
         ] else
           GainText(amount: convert(realGain, unit), unit: unit, size: _pctSize, height: 1),

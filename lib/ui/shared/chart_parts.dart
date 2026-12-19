@@ -149,6 +149,7 @@ class ChartRangeBar extends StatelessWidget {
                 minSize: const Size(0, kMinInteractiveDimension),
                 child: ChartToggleButton(
                   label: r.code,
+                  semanticsLabel: _spoken(r),
                   selected: r == selected,
                   height: _height,
                   radius: 8,
@@ -165,6 +166,15 @@ class ChartRangeBar extends StatelessWidget {
   }
 }
 
+/// What a screen reader says for a range button: "1A" would be spelt out.
+String _spoken(ChartRange r) => switch (r) {
+  ChartRange.month1 => '1 ay',
+  ChartRange.month3 => '3 ay',
+  ChartRange.month6 => '6 ay',
+  ChartRange.year1 => '1 yıl',
+  ChartRange.all => 'Tümü',
+};
+
 /// One button of a chart's range bar or mode toggle: a selectable,
 /// mutually exclusive choice with a selection haptic.
 class ChartToggleButton extends StatelessWidget {
@@ -178,11 +188,15 @@ class ChartToggleButton extends StatelessWidget {
     required this.foreground,
     required this.onTap,
     this.idleForeground,
+    this.semanticsLabel,
     this.padding = EdgeInsets.zero,
     this.margin = EdgeInsets.zero,
   });
 
   final String label;
+
+  /// What a screen reader says; defaults to [label].
+  final String? semanticsLabel;
   final bool selected;
   final double height, radius;
 
@@ -209,7 +223,7 @@ class ChartToggleButton extends StatelessWidget {
     button: true,
     selected: selected,
     inMutuallyExclusiveGroup: true,
-    label: label,
+    label: semanticsLabel ?? label,
     onTap: _tap,
     excludeSemantics: true,
     child: GestureDetector(

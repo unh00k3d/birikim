@@ -163,7 +163,7 @@ void main() {
     expect(
       tester.getSemantics(inCard(find.text('1Y'))),
       matchesSemantics(
-        label: '1Y',
+        label: '1 yıl',
         isButton: true,
         isSelected: true,
         hasSelectedState: true,

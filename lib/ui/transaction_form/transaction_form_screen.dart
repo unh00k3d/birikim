@@ -358,6 +358,13 @@ class _Summary extends StatelessWidget {
     final amount = vm.amount, total = vm.total, realised = vm.realisedPreview;
     final unit = vm.instrument.unit;
     final held = f.quantity(vm.heldOnDate, maxDecimals: vm.instrument.maxDecimals);
+    final label = Text('Toplam', style: ui(14, FontWeight.w600, c.ink));
+    final figure = Text(
+      total == null ? '—' : f.tl(total),
+      style: display(26, c.ink),
+      textAlign: TextAlign.end,
+      semanticsLabel: total == null ? unknownSemantics('—') : null,
+    );
     final rows = <(String, String, Color)>[
       if (!vm.isCash) ...[
         ('Tutar', amount == null ? '—' : f.tl(amount), c.ink),
@@ -402,27 +409,35 @@ class _Summary extends StatelessWidget {
                   : BoxDecoration(
                       border: Border(top: BorderSide(color: c.divider)),
                     ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                crossAxisAlignment: CrossAxisAlignment.baseline,
-                textBaseline: TextBaseline.alphabetic,
-                children: [
-                  Text('Toplam', style: ui(14, FontWeight.w600, c.ink)),
-                  Flexible(
-                    // Shrinks rather than breaking the figure with large text.
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerRight,
-                      child: Text(
-                        total == null ? '—' : f.tl(total),
-                        style: display(26, c.ink),
-                        textAlign: TextAlign.end,
-                        semanticsLabel: total == null ? unknownSemantics('—') : null,
-                      ),
+              child: isLargeText(context)
+                  // Large text: the figure goes under its label at full
+                  // size instead of shrinking beside it.
+                  ? Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      spacing: BirikimSpace.labelGap,
+                      children: [
+                        label,
+                        Align(
+                          alignment: Alignment.centerRight,
+                          child: FittedBox(fit: BoxFit.scaleDown, child: figure),
+                        ),
+                      ],
+                    )
+                  : Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      crossAxisAlignment: CrossAxisAlignment.baseline,
+                      textBaseline: TextBaseline.alphabetic,
+                      children: [
+                        label,
+                        Flexible(
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerRight,
+                            child: figure,
+                          ),
+                        ),
+                      ],
                     ),
-                  ),
-                ],
-              ),
             ),
           ),
         ],

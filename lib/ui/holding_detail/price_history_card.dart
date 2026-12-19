@@ -10,6 +10,7 @@ import '../../domain/services/price_series.dart';
 import '../shared/birikim_card.dart';
 import '../shared/chart_parts.dart';
 import '../shared/hit_slop.dart';
+import '../shared/text_scale.dart';
 
 /// "Fiyat geçmişi" on S3 (US-3.2): the instrument's daily ₺ unit price with
 /// the holding's buys (green) and sells (red) at their date and price, and
@@ -35,6 +36,12 @@ class _PriceHistoryCardState extends State<PriceHistoryCard> {
   Widget build(BuildContext context) {
     final c = context.colors;
     final series = widget.seriesOf(_range);
+    final title = Semantics(
+      header: true,
+      container: true,
+      child: Text('Fiyat geçmişi', style: ui(15, FontWeight.w600, c.ink)),
+    );
+    final unitNote = Text('birim fiyat, ₺', style: ui(12, FontWeight.w500, c.inkMuted));
     return BirikimCard(
       // The range buttons take taps in the bottom padding (8 of the 16 dp).
       padding: const EdgeInsets.fromLTRB(
@@ -48,20 +55,22 @@ class _PriceHistoryCardState extends State<PriceHistoryCard> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.baseline,
-              textBaseline: TextBaseline.alphabetic,
-              children: [
-                Expanded(
-                  child: Semantics(
-                    header: true,
-                    container: true,
-                    child: Text('Fiyat geçmişi', style: ui(15, FontWeight.w600, c.ink)),
-                  ),
-                ),
-                Text('birim fiyat, ₺', style: ui(12, FontWeight.w500, c.inkMuted)),
-              ],
-            ),
+            if (isLargeText(context))
+              // Large text: the unit note goes under the title.
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: 2,
+                children: [title, unitNote],
+              )
+            else
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.baseline,
+                textBaseline: TextBaseline.alphabetic,
+                children: [
+                  Expanded(child: title),
+                  unitNote,
+                ],
+              ),
             const SizedBox(height: _gap),
             const _Legend(),
             const SizedBox(height: _gap),

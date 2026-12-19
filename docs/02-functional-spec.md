@@ -415,6 +415,9 @@ last (§8.5).
 - ₺ and $: 2 decimals. Gram gold: 2 decimals + "gr". Crypto quantities: up to
   8 decimals. Fund units: up to 4 decimals; stocks: whole shares. Fund prices:
   up to 6 decimals (e.g. 5,139677 ₺). Percentages: 1 decimal with explicit sign (+5,2 % / −3,1 %).
+  A gain percent that rounds to 0,0 takes the sign of its amount (a 5 ₺ loss
+  reads −0,0 %, never +0,0 %). An allocation share above zero that rounds to
+  0,0 reads <0,1 %.
 
 ---
 

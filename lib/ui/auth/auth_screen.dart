@@ -167,7 +167,11 @@ class _GoogleMark extends StatelessWidget {
           shape: BoxShape.circle,
           border: Border.all(color: c.ink, width: 1.5),
         ),
-        child: Text('G', style: ui(12, FontWeight.w700, c.ink, height: 1)),
+        child: Text(
+          'G',
+          style: ui(12, FontWeight.w700, c.ink, height: 1),
+          textScaler: TextScaler.noScaling,
+        ),
       ),
     );
   }
@@ -192,7 +196,12 @@ class _BrandBlock extends StatelessWidget {
               height: _markSize,
               alignment: Alignment.center,
               decoration: BoxDecoration(color: c.gold, shape: BoxShape.circle),
-              child: Text('B', style: display(24, c.surface, height: 1)),
+              // A logo: it keeps its size with large text, inside its circle.
+              child: Text(
+                'B',
+                style: display(24, c.surface, height: 1),
+                textScaler: TextScaler.noScaling,
+              ),
             ),
           ),
           Semantics(

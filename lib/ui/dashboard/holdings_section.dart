@@ -80,7 +80,7 @@ class _HoldingRow extends StatelessWidget {
     final note = _note(vm, h);
     final value = f.money(vm.toUnit(r?.value, unit), unit);
     // A closed position has no unrealised gain; its sub-line shows the realised one.
-    final gain = closed ? null : f.pct(r?.unrealisedPct);
+    final gain = closed ? null : f.pct(r?.unrealisedPct, signOf: r?.unrealised);
 
     return BirikimListRow(
       title: h.displayName,

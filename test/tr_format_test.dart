@@ -40,6 +40,23 @@ void main() {
     expect(share(null), '—');
   });
 
+  test('a share too small to show reads <0,1 %, never 0,0 %', () {
+    expect(share(0.0004), '<0,1$nbsp%');
+    expect(share(0.0005), '0,1$nbsp%');
+    expect(share(0), '0,0$nbsp%');
+  });
+
+  test('a percent that rounds to zero takes the sign of its amount', () {
+    // A 5 ₺ loss on 485.010 ₺ invested.
+    expect(pct(-5 / 485010, signOf: -5), '−0,0$nbsp%');
+    expect(pct(-5 / 485010), '+0,0$nbsp%');
+    expect(pct(3 / 485010, signOf: 3), '+0,0$nbsp%');
+    // Float noise in the amount is not a loss.
+    expect(pct(-1e-15, signOf: -1e-13), '+0,0$nbsp%');
+    // A percent that doesn't round to zero keeps its own sign.
+    expect(pct(-0.0085, signOf: -1), '−0,9$nbsp%');
+  });
+
   test('interest rates lead with %', () {
     expect(rate(42), '%42,0');
     expect(rate(47.25), '%47,3');
