@@ -1,5 +1,6 @@
 // Birikim design tokens in Flutter. Values mirror docs/design/tokens.json.
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../format/tr_format.dart' as f;
 
@@ -210,11 +211,87 @@ TextStyle ui(double size, FontWeight w, Color c, {double? height}) => TextStyle(
 
 ThemeData birikimTheme(Brightness b) {
   final c = b == Brightness.dark ? BirikimColors.dark : BirikimColors.light;
+  // Material widgets we don't restyle (date picker, selection handles,
+  // progress indicators) read these roles, so map them to the tokens instead
+  // of the seed's tonal palette, which tints dark surfaces purple-brown.
+  final scheme = ColorScheme.fromSeed(seedColor: c.gold, brightness: b).copyWith(
+    primary: c.ink,
+    onPrimary: c.onInk,
+    secondary: c.gold,
+    onSecondary: c.onInk,
+    surface: c.surface,
+    onSurface: c.ink,
+    onSurfaceVariant: c.inkMuted,
+    surfaceTint: Colors.transparent,
+    surfaceContainerHigh: c.surface,
+    surfaceContainerHighest: c.track,
+    outline: c.borderInput,
+    outlineVariant: c.divider,
+    error: c.negative,
+    onError: c.onInk,
+    scrim: c.scrim,
+  );
+  final dayColor = WidgetStateProperty.resolveWith<Color?>((s) {
+    if (s.contains(WidgetState.selected)) return c.onInk;
+    if (s.contains(WidgetState.disabled)) return c.placeholder;
+    return c.ink;
+  });
   return ThemeData(
     brightness: b,
     scaffoldBackgroundColor: c.bg,
-    colorScheme: ColorScheme.fromSeed(seedColor: c.gold, brightness: b, surface: c.surface),
+    colorScheme: scheme,
     fontFamily: BirikimFonts.ui,
+    textSelectionTheme: TextSelectionThemeData(
+      cursorColor: c.ink,
+      selectionColor: c.goldSoft.withValues(alpha: 0.6),
+      selectionHandleColor: c.gold,
+    ),
+    progressIndicatorTheme: ProgressIndicatorThemeData(color: c.gold, linearTrackColor: c.track),
+    datePickerTheme: DatePickerThemeData(
+      backgroundColor: c.surface,
+      surfaceTintColor: Colors.transparent,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(BirikimRadius.card)),
+      headerForegroundColor: c.ink,
+      headerHelpStyle: ui(13, FontWeight.w500, c.inkMuted),
+      headerHeadlineStyle: display(30, c.ink),
+      dividerColor: c.divider,
+      weekdayStyle: ui(13, FontWeight.w600, c.inkMuted),
+      dayForegroundColor: dayColor,
+      dayBackgroundColor: WidgetStateProperty.resolveWith(
+        (s) => s.contains(WidgetState.selected) ? c.ink : null,
+      ),
+      todayForegroundColor: dayColor,
+      todayBackgroundColor: WidgetStateProperty.resolveWith(
+        (s) => s.contains(WidgetState.selected) ? c.ink : null,
+      ),
+      todayBorder: BorderSide(color: c.gold),
+      yearForegroundColor: dayColor,
+      yearBackgroundColor: WidgetStateProperty.resolveWith(
+        (s) => s.contains(WidgetState.selected) ? c.ink : null,
+      ),
+      cancelButtonStyle: TextButton.styleFrom(foregroundColor: c.link),
+      confirmButtonStyle: TextButton.styleFrom(foregroundColor: c.link),
+    ),
     extensions: [c],
+  );
+}
+
+/// Status and navigation bar icons that stay readable on the app's own
+/// background: they follow the theme the app shows (Açık / Koyu), not the
+/// system setting, so a dark app on a light phone doesn't get dark icons.
+/// The navigation bar is filled with the app's `bg` where Android still
+/// draws it (before edge-to-edge), so its icons never sit on the system's
+/// own, possibly opposite, background.
+SystemUiOverlayStyle birikimSystemBars(Brightness b) {
+  final light = b == Brightness.light;
+  final c = light ? BirikimColors.light : BirikimColors.dark;
+  return SystemUiOverlayStyle(
+    statusBarColor: Colors.transparent,
+    statusBarIconBrightness: light ? Brightness.dark : Brightness.light,
+    statusBarBrightness: b, // iOS: the bar's background brightness
+    systemNavigationBarColor: c.bg,
+    systemNavigationBarDividerColor: c.bg,
+    systemNavigationBarIconBrightness: light ? Brightness.dark : Brightness.light,
+    systemNavigationBarContrastEnforced: false,
   );
 }

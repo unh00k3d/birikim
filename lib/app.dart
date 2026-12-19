@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:provider/provider.dart';
 
@@ -168,6 +169,12 @@ class _MaterialApp extends StatelessWidget {
       locale: const Locale('tr', 'TR'),
       supportedLocales: const [Locale('tr', 'TR')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      // The bar icons follow the theme shown, which can differ from the
+      // system's when the user picked Açık or Koyu.
+      builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
+        value: birikimSystemBars(Theme.of(context).brightness),
+        child: child!,
+      ),
       home: const AuthGate(home: DashboardScreen()),
       onGenerateRoute: (s) => MaterialPageRoute(settings: s, builder: (c) => _route(c, s)),
     );
