@@ -32,7 +32,64 @@ class ChartScale {
   double get minY => low - _extra;
   double get maxY => high + _extra;
 
+  /// Distance of [value] from the top of a chart [height] high.
+  double offsetOf(double value, double height) => (maxY - value) / (maxY - minY) * height;
+
   static const _inset = 10.0;
+}
+
+/// Crossfades a chart's drawing when [data] changes: another range or mode,
+/// a unit switch or new prices (handoff "Motion": chart range / mode, 200 ms
+/// ease-in-out). [data] stands for what is drawn, e.g. a hash of the
+/// points: a rebuild that draws the same thing (a refresh with unchanged
+/// prices) doesn't fade. The new drawing shows at once when animations are
+/// disabled.
+class ChartCrossfade extends StatelessWidget {
+  const ChartCrossfade({super.key, required this.data, required this.child});
+
+  final Object data;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => AnimatedSwitcher(
+    duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : BirikimMotion.chart,
+    switchInCurve: BirikimMotion.chartCurve,
+    switchOutCurve: BirikimMotion.chartCurve,
+    layoutBuilder: (current, previous) =>
+        Stack(fit: StackFit.expand, clipBehavior: Clip.none, children: [...previous, ?current]),
+    child: KeyedSubtree(key: ValueKey(data), child: child),
+  );
+}
+
+/// The 4 dp gold dot with a 2 dp `surface` ring on a chart's last point, at
+/// [top] from the chart's top and on its right edge. It glides to a new
+/// position over [BirikimMotion.chart] while the path crossfades.
+class ChartEndDot extends StatelessWidget {
+  const ChartEndDot({super.key, required this.top});
+
+  final double top;
+
+  static const _radius = 4.0, _ring = 2.0, _size = 2 * (_radius + _ring);
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return AnimatedPositioned(
+      duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : BirikimMotion.chart,
+      curve: BirikimMotion.chartCurve,
+      right: -_size / 2,
+      top: top - _size / 2,
+      width: _size,
+      height: _size,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: c.gold,
+          shape: BoxShape.circle,
+          border: Border.all(color: c.surface, width: _ring),
+        ),
+      ),
+    );
+  }
 }
 
 /// A max or min label at the right end of a gridline: 11/500 `inkFaint` on

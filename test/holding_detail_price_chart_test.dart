@@ -1,4 +1,5 @@
 // S3 "Fiyat geçmişi" (US-3.2).
+import 'package:birikim/core/theme/birikim_theme.dart';
 import 'package:birikim/domain/models/day.dart';
 import 'package:birikim/ui/holding_detail/price_history_card.dart';
 import 'package:fl_chart/fl_chart.dart';
@@ -94,6 +95,17 @@ void main() {
     );
     await scrollDetailTo(tester, find.byType(PriceHistoryCard));
     expect(tester.takeException(), isNull);
+    expect(inCard(find.byType(LineChart)), findsOneWidget);
+  });
+
+  testWidgets('a new range crossfades the price line', (tester) async {
+    await pumpHoldingDetail(tester, 'h1', histories: {'ceyrek': _daily(5000)});
+    await scrollDetailTo(tester, find.byType(PriceHistoryCard));
+    await tester.tap(inCard(find.text('3A')));
+    await tester.pump();
+    await tester.pump(BirikimMotion.chart ~/ 2);
+    expect(inCard(find.byType(LineChart)), findsNWidgets(2));
+    await tester.pumpAndSettle();
     expect(inCard(find.byType(LineChart)), findsOneWidget);
   });
 }

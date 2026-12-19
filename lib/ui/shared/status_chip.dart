@@ -25,9 +25,6 @@ enum PriceStatus {
 const _radius = 10.0;
 const _dot = 7.0;
 
-/// Colour change when the status flips, e.g. offline → online (handoff "Motion").
-const _transition = Duration(milliseconds: 300);
-
 /// Full-width price status line under the dashboard header: a coloured dot and
 /// one line of 13/500 text on a tinted background. The label is built from
 /// [status] and the snapshot time [pricesAt].
@@ -94,7 +91,7 @@ class StatusChip extends StatelessWidget {
         PriceStatus.live || PriceStatus.refreshing => false,
       },
       child: AnimatedContainer(
-        duration: _transition,
+        duration: BirikimMotion.chip,
         width: double.infinity,
         padding: const EdgeInsets.symmetric(vertical: 8, horizontal: BirikimSpace.fieldGap),
         decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(_radius)),
@@ -102,14 +99,14 @@ class StatusChip extends StatelessWidget {
           spacing: 8,
           children: [
             AnimatedContainer(
-              duration: _transition,
+              duration: BirikimMotion.chip,
               width: _dot,
               height: _dot,
               decoration: BoxDecoration(color: dot, shape: BoxShape.circle),
             ),
             Expanded(
               child: AnimatedDefaultTextStyle(
-                duration: _transition,
+                duration: BirikimMotion.chip,
                 style: ui(13, FontWeight.w500, fg, height: 1.3),
                 child: Text(label),
               ),

@@ -161,8 +161,16 @@ class BirikimMotion {
   static const rowFlash = Duration(milliseconds: 1600);
   static const shake = Duration(milliseconds: 240);
   static const toastDwell = Duration(milliseconds: 2600);
+
+  /// Chart range, mode or data change: the path crossfades, the end dot glides.
+  static const chart = Duration(milliseconds: 200);
+
+  /// Status chip colour change, e.g. offline → online.
+  static const chip = Duration(milliseconds: 300);
   static const thumbCurve = Cubic(0.2, 0.8, 0.2, 1);
   static const popCurve = Cubic(0.3, 1.4, 0.5, 1);
+  static const countCurve = Curves.easeOutCubic;
+  static const chartCurve = Curves.easeInOut;
 }
 
 /// Font families bundled in assets/fonts (no runtime download).

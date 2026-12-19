@@ -58,7 +58,7 @@ class _CountUpTextState extends State<CountUpText> with SingleTickerProviderStat
   );
   late final CurvedAnimation _curve = CurvedAnimation(
     parent: _controller,
-    curve: Curves.easeOutCubic,
+    curve: BirikimMotion.countCurve,
   );
   late double _from = widget.value;
 

@@ -1,9 +1,11 @@
 import 'package:birikim/core/format/tr_format.dart' as f;
+import 'package:birikim/core/theme/birikim_theme.dart';
 import 'package:birikim/domain/models/display_unit.dart';
 import 'package:birikim/ui/dashboard/total_hero.dart';
 import 'package:birikim/ui/shared/preferences_view_model.dart';
 import 'package:birikim/ui/shared/status_chip.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 
@@ -50,6 +52,36 @@ void main() {
     await tester.tap(find.text(r'$ Dolar'));
     await tester.pumpAndSettle();
     expect(heroText(tester), endsWith(r' $'));
+  });
+
+  testWidgets('a unit switch ticks, slides and counts the total up from 0.82×', (tester) async {
+    final haptics = <String>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (
+      call,
+    ) async {
+      if (call.method == 'HapticFeedback.vibrate') haptics.add(call.arguments as String);
+      return null;
+    });
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        null,
+      ),
+    );
+    final vm = await pumpDashboard(tester);
+    final usd = vm.toUnit(vm.summary!.totalValue, DisplayUnit.usd)!;
+    double shown() => f.parseNumber(heroText(tester).replaceAll(' ', '').replaceAll(r'$', ''))!;
+
+    await tester.tap(find.text(r'$ Dolar'));
+    await tester.pump();
+    expect(haptics, ['HapticFeedbackType.selectionClick']);
+    expect(shown(), closeTo(usd * 0.82, 0.01));
+
+    await tester.pump(BirikimMotion.countUpUnit ~/ 2);
+    expect(shown(), inExclusiveRange(usd * 0.82, usd));
+    await tester.pump(BirikimMotion.countUpUnit ~/ 2);
+    expect(shown(), closeTo(usd, 0.005));
+    await tester.pumpAndSettle();
   });
 
   testWidgets('a failed price on a held instrument flags the chip', (tester) async {

@@ -1,10 +1,15 @@
 // S2 "Zaman içinde değer" (US-2.6).
+import 'dart:async';
+import 'dart:math' as math;
+
 import 'package:birikim/core/format/tr_format.dart' as f;
+import 'package:birikim/core/theme/birikim_theme.dart';
 import 'package:birikim/domain/models/day.dart';
 import 'package:birikim/domain/models/display_unit.dart';
 import 'package:birikim/domain/models/holding.dart';
 import 'package:birikim/domain/models/portfolio_transaction.dart';
 import 'package:birikim/ui/dashboard/value_chart_card.dart';
+import 'package:birikim/ui/shared/chart_parts.dart';
 import 'package:birikim/ui/shared/preferences_view_model.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
@@ -171,5 +176,78 @@ void main() {
       matchesSemantics(label: 'Zaman içinde değer', isHeader: true),
     );
     handle.dispose();
+  });
+
+  group('motion (handoff: chart range / mode)', () {
+    Iterable<FadeTransition> fades(WidgetTester tester) => tester.widgetList<FadeTransition>(
+      find.descendant(
+        of: inCard(find.byType(ChartCrossfade)),
+        matching: find.byType(FadeTransition),
+      ),
+    );
+    double dotTop(WidgetTester tester) =>
+        tester.getRect(inCard(find.byType(ChartEndDot))).center.dy;
+
+    testWidgets('a new range crossfades the path over 200 ms', (tester) async {
+      await pumpDashboard(tester);
+      await scrollTo(tester, find.byType(ValueChartCard));
+      expect(inCard(find.byType(LineChart)), findsOneWidget);
+
+      await tester.tap(inCard(find.text('1A')));
+      await tester.pump();
+      await tester.pump(BirikimMotion.chart ~/ 2);
+      // Old and new paths both drawn, one fading out as the other fades in.
+      expect(inCard(find.byType(LineChart)), findsNWidgets(2));
+      final opacities = [for (final t in fades(tester)) t.opacity.value];
+      expect(opacities, [closeTo(0.5, 0.01), closeTo(0.5, 0.01)]);
+
+      await tester.pump(BirikimMotion.chart ~/ 2);
+      expect([for (final t in fades(tester)) t.opacity.value], [0, 1]);
+      await tester.pump(const Duration(milliseconds: 16)); // the old path is dropped
+      expect(inCard(find.byType(LineChart)), findsOneWidget);
+    });
+
+    testWidgets('the end dot glides to the new last point', (tester) async {
+      await pumpDashboard(tester);
+      await scrollTo(tester, find.byType(ValueChartCard));
+      final before = dotTop(tester);
+
+      await tester.tap(inCard(find.text('Reel')));
+      await tester.pumpAndSettle();
+      final after = dotTop(tester);
+      expect(after, isNot(closeTo(before, 0.5)));
+
+      await tester.tap(inCard(find.text('Nominal')));
+      await tester.pump();
+      await tester.pump(BirikimMotion.chart ~/ 2);
+      final mid = dotTop(tester);
+      expect(mid, inExclusiveRange(math.min(before, after), math.max(before, after)));
+      await tester.pumpAndSettle();
+      expect(dotTop(tester), closeTo(before, 0.01));
+    });
+
+    testWidgets('the dot sits on the last point of the value line', (tester) async {
+      await pumpDashboard(tester);
+      await scrollTo(tester, find.byType(ValueChartCard));
+      final chart = tester.getRect(inCard(find.byType(LineChart)));
+      final data = tester.widget<LineChart>(inCard(find.byType(LineChart))).data;
+      final last = data.lineBarsData.last.spots.last.y;
+      final y = chart.top + (data.maxY - last) / (data.maxY - data.minY) * chart.height;
+      final dot = tester.getRect(inCard(find.byType(ChartEndDot)));
+      expect(dot.center.dy, closeTo(y, 0.01));
+      expect(dot.center.dx, closeTo(chart.right, 0.01));
+      expect(dot.size, const Size.square(12));
+    });
+
+    testWidgets('new prices that change nothing do not fade the chart', (tester) async {
+      final vm = await pumpDashboard(tester);
+      await scrollTo(tester, find.byType(ValueChartCard));
+      unawaited(vm.refreshPrices());
+      for (var i = 0; i < 4; i++) {
+        await tester.pump(BirikimMotion.chart ~/ 4);
+        expect(inCard(find.byType(LineChart)), findsOneWidget);
+      }
+      await tester.pumpAndSettle();
+    });
   });
 }

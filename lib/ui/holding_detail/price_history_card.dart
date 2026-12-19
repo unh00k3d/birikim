@@ -166,40 +166,43 @@ class _Chart extends StatelessWidget {
       excludeSemantics: true,
       child: SizedBox(
         height: height,
-        child: Stack(
-          clipBehavior: Clip.none,
-          children: [
-            Positioned.fill(
-              child: LineChart(
-                duration: Duration.zero,
-                LineChartData(
-                  minX: 0,
-                  maxX: line.last.x,
-                  minY: scale.minY,
-                  maxY: scale.maxY,
-                  lineTouchData: const LineTouchData(enabled: false),
-                  gridData: const FlGridData(show: false),
-                  titlesData: const FlTitlesData(show: false),
-                  borderData: FlBorderData(show: false),
-                  clipData: const FlClipData.none(),
-                  lineBarsData: [
-                    LineChartBarData(
-                      spots: line,
-                      color: c.ink,
-                      barWidth: 1.8,
-                      isStrokeJoinRound: true,
-                      belowBarData: BarAreaData(show: true, color: c.ink.withValues(alpha: 0.06)),
-                      dotData: const FlDotData(show: false),
-                    ),
-                    if (buys > 0) markers(TxSide.buy, c.positive),
-                    if (sells > 0) markers(TxSide.sell, c.negative),
-                  ],
+        child: ChartCrossfade(
+          data: Object.hashAll([...points, ...series.markers]),
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Positioned.fill(
+                child: LineChart(
+                  duration: Duration.zero,
+                  LineChartData(
+                    minX: 0,
+                    maxX: line.last.x,
+                    minY: scale.minY,
+                    maxY: scale.maxY,
+                    lineTouchData: const LineTouchData(enabled: false),
+                    gridData: const FlGridData(show: false),
+                    titlesData: const FlTitlesData(show: false),
+                    borderData: FlBorderData(show: false),
+                    clipData: const FlClipData.none(),
+                    lineBarsData: [
+                      LineChartBarData(
+                        spots: line,
+                        color: c.ink,
+                        barWidth: 1.8,
+                        isStrokeJoinRound: true,
+                        belowBarData: BarAreaData(show: true, color: c.ink.withValues(alpha: 0.06)),
+                        dotData: const FlDotData(show: false),
+                      ),
+                      if (buys > 0) markers(TxSide.buy, c.positive),
+                      if (sells > 0) markers(TxSide.sell, c.negative),
+                    ],
+                  ),
                 ),
               ),
-            ),
-            ChartEdgeLabel(_label(scale.high), top: true),
-            ChartEdgeLabel(_label(scale.low), top: false),
-          ],
+              ChartEdgeLabel(_label(scale.high), top: true),
+              ChartEdgeLabel(_label(scale.low), top: false),
+            ],
+          ),
         ),
       ),
     );

@@ -219,55 +219,65 @@ class _Chart extends StatelessWidget {
           clipBehavior: Clip.none,
           children: [
             Positioned.fill(
-              child: LineChart(
-                duration: Duration.zero,
-                LineChartData(
-                  minX: 0,
-                  maxX: values.last.x,
-                  minY: scale.minY,
-                  maxY: scale.maxY,
-                  lineTouchData: const LineTouchData(enabled: false),
-                  gridData: const FlGridData(show: false),
-                  titlesData: const FlTitlesData(show: false),
-                  borderData: FlBorderData(show: false),
-                  clipData: const FlClipData.none(),
-                  extraLinesData: ExtraLinesData(
-                    extraLinesOnTop: false,
-                    horizontalLines: [
-                      for (final y in [scale.high, scale.low])
-                        HorizontalLine(y: y, color: c.divider, strokeWidth: 1),
-                    ],
-                  ),
-                  lineBarsData: [
-                    LineChartBarData(
-                      spots: nets,
-                      color: c.inkFaint,
-                      barWidth: 1.5,
-                      dashArray: const [4, 4],
-                      dotData: const FlDotData(show: false),
-                    ),
-                    LineChartBarData(
-                      spots: values,
-                      color: c.gold,
-                      barWidth: 2.2,
-                      isStrokeJoinRound: true,
-                      belowBarData: BarAreaData(show: true, color: c.gold.withValues(alpha: 0.1)),
-                      dotData: FlDotData(
-                        checkToShowDot: (spot, _) => spot == values.last,
-                        getDotPainter: (_, _, _, _) => FlDotCirclePainter(
-                          radius: 4,
-                          color: c.gold,
-                          strokeWidth: 2,
-                          strokeColor: c.surface,
+              child: ChartCrossfade(
+                data: Object.hashAll([
+                  unit,
+                  for (final p in points) ...[p.day, p.value, p.netInvested],
+                ]),
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    Positioned.fill(
+                      child: LineChart(
+                        duration: Duration.zero,
+                        LineChartData(
+                          minX: 0,
+                          maxX: values.last.x,
+                          minY: scale.minY,
+                          maxY: scale.maxY,
+                          lineTouchData: const LineTouchData(enabled: false),
+                          gridData: const FlGridData(show: false),
+                          titlesData: const FlTitlesData(show: false),
+                          borderData: FlBorderData(show: false),
+                          clipData: const FlClipData.none(),
+                          extraLinesData: ExtraLinesData(
+                            extraLinesOnTop: false,
+                            horizontalLines: [
+                              for (final y in [scale.high, scale.low])
+                                HorizontalLine(y: y, color: c.divider, strokeWidth: 1),
+                            ],
+                          ),
+                          lineBarsData: [
+                            LineChartBarData(
+                              spots: nets,
+                              color: c.inkFaint,
+                              barWidth: 1.5,
+                              dashArray: const [4, 4],
+                              dotData: const FlDotData(show: false),
+                            ),
+                            LineChartBarData(
+                              spots: values,
+                              color: c.gold,
+                              barWidth: 2.2,
+                              isStrokeJoinRound: true,
+                              belowBarData: BarAreaData(
+                                show: true,
+                                color: c.gold.withValues(alpha: 0.1),
+                              ),
+                              // Drawn by ChartEndDot, so it glides instead of fading.
+                              dotData: const FlDotData(show: false),
+                            ),
+                          ],
                         ),
                       ),
                     ),
+                    ChartEdgeLabel(f.wholeMoney(scale.high, unit), top: true),
+                    ChartEdgeLabel(f.wholeMoney(scale.low, unit), top: false),
                   ],
                 ),
               ),
             ),
-            ChartEdgeLabel(f.wholeMoney(scale.high, unit), top: true),
-            ChartEdgeLabel(f.wholeMoney(scale.low, unit), top: false),
+            ChartEndDot(top: scale.offsetOf(last.value, _height)),
           ],
         ),
       ),
