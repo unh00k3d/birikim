@@ -201,8 +201,12 @@ class _BirikimButtonState extends State<BirikimButton> {
           onTapCancel: () => _setPressed(false),
           child: AnimatedOpacity(
             opacity: _enabled ? 1 : 0.4,
-            duration: BirikimMotion.toastIn,
-            child: AnimatedScale(scale: _pressed ? 0.98 : 1, duration: _pressDuration, child: box),
+            duration: BirikimMotion.of(context, BirikimMotion.toastIn),
+            child: AnimatedScale(
+              scale: _pressed ? 0.98 : 1,
+              duration: BirikimMotion.of(context, _pressDuration),
+              child: box,
+            ),
           ),
         ),
       ),

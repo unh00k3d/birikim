@@ -174,6 +174,11 @@ class BirikimMotion {
   static const popCurve = Cubic(0.3, 1.4, 0.5, 1);
   static const countCurve = Curves.easeOutCubic;
   static const chartCurve = Curves.easeInOut;
+
+  /// [duration], or zero when the system asks for reduced motion
+  /// (`MediaQuery.disableAnimations`): changes then show at once.
+  static Duration of(BuildContext context, Duration duration) =>
+      MediaQuery.disableAnimationsOf(context) ? Duration.zero : duration;
 }
 
 /// Font families bundled in assets/fonts (no runtime download).

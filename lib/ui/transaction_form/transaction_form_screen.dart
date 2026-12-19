@@ -115,7 +115,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
       if (target == null || !target.mounted) return;
       Scrollable.ensureVisible(
         target,
-        duration: BirikimMotion.shake,
+        duration: BirikimMotion.of(target, BirikimMotion.shake),
         alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtStart,
       );
     });
@@ -469,7 +469,11 @@ class _ErrorBoxState extends State<_ErrorBox> {
       Directionality.of(context),
       assertiveness: Assertiveness.assertive,
     );
-    Scrollable.ensureVisible(context, duration: BirikimMotion.shake, alignmentPolicy: _keepVisible);
+    Scrollable.ensureVisible(
+      context,
+      duration: BirikimMotion.of(context, BirikimMotion.shake),
+      alignmentPolicy: _keepVisible,
+    );
   }
 
   @override

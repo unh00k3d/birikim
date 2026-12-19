@@ -63,16 +63,16 @@ class BirikimSegmented<T> extends StatelessWidget {
 
     final thumb = AnimatedAlign(
       alignment: Alignment(index < 0 ? -1 : -1 + 2 * index / (n - 1), 0),
-      duration: BirikimMotion.unitThumb,
+      duration: BirikimMotion.of(context, BirikimMotion.unitThumb),
       curve: BirikimMotion.thumbCurve,
       child: FractionallySizedBox(
         widthFactor: 1 / n,
         heightFactor: 1,
         child: AnimatedOpacity(
           opacity: index < 0 ? 0 : 1,
-          duration: BirikimMotion.unitThumb,
+          duration: BirikimMotion.of(context, BirikimMotion.unitThumb),
           child: AnimatedContainer(
-            duration: BirikimMotion.unitThumb,
+            duration: BirikimMotion.of(context, BirikimMotion.unitThumb),
             curve: BirikimMotion.thumbCurve,
             decoration: BoxDecoration(
               color: activeColor ?? c.surface,
@@ -178,7 +178,7 @@ class _Segment extends StatelessWidget {
             heightFactor: 1,
             child: AnimatedDefaultTextStyle(
               style: style,
-              duration: BirikimMotion.unitThumb,
+              duration: BirikimMotion.of(context, BirikimMotion.unitThumb),
               curve: BirikimMotion.thumbCurve,
               child: Text(
                 label,

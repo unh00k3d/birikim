@@ -165,7 +165,7 @@ class _DepositFormScreenState extends State<DepositFormScreen> {
       if (target == null || !target.mounted) return;
       Scrollable.ensureVisible(
         target,
-        duration: BirikimMotion.shake,
+        duration: BirikimMotion.of(target, BirikimMotion.shake),
         alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtStart,
       );
     });
@@ -366,7 +366,7 @@ class _TermChip extends StatelessWidget {
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
         child: AnimatedContainer(
-          duration: BirikimMotion.toastIn,
+          duration: BirikimMotion.of(context, BirikimMotion.toastIn),
           // At least 44 dp; grows with large text.
           constraints: const BoxConstraints(minHeight: BirikimSize.minTouch),
           alignment: Alignment.center,

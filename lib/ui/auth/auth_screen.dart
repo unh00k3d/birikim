@@ -255,7 +255,7 @@ class _AuthMessageBoxState extends State<AuthMessageBox> {
     );
     Scrollable.ensureVisible(
       context,
-      duration: BirikimMotion.shake,
+      duration: BirikimMotion.of(context, BirikimMotion.shake),
       alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
     );
   }

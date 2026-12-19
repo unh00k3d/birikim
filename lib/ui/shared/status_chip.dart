@@ -91,7 +91,7 @@ class StatusChip extends StatelessWidget {
         PriceStatus.live || PriceStatus.refreshing => false,
       },
       child: AnimatedContainer(
-        duration: BirikimMotion.chip,
+        duration: BirikimMotion.of(context, BirikimMotion.chip),
         width: double.infinity,
         padding: const EdgeInsets.symmetric(vertical: 8, horizontal: BirikimSpace.fieldGap),
         decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(_radius)),
@@ -99,14 +99,14 @@ class StatusChip extends StatelessWidget {
           spacing: 8,
           children: [
             AnimatedContainer(
-              duration: BirikimMotion.chip,
+              duration: BirikimMotion.of(context, BirikimMotion.chip),
               width: _dot,
               height: _dot,
               decoration: BoxDecoration(color: dot, shape: BoxShape.circle),
             ),
             Expanded(
               child: AnimatedDefaultTextStyle(
-                duration: BirikimMotion.chip,
+                duration: BirikimMotion.of(context, BirikimMotion.chip),
                 style: ui(13, FontWeight.w500, fg, height: 1.3),
                 child: Text(label),
               ),

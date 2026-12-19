@@ -52,7 +52,7 @@ class ChartCrossfade extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => AnimatedSwitcher(
-    duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : BirikimMotion.chart,
+    duration: BirikimMotion.of(context, BirikimMotion.chart),
     switchInCurve: BirikimMotion.chartCurve,
     switchOutCurve: BirikimMotion.chartCurve,
     layoutBuilder: (current, previous) =>
@@ -75,7 +75,7 @@ class ChartEndDot extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.colors;
     return AnimatedPositioned(
-      duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : BirikimMotion.chart,
+      duration: BirikimMotion.of(context, BirikimMotion.chart),
       curve: BirikimMotion.chartCurve,
       right: -_size / 2,
       top: top - _size / 2,

@@ -53,7 +53,7 @@ Future<bool> showConfirmSheet(
     ),
     transitionBuilder: (context, animation, _, child) {
       final curved = CurvedAnimation(parent: animation, curve: Curves.easeOut);
-      final still = MediaQuery.of(context).disableAnimations;
+      final still = MediaQuery.disableAnimationsOf(context);
       return FadeTransition(
         opacity: curved,
         child: AnimatedBuilder(

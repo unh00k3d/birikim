@@ -109,7 +109,7 @@ class _AddHoldingFabState extends State<AddHoldingFab> {
         onTapCancel: () => _press(false),
         child: AnimatedScale(
           scale: _pressed ? _pressedScale : 1,
-          duration: _pressDuration,
+          duration: BirikimMotion.of(context, _pressDuration),
           child: Container(
             height: BirikimSize.fab,
             padding: const EdgeInsets.only(left: _fabPadLeft, right: _fabPadRight),
