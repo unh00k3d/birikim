@@ -13,6 +13,7 @@ import '../shared/birikim_row.dart';
 import '../shared/birikim_toast.dart';
 import '../shared/birikim_top_bar.dart';
 import '../shared/hit_slop.dart';
+import '../shared/shake.dart';
 import '../shared/text_scale.dart';
 import 'deposit_form_view_model.dart';
 
@@ -454,7 +455,9 @@ const _barPad = EdgeInsets.fromLTRB(BirikimSpace.screenX, 12, BirikimSpace.scree
 
 /// The validation error on a `negativeBg` fill. The save button is out of
 /// sight of it, so every failed save (a new [count]) announces the message,
-/// also when it is the same as last time, which a live region would not.
+/// also when it is the same as last time, which a live region would not,
+/// and shakes it ±4 dp (handoff "Motion & haptics"; the heavy haptic comes
+/// with the failed save).
 class _ErrorBox extends StatefulWidget {
   const _ErrorBox({required this.message, required this.count});
 
@@ -491,15 +494,18 @@ class _ErrorBoxState extends State<_ErrorBox> {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    return Semantics(
-      container: true,
-      child: Container(
-        padding: _errorPad,
-        decoration: BoxDecoration(
-          color: c.negativeBg,
-          borderRadius: BorderRadius.circular(BirikimRadius.input),
+    return Shake(
+      signal: (widget.count, widget.message),
+      child: Semantics(
+        container: true,
+        child: Container(
+          padding: _errorPad,
+          decoration: BoxDecoration(
+            color: c.negativeBg,
+            borderRadius: BorderRadius.circular(BirikimRadius.input),
+          ),
+          child: Text(widget.message, style: ui(14, FontWeight.w500, c.negativeInk)),
         ),
-        child: Text(widget.message, style: ui(14, FontWeight.w500, c.negativeInk)),
       ),
     );
   }

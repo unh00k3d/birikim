@@ -199,6 +199,41 @@ void main() {
       expect(find.text('Senkronizasyon bekliyor'), findsOneWidget);
     });
 
+    testWidgets('the pending mark fades out once the change has synced', (tester) async {
+      final pending = PortfolioTransaction(
+        id: 'p',
+        holdingId: 'h1',
+        date: DateTime.utc(2026, 1, 5),
+        side: TxSide.buy,
+        quantity: 1,
+        price: 9000,
+        pendingSync: true,
+      );
+      final h = await pumpHoldingDetail(tester, 'h1', transactions: [pending]);
+      await scrollDetailTo(tester, find.text('Senkronizasyon bekliyor'));
+      double alpha() => tester.widget<Text>(find.text('Senkronizasyon bekliyor')).style!.color!.a;
+      final full = alpha();
+
+      await h.repository.updateTransaction(
+        'local',
+        PortfolioTransaction(
+          id: 'p',
+          holdingId: 'h1',
+          date: pending.date,
+          side: pending.side,
+          quantity: pending.quantity,
+          price: pending.price,
+        ),
+      );
+      await tester.pump(); // the stream delivers the synced row
+      await tester.pump(); // the fade's first frame
+      await tester.pump(BirikimMotion.pendingFade ~/ 2);
+      expect(alpha(), inExclusiveRange(0, full));
+      await tester.pump(BirikimMotion.pendingFade ~/ 2);
+      await tester.pump();
+      expect(find.text('Senkronizasyon bekliyor'), findsNothing);
+    });
+
     testWidgets('a holding without transactions has no list', (tester) async {
       await pumpHoldingDetail(tester, 'h1', transactions: const []);
       expect(find.text('İşlemler'), findsNothing);

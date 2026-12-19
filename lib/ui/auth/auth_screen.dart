@@ -8,6 +8,7 @@ import '../../core/theme/birikim_theme.dart';
 import '../shared/birikim_button.dart';
 import '../shared/birikim_input.dart';
 import '../shared/birikim_segmented.dart';
+import '../shared/shake.dart';
 import 'auth_view_model.dart';
 
 /// S1 — Sign in / Sign up (design handoff "S1", screens 01, 02, 20). Shown by
@@ -228,17 +229,7 @@ class AuthMessageBox extends StatefulWidget {
   State<AuthMessageBox> createState() => _AuthMessageBoxState();
 }
 
-class _AuthMessageBoxState extends State<AuthMessageBox> with SingleTickerProviderStateMixin {
-  late final _shake = AnimationController(vsync: this, duration: BirikimMotion.shake);
-
-  /// The prototype's `bkshake` keyframes: 0, −4, +4, −2, 0 dp.
-  static final _offset = TweenSequence<double>([
-    TweenSequenceItem(tween: Tween(begin: 0, end: -4), weight: 25),
-    TweenSequenceItem(tween: Tween(begin: -4, end: 4), weight: 25),
-    TweenSequenceItem(tween: Tween(begin: 4, end: -2), weight: 25),
-    TweenSequenceItem(tween: Tween(begin: -2, end: 0), weight: 25),
-  ]).chain(CurveTween(curve: Curves.easeOut));
-
+class _AuthMessageBoxState extends State<AuthMessageBox> {
   @override
   void initState() {
     super.initState();
@@ -267,24 +258,13 @@ class _AuthMessageBoxState extends State<AuthMessageBox> with SingleTickerProvid
       duration: BirikimMotion.shake,
       alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
     );
-    if (!MediaQuery.of(context).disableAnimations) _shake.forward(from: 0);
-  }
-
-  @override
-  void dispose() {
-    _shake.dispose();
-    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    return AnimatedBuilder(
-      animation: _shake,
-      builder: (_, child) => Transform.translate(
-        offset: Offset(_shake.isAnimating ? _offset.evaluate(_shake) : 0, 0),
-        child: child,
-      ),
+    return Shake(
+      signal: (widget.shakes, widget.message),
       child: Semantics(
         container: true,
         child: Container(

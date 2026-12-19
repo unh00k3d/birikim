@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:birikim/core/routing/routes.dart';
 import 'package:birikim/core/theme/birikim_theme.dart';
 import 'package:birikim/data/repositories/in_memory_portfolio_repository.dart';
@@ -8,6 +10,8 @@ import 'package:birikim/ui/add_holding/deposit_form_view_model.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
+
+import 'support/haptics.dart';
 
 final _today = DateTime.utc(2026, 10, 21);
 
@@ -213,6 +217,35 @@ void main() {
     await _save(tester);
     expect(find.text('Anapara sıfırdan büyük olmalı.'), findsOneWidget);
     expect(repo.saved, isEmpty);
+  });
+
+  testWidgets('a failed save shakes the error box with a heavy haptic', (tester) async {
+    final haptics = recordHaptics(tester);
+    await _pump(tester);
+    double box() => tester.getTopLeft(find.text('Banka adını girin.')).dx;
+
+    /// The box's positions over the next shake, then where it comes to rest.
+    Future<(List<double>, double)> track() async {
+      final seen = <double>[];
+      for (var i = 0; i < 16; i++) {
+        await tester.pump(BirikimMotion.shake ~/ 12);
+        if (find.text('Banka adını girin.').evaluate().isNotEmpty) seen.add(box());
+      }
+      await tester.pumpAndSettle();
+      return (seen, box());
+    }
+
+    await tester.tap(find.text('Mevduatı kaydet'));
+    var (seen, rest) = await track();
+    final away = [for (final x in seen) (x - rest).abs()];
+    expect(away.reduce(math.max), inInclusiveRange(1, 4));
+    expect(haptics, ['HapticFeedbackType.heavyImpact']);
+
+    // The same message again: it shakes again.
+    await tester.tap(find.text('Mevduatı kaydet'));
+    (seen, rest) = await track();
+    expect(seen.any((x) => (x - rest).abs() > 1), isTrue);
+    expect(haptics, hasLength(2));
   });
 
   testWidgets('saving a new deposit opens its detail', (tester) async {

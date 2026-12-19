@@ -84,10 +84,18 @@ class _TransactionRow extends StatefulWidget {
   State<_TransactionRow> createState() => _TransactionRowState();
 }
 
-class _TransactionRowState extends State<_TransactionRow> with SingleTickerProviderStateMixin {
+class _TransactionRowState extends State<_TransactionRow> with TickerProviderStateMixin {
   // Started when the row first appears, which may be a frame or two after
   // S3 opens: the saved transaction arrives through the portfolio stream.
   late final _flash = AnimationController(vsync: this, duration: BirikimMotion.rowFlash);
+
+  /// The pending mark's opacity: fades out over 200 ms once the change has
+  /// synced (handoff "Motion": offline → online).
+  late final _pending = AnimationController(
+    vsync: this,
+    duration: BirikimMotion.pendingFade,
+    value: widget.tx.pendingSync ? 1 : 0,
+  );
 
   @override
   void initState() {
@@ -96,13 +104,31 @@ class _TransactionRowState extends State<_TransactionRow> with SingleTickerProvi
   }
 
   @override
+  void didUpdateWidget(_TransactionRow old) {
+    super.didUpdateWidget(old);
+    if (widget.tx.pendingSync) {
+      _pending.value = 1;
+    } else if (old.tx.pendingSync) {
+      if (MediaQuery.disableAnimationsOf(context)) {
+        _pending.value = 0;
+      } else {
+        _pending.reverse(from: 1);
+      }
+    }
+  }
+
+  @override
   void dispose() {
     _flash.dispose();
+    _pending.dispose();
     super.dispose();
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      AnimatedBuilder(animation: _pending, builder: (context, _) => _row(context));
+
+  Widget _row(BuildContext context) {
     final c = context.colors;
     final t = widget.tx;
     final i = widget.holding.instrument;
@@ -127,8 +153,8 @@ class _TransactionRowState extends State<_TransactionRow> with SingleTickerProvi
         if (t.fee > 0) 'Komisyon ${f.tl(t.fee)}',
         if (t.note.isNotEmpty) t.note,
       ].join(' · '),
-      note: t.pendingSync ? 'Senkronizasyon bekliyor' : null,
-      noteColor: c.link,
+      note: _pending.value > 0 ? 'Senkronizasyon bekliyor' : null,
+      noteColor: c.link.withValues(alpha: c.link.a * _pending.value),
       value: cash ? null : f.tl(total),
       tapHint: 'Düzenle',
       onTap: () => Navigator.pushNamed(

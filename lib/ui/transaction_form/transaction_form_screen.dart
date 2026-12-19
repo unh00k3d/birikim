@@ -17,6 +17,7 @@ import '../shared/birikim_row.dart';
 import '../shared/birikim_segmented.dart';
 import '../shared/birikim_toast.dart';
 import '../shared/confirm_sheet.dart';
+import '../shared/shake.dart';
 import '../shared/hit_slop.dart';
 import '../shared/text_scale.dart';
 import '../shared/birikim_top_bar.dart';
@@ -444,17 +445,7 @@ class _ErrorBox extends StatefulWidget {
   State<_ErrorBox> createState() => _ErrorBoxState();
 }
 
-class _ErrorBoxState extends State<_ErrorBox> with SingleTickerProviderStateMixin {
-  late final _shake = AnimationController(vsync: this, duration: BirikimMotion.shake);
-
-  /// The prototype's `bkshake` keyframes: 0, −4, +4, −2, 0 dp.
-  static final _offset = TweenSequence<double>([
-    TweenSequenceItem(tween: Tween(begin: 0, end: -4), weight: 25),
-    TweenSequenceItem(tween: Tween(begin: -4, end: 4), weight: 25),
-    TweenSequenceItem(tween: Tween(begin: 4, end: -2), weight: 25),
-    TweenSequenceItem(tween: Tween(begin: -2, end: 0), weight: 25),
-  ]).chain(CurveTween(curve: Curves.easeOut));
-
+class _ErrorBoxState extends State<_ErrorBox> {
   @override
   void initState() {
     super.initState();
@@ -479,24 +470,13 @@ class _ErrorBoxState extends State<_ErrorBox> with SingleTickerProviderStateMixi
       assertiveness: Assertiveness.assertive,
     );
     Scrollable.ensureVisible(context, duration: BirikimMotion.shake, alignmentPolicy: _keepVisible);
-    if (!MediaQuery.of(context).disableAnimations) _shake.forward(from: 0);
-  }
-
-  @override
-  void dispose() {
-    _shake.dispose();
-    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    return AnimatedBuilder(
-      animation: _shake,
-      builder: (_, child) => Transform.translate(
-        offset: Offset(_shake.isAnimating ? _offset.evaluate(_shake) : 0, 0),
-        child: child,
-      ),
+    return Shake(
+      signal: (widget.shakes, widget.message),
       // Announced by _signal; not a live region too, or the first error
       // would be read twice.
       child: Semantics(

@@ -14,6 +14,7 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/dashboard_harness.dart';
+import 'support/haptics.dart';
 import 'support/reading_order.dart';
 import 'support/settings_harness.dart';
 
@@ -98,6 +99,19 @@ void main() {
     expect(rowValue(tester, '₺ Lira'), isNull);
     expect(selectedTheme(tester), ThemeMode.dark);
     expect(brightness(tester), Brightness.dark);
+  });
+
+  testWidgets('choosing a default unit ticks like the S2 switcher', (tester) async {
+    final haptics = recordHaptics(tester);
+    await pumpSettings(tester);
+    await tester.tap(find.text('₺ Lira')); // already the unit: nothing happens
+    await tester.pump();
+    expect(haptics, isEmpty);
+    await tester.tap(find.text('Gram altın'));
+    await tester.pump();
+    expect(haptics, ['HapticFeedbackType.selectionClick']);
+    await tester.pump(const Duration(seconds: 3)); // let the toast go
+    await tester.pumpAndSettle();
   });
 
   testWidgets('choosing a default unit moves the ✓, persists it and confirms', (tester) async {

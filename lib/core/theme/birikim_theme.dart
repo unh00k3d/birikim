@@ -167,6 +167,9 @@ class BirikimMotion {
 
   /// Status chip colour change, e.g. offline → online.
   static const chip = Duration(milliseconds: 300);
+
+  /// A "Senkronizasyon bekliyor" mark fading out once the change synced.
+  static const pendingFade = Duration(milliseconds: 200);
   static const thumbCurve = Cubic(0.2, 0.8, 0.2, 1);
   static const popCurve = Cubic(0.3, 1.4, 0.5, 1);
   static const countCurve = Curves.easeOutCubic;

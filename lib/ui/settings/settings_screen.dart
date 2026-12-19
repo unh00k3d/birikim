@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/format/tr_format.dart';
@@ -50,6 +51,7 @@ class SettingsScreen extends StatelessWidget {
                   selected: u == prefs.unit,
                   onTap: () {
                     if (u == prefs.unit) return; // nothing changes, nothing to say
+                    HapticFeedback.selectionClick(); // as the S2 unit switcher
                     prefs.setUnit(u);
                     showBirikimToast(context, 'Varsayılan birim: ${u.label}');
                   },
