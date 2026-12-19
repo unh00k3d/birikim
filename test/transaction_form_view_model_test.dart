@@ -75,7 +75,8 @@ void main() {
     );
     final vm = _vm(TransactionFormArgs(instrumentId: 'USD', holdingId: 'h3', editing: tx));
     expect(vm.quantityText, '12,123456');
-    expect(vm.priceText, '5,280645');
+    // The price reads to its decimals, like the list, but stays exact.
+    expect(vm.priceText, '5,28');
     expect(vm.feeText, '0,125');
     expect((vm.quantity, vm.price, vm.fee), (tx.quantity, tx.price, tx.fee));
   });

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
@@ -153,7 +154,10 @@ class _ToastState extends State<_Toast> with TickerProviderStateMixin {
     return Positioned(
       left: BirikimSpace.screenX,
       right: BirikimSpace.screenX,
-      bottom: _bottomOffset + media.viewInsets.bottom,
+      // Above the system navigation bar too, so it clears bottom bars that
+      // sit on that inset (S3 "Alış ekle / Satış ekle", the S2 FAB), or
+      // above the keyboard when it is open.
+      bottom: _bottomOffset + math.max(media.viewInsets.bottom, media.viewPadding.bottom),
       child: IgnorePointer(
         child: Semantics(
           liveRegion: true,

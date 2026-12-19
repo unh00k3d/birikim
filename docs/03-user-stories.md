@@ -108,7 +108,7 @@ inflation. She is not a finance professional.
 **AC**
 - 4.1 Step caption "1 / 2"; 5 cards (colour bar, name, description, ›). Deposit → deposit form; cash → S5 cash mode.
 - 4.2 Crypto has search "Ara: BTC, Ethereum…"; "Sonuç yok" for no match; "Portföyde" chip; choosing a held instrument → S5 on the **existing** holding (no duplicates).
-- 4.3 Term presets 32 / 92 / 181 / 365 / Özel; summary card (Vade sonu, Vade sonu değeri, Brüt faiz getirisi); validation messages; "Mevduatı kaydet".
+- 4.3 Term presets 32 / 92 / 181 / 365 / Özel; summary card (Vade sonu, shown once the term is set, Vade sonu değeri, Brüt faiz getirisi); validation messages; "Mevduatı kaydet".
 - 4.4 Same S5 form with title "Nakit ekle", price fixed at 1.
 
 - 4.5 S4 type list gains *Yatırım fonu*; step 2 searches the TEFAS fund list (code + name, cached daily), shows the latest price and its date; "Bulunamadı" when nothing matches. Unit *pay*.
@@ -131,7 +131,7 @@ inflation. She is not a finance professional.
 
 **AC**
 - 5.1 Alış/Satış control (sell active = negative colour); read-only instrument row; date picker max today, warning if > 10 years ago; quantity + price side by side; fee + note (max 60 chars); live summary (Tutar, Komisyon eklenir/düşülür, Toplam); "Kaydet".
-- 5.2 Hint "Bugünün piyasa fiyatı: X. Kuyumcu fiyatınız farklıysa değiştirin." Past dates need US-7.2.
+- 5.2 Hint "Bugünün piyasa fiyatı: X. Kuyumcu fiyatınız farklıysa değiştirin." for gold, "… Fiyatınız farklıysa değiştirin." for FX and crypto; "Son bilinen fiyat (date time): X." when the price is a cached one (offline or failed). A price left as prefilled is saved unrounded. Past dates need US-7.2.
 - 5.3 Summary adds "O tarihte elde" and "Gerçekleşecek kâr/zarar" in gain colour.
 - 5.4 Messages (handoff): quantity > 0; whole coins integer; price > 0; "Bu tarihte en fazla X satabilirsiniz."; negative later quantity; error box shakes ±4 px, haptic heavy; the field it is about gets a `negative` border and scrolls into view until edited (deposit form too). Turkish number input (`5.650,00`).
 - 5.5 Offline note under the form; row shows "Senkronizasyon bekliyor" until synced.

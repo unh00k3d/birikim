@@ -213,6 +213,10 @@ class _MaterialApp extends StatelessWidget {
             prices: portfolio,
             isOffline: () => portfolio.offline,
             pastPriceOn: portfolio.prices.priceOn,
+            cachedPriceAt: (id) {
+              final snap = portfolio.priceSnapshot;
+              return snap.lastKnownAt[id] ?? (portfolio.offline ? snap.asOf : null);
+            },
           );
         },
         child: const TransactionFormScreen(),

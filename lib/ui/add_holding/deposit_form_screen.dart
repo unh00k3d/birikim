@@ -387,13 +387,15 @@ class _TermChip extends StatelessWidget {
 }
 
 /// Live summary on a `surfaceHighlight` card: Vade sonu, Vade sonu değeri and
-/// Brüt faiz getirisi; "—" until the terms are valid.
+/// Brüt faiz getirisi; "—" until the terms are valid (Vade sonu needs only
+/// the start date and term).
 class _Summary extends StatelessWidget {
   const _Summary();
 
   @override
   Widget build(BuildContext context) {
-    final q = context.watch<DepositFormViewModel>().quote;
+    final vm = context.watch<DepositFormViewModel>();
+    final q = vm.quote, maturity = vm.maturityDate;
     final c = context.colors;
     return BirikimCard(
       padding: _summaryPad,
@@ -403,7 +405,7 @@ class _Summary extends StatelessWidget {
       child: Column(
         spacing: _summaryGap,
         children: [
-          _SummaryRow('Vade sonu', q == null ? '—' : f.date(q.maturityDate)),
+          _SummaryRow('Vade sonu', maturity == null ? '—' : f.date(maturity)),
           _SummaryRow('Vade sonu değeri', q == null ? '—' : f.tl(q.valueAtMaturity)),
           _SummaryRow(
             'Brüt faiz getirisi',

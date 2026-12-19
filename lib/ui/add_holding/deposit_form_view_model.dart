@@ -80,7 +80,14 @@ class DepositFormViewModel extends ChangeNotifier {
     return v == null || v != v.roundToDouble() ? null : v.toInt();
   }
 
-  /// Live summary (Vade sonu, Vade sonu değeri, Brüt faiz getirisi); null
+  /// "Vade sonu": known from the start date and term alone, before the
+  /// principal and rate are entered; null without a valid term.
+  DateTime? get maturityDate {
+    final t = termDays;
+    return t == null || t <= 0 ? null : PortfolioCalculator.depositMaturity(startDate, t);
+  }
+
+  /// Live summary (Vade sonu değeri, Brüt faiz getirisi); null
   /// until principal, rate and term are all valid.
   DepositQuote? get quote {
     final p = principal, r = rate, t = termDays;

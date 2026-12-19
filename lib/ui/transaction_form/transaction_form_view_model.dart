@@ -59,6 +59,7 @@ class TransactionFormViewModel extends ChangeNotifier {
     this.prices,
     this.isOffline,
     this.pastPriceOn,
+    this.cachedPriceAt,
   }) : _repo = repository,
        side = instrumentById(args.instrumentId).type == AssetType.cash
            ? TxSide.buy
@@ -67,8 +68,12 @@ class TransactionFormViewModel extends ChangeNotifier {
     final e = args.editing;
     if (e != null) {
       // Exactly as stored, so saving the edit unchanged changes nothing.
+      // The price reads as it did when entered (a prefilled price is kept
+      // with all its digits) and stays exact while left as shown.
       quantityText = f.inputNumber(e.quantity);
-      priceText = f.inputNumber(e.price, minDecimals: 2);
+      priceText = f.priceInput(e.price, decimals: instrument.priceDecimals);
+      _exactPrice = e.price;
+      _exactPriceText = priceText;
       feeText = e.fee == 0 ? '' : f.inputNumber(e.fee, minDecimals: 2);
       note = e.note;
       priceTouched = true;
@@ -102,6 +107,11 @@ class TransactionFormViewModel extends ChangeNotifier {
   /// earlier day), from the price history; null when there is none.
   final Future<DayPrice?> Function(String instrumentId, DateTime day)? pastPriceOn;
 
+  /// When today's price of an instrument is a last known one rather than
+  /// live (its fetch failed, or the device is offline): when it was
+  /// fetched. Null for a live price.
+  final DateTime? Function(String instrumentId)? cachedPriceAt;
+
   /// Past-date prices found so far, by day, and the days being looked up.
   final _pastPrices = <DateTime, DayPrice>{};
   final _lookingUp = <DateTime>{};
@@ -112,6 +122,11 @@ class TransactionFormViewModel extends ChangeNotifier {
   String quantityText = '', priceText = '', feeText = '', note = '';
   bool priceTouched = false;
   bool saving = false;
+
+  /// The unrounded market price behind the price field's text while it
+  /// still shows the prefilled price, and that text.
+  double? _exactPrice;
+  String? _exactPriceText;
 
   /// The first validation error, shown in the error box after a failed save
   /// until the next edit.
@@ -145,7 +160,13 @@ class TransactionFormViewModel extends ChangeNotifier {
   String get quantityLabel => isCash ? 'Tutar (₺)' : 'Miktar (${instrument.unit})';
 
   double? get quantity => f.parseNumber(quantityText);
-  double? get price => isCash ? 1 : f.parseNumber(priceText);
+  double? get price {
+    if (isCash) return 1;
+    final exact = _exactPrice;
+    if (exact != null && priceText == _exactPriceText) return exact;
+    return f.parseNumber(priceText);
+  }
+
   double get fee => isCash ? 0 : f.parseNumber(feeText) ?? 0;
 
   bool get _isToday => date == dayOnly(DateTime.now());
@@ -169,11 +190,16 @@ class TransactionFormViewModel extends ChangeNotifier {
     if (!_isToday) return '${f.date(_pastPrices[date]!.day)} tarihli yaklaşık fiyat: $shown.';
     final day = priceDayOf?.call(args.instrumentId);
     final on = day == null ? '' : ' (${f.date(day)})';
-    return switch (instrument.type) {
-      AssetType.fund => 'Son fiyat$on: $shown.',
-      AssetType.stock => 'Son kapanış$on: $shown.',
-      _ => 'Bugünün piyasa fiyatı: $shown. Kuyumcu fiyatınız farklıysa değiştirin.',
-    };
+    if (instrument.type == AssetType.fund) return 'Son fiyat$on: $shown.';
+    if (instrument.type == AssetType.stock) return 'Son kapanış$on: $shown.';
+    // Only a jeweller's price differs from the market's in a known way.
+    final change = instrument.type == AssetType.gold
+        ? 'Kuyumcu fiyatınız farklıysa değiştirin.'
+        : 'Fiyatınız farklıysa değiştirin.';
+    final at = cachedPriceAt?.call(args.instrumentId);
+    if (at != null) return 'Son bilinen fiyat (${f.dateTime(at)}): $shown. $change';
+    if (isOffline?.call() ?? false) return 'Son bilinen fiyat: $shown. $change';
+    return 'Bugünün piyasa fiyatı: $shown. $change';
   }
 
   /// The note above "Kaydet" while offline (handoff S5 "Offline note"). A
@@ -186,9 +212,14 @@ class TransactionFormViewModel extends ChangeNotifier {
         : 'Çevrimdışısınız. İşlem kaydedilir.';
   }
 
-  /// Placeholder of the note field: where funds and stocks are bought is a
-  /// bank or broker, not a jeweller.
-  String get noteHint => instrument.isListed ? 'ör. Banka' : 'ör. Kuyumcu';
+  /// Placeholder of the note field: where the instrument is usually bought
+  /// (a jeweller only for gold).
+  String get noteHint => switch (instrument.type) {
+    AssetType.gold => 'ör. Kuyumcu',
+    AssetType.fx => 'ör. Döviz bürosu',
+    AssetType.crypto => 'ör. Borsa',
+    _ => 'ör. Banka',
+  };
 
   /// "Bu tarih 10 yıldan eski" warning.
   bool get dateIsVeryOld =>
@@ -289,9 +320,14 @@ class TransactionFormViewModel extends ChangeNotifier {
 
   /// Puts the market price of the chosen date in the price field, or
   /// clears it when there is none for the user to fill in.
+  ///
+  /// The field shows the price like the hint (to kuruş, 6 decimals for
+  /// funds), but a price left as prefilled is saved with all its digits,
+  /// so a buy at market starts at zero gain.
   void _prefillPrice() {
-    final p = marketPrice;
+    final p = _exactPrice = marketPrice;
     priceText = p == null ? '' : f.priceInput(p, decimals: instrument.priceDecimals);
+    _exactPriceText = priceText;
   }
 
   PortfolioTransaction _draft(String holdingId, {String? id}) => PortfolioTransaction(

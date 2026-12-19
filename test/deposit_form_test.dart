@@ -174,7 +174,10 @@ void main() {
       for (final t in ['32', '92', '181', '365', 'Özel']) {
         expect(find.text(t), findsOneWidget);
       }
-      expect(find.text('—'), findsNWidgets(3));
+      // The 92-day default term already gives the maturity day; the
+      // amounts wait for the principal and rate.
+      expect(find.text('21.01.2027'), findsOneWidget);
+      expect(find.text('—'), findsNWidgets(2));
       expect(find.text('Gün sayısı'), findsNothing);
       expect(tester.takeException(), isNull);
     });
