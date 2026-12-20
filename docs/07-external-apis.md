@@ -4,7 +4,7 @@ All free. None needs a key except TCMB EVDS, which only the monthly GitHub Actio
 
 ## Timeouts and retry
 
-Every price request (Truncgil, CoinGecko, Frankfurter, İş Yatırım) goes
+Every price request (Truncgil, CoinGecko, Yahoo, Frankfurter, İş Yatırım) goes
 through `getWithRetry`, TEFAS's POST requests through `postJsonWithRetry`
 (`lib/data/remote/http_retry.dart`): **8 s per attempt and one retry after 1 s**
 on timeouts, network errors and 5xx answers, so a dead source holds ↻ for about
@@ -41,8 +41,9 @@ back to the last known prices.
 Client: `CoinGeckoApi`. Free public tier (rate-limited, ~5–15 calls/min; no key).
 
 Observed in testing: on a Turkish mobile network the connection to CoinGecko
-was reset, while the API was reachable from other networks. Crypto prices then
-fall back like any failed source.
+was reset, while the API was reachable from other networks. BtcTurk was reset
+the same way. Live crypto prices then come from Yahoo Finance (below); price
+history still needs CoinGecko.
 
 - Live: `GET https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum&vs_currencies=try`
   → `{"bitcoin":{"try":4190673},"ethereum":{"try":123592}}`
@@ -51,6 +52,17 @@ fall back like any failed source.
 - Gold history trick: `pax-gold` (PAXG, 1 token = 1 troy oz) in ₺ ÷ 31.1035 ≈
   gram gold; rescale so the last point equals Truncgil's `GRA`. Coins: gram
   history × (coin price / gram price) today.
+
+## Yahoo Finance — crypto fallback
+
+Client: `YahooCryptoApi`. Unofficial chart endpoint, no key; send a browser
+`User-Agent`. Used only for coins CoinGecko didn't return.
+
+- `GET https://query1.finance.yahoo.com/v8/finance/chart/BTC-USD?range=1d&interval=1d`
+  → `{"chart":{"result":[{"meta":{"regularMarketPrice":61377.88,"currency":"USD", …}}]}}`.
+  One call per coin (`<SYMBOL>-USD`) plus `USDTRY=X`; ₺ price = USD price × USD/TRY.
+- An unknown symbol gives `"result": null`; that coin stays failed. Without
+  USD/TRY every coin fails and the app falls back to the last known prices.
 
 ## TEFAS — investment funds
 

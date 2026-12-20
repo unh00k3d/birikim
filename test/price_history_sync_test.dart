@@ -16,6 +16,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
 import 'live_price_repository_test.dart' show coingeckoJson, truncgilJson;
+import 'support/no_yahoo.dart';
 import 'support/ffi_database.dart';
 
 const fast = RetryPolicy(timeout: Duration(milliseconds: 200), backoff: Duration.zero);
@@ -116,6 +117,7 @@ class HistoryServer {
   LivePriceRepository repository(AppDatabase? db) => LivePriceRepository(
     db: db,
     truncgil: TruncgilApi(client: client, policy: fast),
+    yahoo: noYahoo(),
     coingecko: CoinGeckoApi(client: client, policy: fast),
     frankfurter: FrankfurterApi(client: client, policy: fast),
     now: () => now,
@@ -316,6 +318,7 @@ void main() {
     final bad = HistoryServer(monday);
     final broken = LivePriceRepository(
       db: db,
+      yahoo: noYahoo(),
       coingecko: CoinGeckoApi(
         client: MockClient((_) async => http.Response('{"prices": "nope"}', 200)),
         policy: fast,

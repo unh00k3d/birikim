@@ -13,6 +13,7 @@ import '../remote/frankfurter_api.dart';
 import '../remote/stock_api.dart';
 import '../remote/tefas_api.dart';
 import '../remote/truncgil_api.dart';
+import '../remote/yahoo_crypto_api.dart';
 import 'price_repository.dart';
 import 'shared_price_cache.dart';
 
@@ -29,6 +30,7 @@ class LivePriceRepository implements PriceRepository {
     this.db,
     TruncgilApi? truncgil,
     CoinGeckoApi? coingecko,
+    YahooCryptoApi? yahoo,
     FrankfurterApi? frankfurter,
     TefasApi? tefas,
     StockApi? stocks,
@@ -38,6 +40,7 @@ class LivePriceRepository implements PriceRepository {
   }) : _now = now ?? DateTime.now,
        _truncgil = truncgil ?? TruncgilApi(),
        _coingecko = coingecko ?? CoinGeckoApi(),
+       _yahoo = yahoo ?? YahooCryptoApi(),
        _frankfurter = frankfurter ?? FrankfurterApi(),
        _tefas = tefas ?? TefasApi(),
        _stocks = stocks ?? StockApi(),
@@ -46,6 +49,7 @@ class LivePriceRepository implements PriceRepository {
   final AppDatabase? db;
   final TruncgilApi _truncgil;
   final CoinGeckoApi _coingecko;
+  final YahooCryptoApi _yahoo;
   final FrankfurterApi _frankfurter;
   final TefasApi _tefas;
   final StockApi _stocks;
@@ -211,15 +215,25 @@ class LivePriceRepository implements PriceRepository {
     }
   }
 
-  /// Crypto by instrument id; empty if CoinGecko fails.
+  /// Crypto by instrument id from CoinGecko, with Yahoo for any it misses;
+  /// empty if both fail.
   Future<Map<String, double>> _fetchCoinGecko() async {
+    final crypto = instruments.where((i) => i.source == PriceSource.coingecko).toList();
+    final got = <String, double>{};
     try {
-      final crypto = instruments.where((i) => i.source == PriceSource.coingecko);
       final c = await _coingecko.fetchPrices(crypto.map((i) => i.sourceKey!));
-      return {for (final i in crypto) i.id: ?c[i.sourceKey]};
+      got.addAll({for (final i in crypto) i.id: ?c[i.sourceKey]});
     } catch (_) {
-      return const {}; // fall back to the caches
+      // Some mobile networks reset connections to crypto sites: try Yahoo.
     }
+    final missing = crypto.where((i) => !got.containsKey(i.id)).map((i) => i.id);
+    if (missing.isEmpty) return got;
+    try {
+      got.addAll(await _yahoo.fetchPrices(missing));
+    } catch (_) {
+      // fall back to the caches
+    }
+    return got;
   }
 
   @override

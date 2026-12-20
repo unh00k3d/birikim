@@ -10,6 +10,7 @@ import 'package:birikim/data/remote/http_retry.dart';
 import 'package:birikim/data/remote/stock_api.dart';
 import 'package:birikim/data/remote/tefas_api.dart';
 import 'package:birikim/data/remote/truncgil_api.dart';
+import 'package:birikim/data/remote/yahoo_crypto_api.dart';
 import 'package:birikim/data/repositories/live_price_repository.dart';
 import 'package:birikim/domain/models/instrument.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -82,12 +83,16 @@ Map<String, Object?> stockJson() => {
 class FakeServer {
   Answer truncgil = Answer.json(truncgilJson());
   Answer coingecko = Answer.json(coingeckoJson());
+
+  /// Yahoo symbol → price; null makes every Yahoo request fail.
+  Map<String, double>? yahoo;
   Answer tefas = Answer.json(tefasJson());
   Answer stocks = Answer.json(stockJson());
   final requests = <http.Request>[];
 
   late final client = MockClient((req) {
     requests.add(req);
+    if (req.url.host == 'query1.finance.yahoo.com') return _yahoo(req.url);
     final a = switch (req.url.host) {
       'finans.truncgil.com' => truncgil,
       'www.tefas.gov.tr' => tefas,
@@ -97,10 +102,31 @@ class FakeServer {
     return a.respond();
   });
 
+  Future<http.Response> _yahoo(Uri url) async {
+    final prices = yahoo;
+    if (prices == null) return http.Response('', 500);
+    final price = prices[Uri.decodeComponent(url.pathSegments.last)];
+    return http.Response(
+      jsonEncode({
+        'chart': {
+          'result': price == null
+              ? null
+              : [
+                  {
+                    'meta': {'regularMarketPrice': price},
+                  },
+                ],
+        },
+      }),
+      200,
+    );
+  }
+
   LivePriceRepository repository({AppDatabase? db}) => LivePriceRepository(
     db: db,
     truncgil: TruncgilApi(client: client, policy: fast),
     coingecko: CoinGeckoApi(client: client, policy: fast),
+    yahoo: YahooCryptoApi(client: client, policy: fast),
     tefas: TefasApi(client: client, policy: fast),
     stocks: StockApi(client: client, policy: fast, now: () => DateTime(2026, 11, 21, 12)),
   );
@@ -419,5 +445,64 @@ void main() {
     final snap = await repo.refresh(listed: {'fund:KLU'});
     expect(snap.priceDays['fund:KLU'], DateTime.utc(2026, 11, 20));
     expect((await repo.loadCached()).priceDays['fund:KLU'], DateTime.utc(2026, 11, 20));
+  });
+
+  group('Yahoo fallback for crypto', () {
+    const yahooPrices = {
+      'USDTRY=X': 50.0,
+      'BTC-USD': 62000.0,
+      'ETH-USD': 1700.0,
+      'USDT-USD': 1.0,
+      'SOL-USD': 73.0,
+      'XRP-USD': 0.97,
+      'AVAX-USD': 6.8,
+    };
+    bool isYahoo(http.Request r) => r.url.host == 'query1.finance.yahoo.com';
+
+    test('CoinGecko up: Yahoo is not asked', () async {
+      server.yahoo = yahooPrices;
+      await server.repository().refresh();
+      expect(server.requests.where(isYahoo), isEmpty);
+    });
+
+    test('CoinGecko connection fails: crypto comes from Yahoo in ₺', () async {
+      server.coingecko = Answer.status(500);
+      server.yahoo = yahooPrices;
+      final snap = await server.repository().refresh();
+      expect(snap.failed, isEmpty);
+      expect(snap.prices['BTC'], closeTo(62000 * 50, 1e-6));
+      expect(snap.prices['AVAX'], closeTo(6.8 * 50, 1e-9));
+    });
+
+    test('CoinGecko misses one coin: Yahoo fills only that one', () async {
+      server.coingecko = Answer.json(coingeckoJson()..remove('avalanche-2'));
+      server.yahoo = yahooPrices;
+      final snap = await server.repository().refresh();
+      expect(snap.failed, isEmpty);
+      expect(snap.prices['BTC'], 4190673.0); // still CoinGecko's
+      expect(snap.prices['AVAX'], closeTo(6.8 * 50, 1e-9));
+      final asked = server.requests.where(isYahoo).map((r) => r.url.pathSegments.last).toSet();
+      expect(asked, {'USDTRY=X', 'AVAX-USD'});
+    });
+
+    test('a coin Yahoo has no price for stays failed', () async {
+      server.coingecko = Answer.status(500);
+      server.yahoo = {...yahooPrices}..remove('SOL-USD');
+      final snap = await server.repository().refresh();
+      expect(snap.failed, {'SOL'});
+    });
+
+    test('no USD/TRY from Yahoo: crypto is reported failed', () async {
+      server.coingecko = Answer.status(500);
+      server.yahoo = {...yahooPrices}..remove('USDTRY=X');
+      final snap = await server.repository().refresh();
+      expect(snap.failed, crypto);
+    });
+
+    test('both fail: crypto is reported failed', () async {
+      server.coingecko = Answer.status(500);
+      final snap = await server.repository().refresh();
+      expect(snap.failed, crypto);
+    });
   });
 }

@@ -19,6 +19,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
+import 'support/no_yahoo.dart';
 import 'support/ffi_database.dart';
 
 const fast = RetryPolicy(timeout: Duration(milliseconds: 200), backoff: Duration.zero);
@@ -120,6 +121,7 @@ class ListedServer {
   LivePriceRepository repository(AppDatabase db) => LivePriceRepository(
     db: db,
     truncgil: TruncgilApi(client: client, policy: fast),
+    yahoo: noYahoo(),
     coingecko: CoinGeckoApi(client: client, policy: fast),
     frankfurter: FrankfurterApi(client: client, policy: fast),
     tefas: TefasApi(client: client, policy: fast),
@@ -243,6 +245,7 @@ void main() {
       final gate = Completer<void>();
       final repo = LivePriceRepository(
         db: db,
+        yahoo: noYahoo(),
         coingecko: CoinGeckoApi(
           client: MockClient((_) async {
             await gate.future;
@@ -288,6 +291,7 @@ void main() {
       final repo = LivePriceRepository(
         db: db,
         truncgil: TruncgilApi(client: server.client, policy: fast),
+        yahoo: noYahoo(),
         coingecko: CoinGeckoApi(client: server.client, policy: fast),
         frankfurter: FrankfurterApi(client: server.client, policy: fast),
         tefas: TefasApi(client: MockClient((_) async => http.Response('', 500)), policy: fast),
