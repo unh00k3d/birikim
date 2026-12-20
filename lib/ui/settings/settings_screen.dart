@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/app_config.dart';
 import '../../core/format/tr_format.dart';
 import '../../core/theme/birikim_theme.dart';
 import '../../domain/models/display_unit.dart';
@@ -195,7 +196,7 @@ const _sources =
 
 const _unitHint = 'Varsayılan birim — tüm tutarlar bu birimde gösterilir';
 const _about =
-    'Birikim 1.0.0 · Kişisel birikim ve enflasyon takip uygulaması. '
+    'Birikim ${AppConfig.version} · Kişisel birikim ve enflasyon takip uygulaması. '
     'Gösterilen değerler bilgi amaçlıdır, yatırım tavsiyesi değildir.';
 
 /// Spec: System / Açık / Koyu, in place of the design's "Koyu tema" toggle.

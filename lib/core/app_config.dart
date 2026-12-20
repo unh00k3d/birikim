@@ -10,6 +10,10 @@ enum Backend { memory, sqlite, firebase }
 enum PriceMode { sample, live }
 
 class AppConfig {
+  /// The version shown in settings; matches `version:` in pubspec.yaml
+  /// (checked by test/app_version_test.dart).
+  static const version = '1.0.0';
+
   /// Firebase by default (stage 5) where it is configured, so the
   /// portfolio is kept per account and synced; sqflite elsewhere.
   /// `BACKEND=sqlite` keeps the portfolio on the device only and
