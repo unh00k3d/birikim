@@ -170,7 +170,7 @@ inflation. She is not a finance professional.
 | US-7.2 | As the app, I keep **daily price history** in sqflite for charts and past-date price prefill. | M | sqflite, API | Done |
 | US-7.3 | As Elif, interactions have the designed **motion and haptics**, and respect reduce-motion. | S | Animations | Done |
 | US-7.4 | As the developer, the **calculations are unit-tested** against the prototype numbers. | M | Testing | Done (`test/`) |
-| US-7.5 | As the developer, the repo has **README with setup, screenshots, APK and 2-min video**. | M | Delivery | — |
+| US-7.5 | As the developer, the repo has **README with setup, screenshots, APK and 2-min video**. | M | Delivery | README done; APK and video with the release |
 | US-7.6 | As Elif, the app has a **real icon and wordmark**. | C | — | Done |
 | US-7.7 | As the app, I get **fund prices from TEFAS** and **stock closes from İş Yatırım**, with daily history, and treat weekends/holidays as normal. | M | API/JSON, sqflite | Done |
 
