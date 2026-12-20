@@ -32,6 +32,7 @@ import 'ui/dashboard/dashboard_screen.dart';
 import 'ui/holding_detail/holding_detail_screen.dart';
 import 'ui/settings/account_view_model.dart';
 import 'ui/settings/settings_screen.dart';
+import 'ui/shared/birikim_toast.dart';
 import 'ui/shared/portfolio_view_model.dart';
 import 'ui/shared/preferences_view_model.dart';
 import 'ui/shared/session_view_model.dart';
@@ -154,6 +155,9 @@ class _SessionScope extends StatelessWidget {
   }
 }
 
+/// Ends a toast when the user leaves the screen it was shown on.
+final _toastObserver = ToastRouteObserver();
+
 class _MaterialApp extends StatelessWidget {
   const _MaterialApp();
 
@@ -176,6 +180,7 @@ class _MaterialApp extends StatelessWidget {
         child: child!,
       ),
       home: const AuthGate(home: DashboardScreen()),
+      navigatorObservers: [_toastObserver],
       onGenerateRoute: (s) => MaterialPageRoute(settings: s, builder: (c) => _route(c, s)),
     );
   }

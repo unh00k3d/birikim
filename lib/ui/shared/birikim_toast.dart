@@ -26,11 +26,42 @@ const _accessibleDwell = Duration(seconds: 6);
 
 OverlayEntry? _current;
 
+/// Whether the toast on screen belongs to the screen now shown. A toast is
+/// shown just before its caller navigates to where it lands (S5 → S3), so
+/// it is armed after that frame; the next screen change takes it away.
+bool _armed = false;
+
+/// Ends the toast on screen when the user moves to another screen, so a
+/// message from S3 never covers Settings. Dialogs and sheets keep it.
+/// Registered once in `MaterialApp.navigatorObservers`.
+class ToastRouteObserver extends NavigatorObserver {
+  void _changed(Route<dynamic>? route) {
+    if (route is! PageRoute || !_armed) return;
+    final entry = _current;
+    _current = null;
+    _armed = false;
+    if (entry?.mounted ?? false) entry!.remove();
+  }
+
+  @override
+  void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) => _changed(route);
+
+  @override
+  void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) => _changed(route);
+
+  @override
+  void didRemove(Route<dynamic> route, Route<dynamic>? previousRoute) => _changed(route);
+
+  @override
+  void didReplace({Route<dynamic>? newRoute, Route<dynamic>? oldRoute}) => _changed(newRoute);
+}
+
 /// Shows a short message near the bottom of the screen for 2.6 s
 /// (design handoff "Toast"), e.g. `showBirikimToast(context, 'İşlem kaydedildi.')`.
 ///
 /// [success] leads the message with a gold ✓ that pops in. A new toast
-/// replaces the one on screen. The toast never takes taps.
+/// replaces the one on screen, and leaving the screen ends it
+/// ([ToastRouteObserver]). The toast never takes taps.
 void showBirikimToast(BuildContext context, String message, {bool success = true}) {
   final overlay = Overlay.of(context, rootOverlay: true);
   if (_current?.mounted ?? false) _current!.remove();
@@ -47,7 +78,11 @@ void showBirikimToast(BuildContext context, String message, {bool success = true
     ),
   );
   _current = entry;
+  _armed = false;
   overlay.insert(entry);
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (_current == entry) _armed = true;
+  });
 }
 
 class _Toast extends StatefulWidget {

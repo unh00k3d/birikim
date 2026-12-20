@@ -9,7 +9,9 @@ import 'hit_slop.dart';
 
 /// Vertical scale of a chart (design prototype `paths`): the data's range
 /// padded 6 % on each side, drawn between a 10 dp inset at the top and the
-/// bottom. [low] and [high] are where the gridlines and edge labels sit.
+/// bottom. [low] and [high] are the data's own extremes, where the
+/// gridlines and edge labels sit, so the top label never reads more than
+/// the chart's highest value (a last point at the top sits on its line).
 class ChartScale {
   factory ChartScale.of(Iterable<double> values, {required double height}) {
     var lo = values.reduce(math.min), hi = values.reduce(math.max);
@@ -17,15 +19,17 @@ class ChartScale {
       lo -= 1;
       hi += 1;
     }
-    final pad = (hi - lo) * 0.06;
-    return ChartScale._(lo - pad, hi + pad, height);
+    return ChartScale._(lo, hi, height);
   }
 
   ChartScale._(this.low, this.high, double height)
-    : _extra = (high - low) * _inset / (height - 2 * _inset);
+    : _extra = (high - low) * _pad + (high - low) * (1 + 2 * _pad) * _inset / (height - 2 * _inset);
 
-  /// Value at the bottom and top gridlines.
+  /// Lowest and highest value drawn: the bottom and top gridlines.
   final double low, high;
+
+  /// Value between a gridline and the chart's edge: the 6 % padding plus
+  /// the inset.
   final double _extra;
 
   /// Value at the chart's bottom and top edges.
@@ -35,6 +39,7 @@ class ChartScale {
   /// Distance of [value] from the top of a chart [height] high.
   double offsetOf(double value, double height) => (maxY - value) / (maxY - minY) * height;
 
+  static const _pad = 0.06;
   static const _inset = 10.0;
 }
 

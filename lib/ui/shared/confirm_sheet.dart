@@ -37,37 +37,57 @@ Future<bool> showConfirmSheet(
   } else {
     HapticFeedback.lightImpact();
   }
-  final result = await showGeneralDialog<bool>(
-    context: context,
-    barrierDismissible: true,
-    barrierLabel: 'Kapat',
-    barrierColor: context.colors.scrim,
-    transitionDuration: BirikimMotion.sheet,
-    pageBuilder: (_, _, _) => _ConfirmSheet(
-      title: title,
-      body: body,
-      confirmLabel: confirmLabel,
-      cancelLabel: cancelLabel,
-      destructive: destructive,
-      confirmWord: confirmWord,
-    ),
-    transitionBuilder: (context, animation, _, child) {
-      final curved = CurvedAnimation(parent: animation, curve: Curves.easeOut);
-      final still = MediaQuery.disableAnimationsOf(context);
-      return FadeTransition(
-        opacity: curved,
-        child: AnimatedBuilder(
-          animation: curved,
-          builder: (_, child) => Transform.translate(
-            offset: Offset(0, still ? 0 : _slide * (1 - curved.value)),
+  final result = await Navigator.of(context, rootNavigator: true).push<bool>(
+    _ConfirmSheetRoute(
+      barrierDismissible: true,
+      barrierLabel: 'Kapat',
+      barrierColor: context.colors.scrim,
+      transitionDuration: BirikimMotion.sheet,
+      pageBuilder: (_, _, _) => _ConfirmSheet(
+        title: title,
+        body: body,
+        confirmLabel: confirmLabel,
+        cancelLabel: cancelLabel,
+        destructive: destructive,
+        confirmWord: confirmWord,
+      ),
+      transitionBuilder: (context, animation, _, child) {
+        final curved = CurvedAnimation(parent: animation, curve: Curves.easeOut);
+        final still = MediaQuery.disableAnimationsOf(context);
+        return FadeTransition(
+          opacity: curved,
+          child: AnimatedBuilder(
+            animation: curved,
+            builder: (_, child) => Transform.translate(
+              offset: Offset(0, still ? 0 : _slide * (1 - curved.value)),
+              child: child,
+            ),
             child: child,
           ),
-          child: child,
-        ),
-      );
-    },
+        );
+      },
+    ),
   );
   return result ?? false;
+}
+
+/// The sheet's route. Its scrim takes taps but stays out of the
+/// accessibility tree: as a full-screen "Kapat" node sorted after the
+/// sheet, Android put it over the sheet's buttons, so touch exploration
+/// and taps by accessibility services found "Kapat" instead of "Sil".
+/// "Vazgeç" and the back gesture still close the sheet.
+class _ConfirmSheetRoute extends RawDialogRoute<bool> {
+  _ConfirmSheetRoute({
+    required super.pageBuilder,
+    super.barrierDismissible,
+    super.barrierLabel,
+    super.barrierColor,
+    super.transitionDuration,
+    super.transitionBuilder,
+  });
+
+  @override
+  bool get semanticsDismissible => false;
 }
 
 /// Upper-cases with Turkish rules (i → İ, ı → I).

@@ -32,11 +32,36 @@ class GainCard extends StatelessWidget {
   String _money(double? v) => f.money(convert(v, unit), unit);
   String _signed(double? v) => f.signedMoney(convert(v, unit), unit);
 
+  /// Whether [v] (₺) reads as a loss in [unit], rounded to kuruş as the
+  /// figures above show it.
+  bool _isLoss(double v) => f.roundHalfUp(convert(v, unit) ?? v, 2) < 0;
+
+  /// The sentence under the comparison bar, following the figures' signs:
+  /// a nominal loss, a nominal gain that inflation turned into a loss, or
+  /// how much of the gain inflation ate. Null when inflation ate nothing
+  /// that shows (e.g. no TÜFE month after the purchases yet).
+  String? _gapSentence(double realGain) {
+    final s = summary;
+    if (_isLoss(s.nominalGain) && _isLoss(realGain)) {
+      return 'Nominal olarak da zarardasınız; enflasyondan sonra alım gücünüz '
+          '${_money(-realGain)} azaldı.';
+    }
+    if (_isLoss(realGain)) {
+      return 'Nominal olarak kârdasınız, ama enflasyondan sonra alım gücünüz '
+          '${_money(-realGain)} azaldı.';
+    }
+    final erosion = s.inflationErosion ?? 0;
+    if (f.roundHalfUp(convert(erosion, unit) ?? erosion, 2) == 0) return null;
+    return 'Enflasyon, nominal kazancınızın ${_money(erosion)} '
+        'kadarını eritti. TÜFE: ${f.monthName(tufe.latestMonth!)}.';
+  }
+
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
     final s = summary;
     final realGain = s.realGain;
+    final gap = realGain == null ? null : _gapSentence(realGain);
 
     final nominal = _Cell(
       label: 'Nominal getiri',
@@ -121,14 +146,9 @@ class GainCard extends StatelessWidget {
                     ExcludeSemantics(
                       child: _ComparisonBar(nominal: s.gainBar.nominal, real: s.gainBar.real),
                     ),
-                    Text(
-                      realGain < 0
-                          ? 'Nominal olarak kârdasınız, ama enflasyondan sonra alım gücünüz '
-                                '${_money(-realGain)} azaldı.'
-                          : 'Enflasyon, nominal kazancınızın ${_money(s.inflationErosion)} '
-                                'kadarını eritti. TÜFE: ${f.monthName(tufe.latestMonth!)}.',
-                      style: ui(13, FontWeight.w500, c.inkSecondary, height: 1.4),
-                    ),
+                    ?gap == null
+                        ? null
+                        : Text(gap, style: ui(13, FontWeight.w500, c.inkSecondary, height: 1.4)),
                   ],
                 ),
               ),
