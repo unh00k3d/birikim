@@ -1,4 +1,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Prices, Firebase and TEFAS need the network in release builds too
+         (the debug and profile manifests add it only for development). -->
+    <uses-permission android:name="android.permission.INTERNET"/>
     <application
         android:label="Birikim"
         android:name="${applicationName}"

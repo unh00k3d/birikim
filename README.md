@@ -133,4 +133,5 @@ and screen-reader labels. The inflation updater has its own Python tests
 
 All project documents are indexed in [docs/00-index.md](docs/00-index.md):
 product brief, functional specification, user stories, storyboard,
-architecture, data model, external APIs, roadmap and setup.
+architecture, data model, external APIs, roadmap and setup. Release notes
+are in [CHANGELOG.md](CHANGELOG.md).
