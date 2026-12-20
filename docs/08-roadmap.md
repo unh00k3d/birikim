@@ -10,6 +10,12 @@ interfaces**; each stage swaps in a new implementation (see §3).
 **Code freeze Sun 20 Dec** (`v1.0.0`). Planned effort ≈ 90 h for one developer
 (≈ 12 h a week); a few items are marked *if time* to fit.
 
+**Status:** stages 1–7 are implemented and tested; the app is at version
+1.0.0. Left for the release: tag `v1.0.0`, attach the APK to a GitHub
+release, and the 2-minute video. Every *if time* item below was done except
+the two stretch stories (US-8.1 home-screen widgets, US-8.2 family
+portfolio).
+
 ## 1. Stages at a glance
 
 | Stage | Dates | What the app can do at the end | Backend | Prices |
@@ -22,14 +28,14 @@ interfaces**; each stage swaps in a new implementation (see §3).
 | **6 Charts & motion** | 10 → 16 Dec | Value chart and core motion (price chart, haptics if time) | `firebase` | `live` |
 | **7 Release** | 17 → 20 Dec | Polish, dark theme pass, accessibility, icon, signed APK, README, video → **v1.0.0** | `firebase` | `live` |
 
-Switch stages with build flags (defaults move forward as each stage lands, in
-`lib/core/app_config.dart`):
+Every stage stays runnable with build flags (defaults in
+`lib/core/app_config.dart`; with no flags: Firebase on Android, live prices):
 
 ```bash
-flutter run                                                 # stage 2: memory + live prices
-flutter run --dart-define=PRICES=sample                     # stage 1: sample prices
-flutter run --dart-define=BACKEND=sqlite --dart-define=PRICES=live     # stage 4
-flutter run --dart-define=BACKEND=firebase --dart-define=PRICES=live   # stage 5+
+flutter run                                                    # stage 5+: Firebase + live prices
+flutter run --dart-define=BACKEND=sqlite                       # stage 4: no account, sqflite
+flutter run --dart-define=BACKEND=memory                       # stages 2–3: memory + live prices
+flutter run --dart-define=BACKEND=memory --dart-define=PRICES=sample   # stage 1: sample data
 ```
 
 ## 2. One developer
@@ -126,7 +132,7 @@ Charts only need the price history from stage 4 — start 6.1 earlier if time al
 |---|---|
 | 7.1 | Test on a phone and an emulator (and a friend's phone if possible): fresh install, airplane mode, slow network, second account |
 | 7.2 | Dark theme + accessibility pass (labels, 48 dp targets, rows stack from text scale 1.5×) |
-| 7.3 | App icon + splash (`flutter_launcher_icons`), version 1.0.0, release signing (keystore outside git) |
+| 7.3 | App icon + splash (plain Android resources drawn by `tool/app_icon/generate.py`, no extra package), version 1.0.0, release signing (keystore outside git) |
 | 7.4 | README (description, screenshots, architecture, setup, tests), 2-min video |
 | 7.5 | **Code freeze Sun 20 Dec**: tag `v1.0.0`, APK in a GitHub release |
 

@@ -4,7 +4,8 @@ All free. None needs a key except TCMB EVDS, which only the monthly GitHub Actio
 
 ## Timeouts and retry
 
-Truncgil, CoinGecko and Frankfurter requests go through `getWithRetry`
+Every price request (Truncgil, CoinGecko, Frankfurter, İş Yatırım) goes
+through `getWithRetry`, TEFAS's POST requests through `postJsonWithRetry`
 (`lib/data/remote/http_retry.dart`): **8 s per attempt and one retry after 1 s**
 on timeouts, network errors and 5xx answers, so a dead source holds ↻ for about
 17 s at most. Any other status, a 429 included, fails at once and the app falls
@@ -54,7 +55,7 @@ fall back like any failed source.
 ## TEFAS — investment funds
 
 Unofficial JSON endpoints of the official fund platform (client: `TefasApi`,
-to write — US-7.7). Send `Content-Type: application/json`, `Referer` and
+US-4.5, 7.7). Send `Content-Type: application/json`, `Referer` and
 `Origin: https://www.tefas.gov.tr` and a `User-Agent` (verified 22.10.2026).
 
 - Prices: `POST https://www.tefas.gov.tr/api/funds/fonFiyatBilgiGetir`
@@ -63,20 +64,26 @@ to write — US-7.7). Send `Content-Type: application/json`, `Referer` and
   One row per business day — the same call gives the latest price and the history.
 - Fund list (for search): `POST https://www.tefas.gov.tr/api/funds/fonGetiriBazliBilgiGetir`
   body `{"dil":"TR","fonTipi":"YAT","islem":1, …}` → all ~1,000 funds with code,
-  name and category. Cache it for a day.
-- ⚠️ Today's row may have `fiyat: 0` until the fund publishes — skip it and use
-  the previous day. The site has bot protection on its pages; these endpoints
-  answered plain requests during testing, but test from a phone early.
+  name and category. Cached for a day (`LiveListedCatalog`, sqflite
+  `fund_catalog`); when TEFAS can't be reached an older list is used.
+- History: the same price call with the shortest `periyod` that reaches back
+  to the first missing day, up to 60 months (`syncHistory`).
+- ⚠️ Today's row may have `fiyat: 0` until the fund publishes — it is skipped
+  and the previous day used. The site has bot protection on its pages; these
+  endpoints answer plain requests, also from a phone.
 
 ## İş Yatırım — Borsa İstanbul daily closes
 
 `GET https://www.isyatirim.com.tr/_layouts/15/Isyatirim.Website/Common/Data.aspx/HisseTekil?hisse=ASELS&startdate=13-10-2026&enddate=21-10-2026`
-(client: `StockApi`, to write — US-7.7) → `{"ok":true,"value":[{"HGDG_TARIH":"21-10-2026","HGDG_KAPANIS":345.75, …}]}`.
+(client: `StockApi`, US-4.6, 7.7) → `{"ok":true,"value":[{"HGDG_TARIH":"21-10-2026","HGDG_KAPANIS":345.75, …}]}`.
 
 - Daily **closing** prices (previous session, not intraday); max ~1,400 rows per
-  call, so fetch history in ≤ 2-year chunks.
-- No ticker list: validate a ticker by fetching its last close. Unofficial;
-  Yahoo Finance (`ASELS.IS`) is a fallback but rate-limits quickly.
+  call, so history is fetched in ≤ 2-year chunks, oldest first.
+- The latest price is the last close of the past 14 days (long enough for a
+  bayram holiday plus weekends).
+- No ticker list: S4 validates a ticker by fetching its last close; no close
+  means "Bulunamadı". Unofficial; there is no second source, so a failure
+  falls back like any other (last known price, shared cache).
 
 ## Frankfurter — FX history
 
@@ -126,6 +133,7 @@ See `docs/06-data-model.md`.
 ## Etiquette
 
 - Refresh live prices at most every few minutes while the app is open.
-- History: fetch once per instrument, then only append; it's stored in sqflite.
+- History: fetched once per instrument, then only the missing days, at most
+  once a day; it's stored in sqflite.
 - Every successful live fetch is merged into Firestore `prices/{today}` so other
   users can fall back to it.

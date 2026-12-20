@@ -8,7 +8,7 @@ design screenshots to build from (`docs/design/screens/`).
 **Stage** (`08-roadmap.md`): EPIC 2–4 and most of 5–6 → stage 1 (sample data);
 live-price parts → stage 2; funds & stocks (US-4.5, 4.6, 7.7) → stage 3, 13–23 Nov; persistence/offline → stage 4; EPIC 1 (auth),
 US-5.5 sync, US-6.5, US-6.6, US-7.1 → stage 5; charts US-2.6/3.2 → stage 6.
-**Status:** `VM` = ViewModel/logic already scaffolded, only UI left · `—` = not started.
+**Status:** `Done` = implemented and covered by tests · `—` = not started.
 
 The single persona is **Elif**: she keeps savings in gold coins, dollars, a bank
 deposit and a little crypto, and wants one total and to know whether it beat
@@ -20,11 +20,11 @@ inflation. She is not a finance professional.
 
 | ID | Story | Pri | Topic | Status |
 |---|---|---|---|---|
-| US-1.1 | As Elif, I can **create an account** with name, email and password so my data is saved to my account. | M | Forms, Firebase Auth | VM |
-| US-1.2 | As Elif, I can **sign in** with email and password. | M | Firebase Auth | VM |
-| US-1.3 | As Elif, I can **continue with Google** instead of a password. | S | Firebase Auth | VM |
-| US-1.4 | As Elif, I can **reset a forgotten password** by email. | S | Firebase Auth | VM |
-| US-1.5 | As Elif, I see a **clear Turkish message** when sign-in fails. | M | Error handling | VM |
+| US-1.1 | As Elif, I can **create an account** with name, email and password so my data is saved to my account. | M | Forms, Firebase Auth | Done |
+| US-1.2 | As Elif, I can **sign in** with email and password. | M | Firebase Auth | Done |
+| US-1.3 | As Elif, I can **continue with Google** instead of a password. | S | Firebase Auth | Done |
+| US-1.4 | As Elif, I can **reset a forgotten password** by email. | S | Firebase Auth | Done |
+| US-1.5 | As Elif, I see a **clear Turkish message** when sign-in fails. | M | Error handling | Done |
 | US-1.6 | As a returning user, I **open straight into the dashboard** without signing in again. | M | Navigation, state | Done (AuthGate) |
 
 **AC**
@@ -43,16 +43,16 @@ inflation. She is not a finance professional.
 
 | ID | Story | Pri | Topic | Status |
 |---|---|---|---|---|
-| US-2.1 | As Elif, I see my **total savings** valued at today's prices. | M | API/JSON, MVVM | VM |
-| US-2.2 | As Elif, I can **switch the unit** between ₺, $ and gram gold, and every figure changes. | M | State (Provider), animation | VM |
-| US-2.3 | As Elif, I see my **nominal and real (after TÜFE) gain** side by side with one sentence explaining the gap. | M | Domain logic | VM |
-| US-2.4 | As Elif, I see **how fresh the prices are** (live / refreshing / offline / stale / one failed). | M | Async, error handling | VM |
-| US-2.5 | As Elif, I can **refresh prices** with ↻ or pull-to-refresh, and old values stay visible meanwhile. | M | Async | VM |
-| US-2.6 | As Elif, I see a **value-over-time chart** with net invested, ranges 1A/3A/6A/1Y/Tümü and a Nominal/Reel toggle. | M | fl_chart | — |
-| US-2.7 | As Elif, I see the **allocation** by asset type. | M | Charts | VM |
-| US-2.8 | As Elif, I see **all holdings grouped by type** with value and gain %, and can open one. | M | Navigation, lists | VM |
-| US-2.9 | As a new user with no holdings, I see an **empty state** that invites me to add the first one. | M | UX | VM |
-| US-2.10 | As Elif, the dashboard **works offline** from cached data. | M | sqflite, Firestore offline | VM |
+| US-2.1 | As Elif, I see my **total savings** valued at today's prices. | M | API/JSON, MVVM | Done |
+| US-2.2 | As Elif, I can **switch the unit** between ₺, $ and gram gold, and every figure changes. | M | State (Provider), animation | Done |
+| US-2.3 | As Elif, I see my **nominal and real (after TÜFE) gain** side by side with one sentence explaining the gap. | M | Domain logic | Done |
+| US-2.4 | As Elif, I see **how fresh the prices are** (live / refreshing / offline / stale / one failed). | M | Async, error handling | Done |
+| US-2.5 | As Elif, I can **refresh prices** with ↻ or pull-to-refresh, and old values stay visible meanwhile. | M | Async | Done |
+| US-2.6 | As Elif, I see a **value-over-time chart** with net invested, ranges 1A/3A/6A/1Y/Tümü and a Nominal/Reel toggle. | M | fl_chart | Done |
+| US-2.7 | As Elif, I see the **allocation** by asset type. | M | Charts | Done |
+| US-2.8 | As Elif, I see **all holdings grouped by type** with value and gain %, and can open one. | M | Navigation, lists | Done |
+| US-2.9 | As a new user with no holdings, I see an **empty state** that invites me to add the first one. | M | UX | Done |
+| US-2.10 | As Elif, the dashboard **works offline** from cached data. | M | sqflite, Firestore offline | Done |
 
 **AC**
 - 2.1 Hero "Toplam birikim" with integer part large and decimals + unit small; counts up when the value changes (700 ms, from previous value).
@@ -74,13 +74,13 @@ inflation. She is not a finance professional.
 
 | ID | Story | Pri | Topic | Status |
 |---|---|---|---|---|
-| US-3.1 | As Elif, I see a holding's **quantity, value, average cost, invested, unrealised, realised and real gain**. | M | Domain logic | VM |
-| US-3.2 | As Elif, I see the instrument's **price history** with my buys and sells marked. | S | fl_chart | — |
-| US-3.3 | As Elif, I see the holding's **transactions**, newest first, with pending-sync marks. | M | Lists, Firestore | VM |
-| US-3.4 | As Elif, I can **tap a transaction to edit or delete it**. | M | Navigation | VM |
-| US-3.5 | As Elif, I see a **deposit's terms, accrued interest, progress and days left**. | M | Domain logic | VM |
-| US-3.6 | As Elif, I can **edit a deposit's terms**. | S | Forms | VM |
-| US-3.7 | As Elif, I can **delete a holding** with all its transactions after confirming. | M | Firestore batch | VM |
+| US-3.1 | As Elif, I see a holding's **quantity, value, average cost, invested, unrealised, realised and real gain**. | M | Domain logic | Done |
+| US-3.2 | As Elif, I see the instrument's **price history** with my buys and sells marked. | S | fl_chart | Done |
+| US-3.3 | As Elif, I see the holding's **transactions**, newest first, with pending-sync marks. | M | Lists, Firestore | Done |
+| US-3.4 | As Elif, I can **tap a transaction to edit or delete it**. | M | Navigation | Done |
+| US-3.5 | As Elif, I see a **deposit's terms, accrued interest, progress and days left**. | M | Domain logic | Done |
+| US-3.6 | As Elif, I can **edit a deposit's terms**. | S | Forms | Done |
+| US-3.7 | As Elif, I can **delete a holding** with all its transactions after confirming. | M | Firestore batch | Done |
 
 **AC**
 - 3.1 Header (name, "{qty unit} elde", value in selected unit, unrealised line); stats grid as in the handoff; real gain cell tinted with note "TÜFE {Ay Yıl} ile" or "Hesaplanamıyor" + reason. Failed price → red box with last-price timestamp.
@@ -98,12 +98,12 @@ inflation. She is not a finance professional.
 
 | ID | Story | Pri | Topic | Status |
 |---|---|---|---|---|
-| US-4.1 | As Elif, I **choose what to add** from five asset types. | M | Navigation | VM |
-| US-4.2 | As Elif, I **pick an instrument** and see its live price; ones I already hold are marked and open the existing holding. | M | API/JSON | VM |
-| US-4.3 | As Elif, I **add a bank deposit** with bank, principal, rate, start date and term, and see maturity and final value live. | M | Forms + validation | VM |
-| US-4.4 | As Elif, I **add TL cash** directly. | M | Forms | VM |
-| US-4.5 | As Elif, I **add an investment fund** by searching its TEFAS code or name. | M | API/JSON, search | — |
-| US-4.6 | As Elif, I **add a stock** by its Borsa İstanbul ticker. | M | API/JSON | — |
+| US-4.1 | As Elif, I **choose what to add** from five asset types. | M | Navigation | Done |
+| US-4.2 | As Elif, I **pick an instrument** and see its live price; ones I already hold are marked and open the existing holding. | M | API/JSON | Done |
+| US-4.3 | As Elif, I **add a bank deposit** with bank, principal, rate, start date and term, and see maturity and final value live. | M | Forms + validation | Done |
+| US-4.4 | As Elif, I **add TL cash** directly. | M | Forms | Done |
+| US-4.5 | As Elif, I **add an investment fund** by searching its TEFAS code or name. | M | API/JSON, search | Done |
+| US-4.6 | As Elif, I **add a stock** by its Borsa İstanbul ticker. | M | API/JSON | Done |
 
 **AC**
 - 4.1 Step caption "1 / 2"; 5 cards (colour bar, name, description, ›). Deposit → deposit form; cash → S5 cash mode.
@@ -122,12 +122,12 @@ inflation. She is not a finance professional.
 
 | ID | Story | Pri | Topic | Status |
 |---|---|---|---|---|
-| US-5.1 | As Elif, I **record a purchase** with date, quantity, unit price, fee and note. | M | Forms + validation | VM |
-| US-5.2 | As Elif, the **unit price is pre-filled** with the market price for the chosen date, until I change it. | S | API, price history | VM (today only) |
-| US-5.3 | As Elif, I **record a sale** and see the realised gain before saving. | M | Domain logic | VM |
-| US-5.4 | As Elif, I am **stopped from invalid input** with a clear message (incl. overselling). | M | Validation, error handling | VM |
-| US-5.5 | As Elif, I can **save while offline**; it's marked pending and syncs automatically. | M | Firestore offline | VM |
-| US-5.6 | As Elif, I can **edit or delete** a transaction, unless that breaks a later sell. | M | Validation | VM |
+| US-5.1 | As Elif, I **record a purchase** with date, quantity, unit price, fee and note. | M | Forms + validation | Done |
+| US-5.2 | As Elif, the **unit price is pre-filled** with the market price for the chosen date, until I change it. | S | API, price history | Done |
+| US-5.3 | As Elif, I **record a sale** and see the realised gain before saving. | M | Domain logic | Done |
+| US-5.4 | As Elif, I am **stopped from invalid input** with a clear message (incl. overselling). | M | Validation, error handling | Done |
+| US-5.5 | As Elif, I can **save while offline**; it's marked pending and syncs automatically. | M | Firestore offline | Done |
+| US-5.6 | As Elif, I can **edit or delete** a transaction, unless that breaks a later sell. | M | Validation | Done |
 
 **AC**
 - 5.1 Alış/Satış control (sell active = negative colour); read-only instrument row; date picker max today, warning if > 10 years ago; quantity + price side by side; fee + note (max 60 chars); live summary (Tutar, Komisyon eklenir/düşülür, Toplam); "Kaydet".
@@ -145,11 +145,11 @@ inflation. She is not a finance professional.
 
 | ID | Story | Pri | Topic | Status |
 |---|---|---|---|---|
-| US-6.1 | As Elif, I set my **default unit**. | M | Local storage | VM |
-| US-6.2 | As Elif, I can use a **dark theme**. | S | Theming | VM |
-| US-6.3 | As Elif, I can **refresh prices**, see the **TÜFE coverage** and the **data sources**. | S | — | VM |
-| US-6.4 | As Elif, I can **change my password** (reset email). | C | Firebase Auth | VM |
-| US-6.5 | As Elif, I can **sign out**, or **delete my account and all data** after typing SİL. | M | Firebase Auth/Firestore | VM |
+| US-6.1 | As Elif, I set my **default unit**. | M | Local storage | Done |
+| US-6.2 | As Elif, I can use a **dark theme**. | S | Theming | Done |
+| US-6.3 | As Elif, I can **refresh prices**, see the **TÜFE coverage** and the **data sources**. | S | — | Done |
+| US-6.4 | As Elif, I can **change my password** (reset email). | C | Firebase Auth | Done |
+| US-6.5 | As Elif, I can **sign out**, or **delete my account and all data** after typing SİL. | M | Firebase Auth/Firestore | Done |
 | US-6.6 | As Elif, **new TÜFE months arrive automatically** every month, so my real return stays current without anyone doing anything. | M | CI (GitHub Actions), Firestore | Done (`tufe.yml`) |
 
 **AC**
@@ -167,12 +167,12 @@ inflation. She is not a finance professional.
 | ID | Story | Pri | Topic | Status |
 |---|---|---|---|---|
 | US-7.1 | As the developer, **security rules** ensure a user can only access their own data and nobody can change the shared TÜFE data from the app. | M | Firebase rules | Done (`firestore.rules`, deployed) |
-| US-7.2 | As the app, I keep **daily price history** in sqflite for charts and past-date price prefill. | M | sqflite, API | — (`PriceRepository.syncHistory`) |
-| US-7.3 | As Elif, interactions have the designed **motion and haptics**, and respect reduce-motion. | S | Animations | — |
+| US-7.2 | As the app, I keep **daily price history** in sqflite for charts and past-date price prefill. | M | sqflite, API | Done |
+| US-7.3 | As Elif, interactions have the designed **motion and haptics**, and respect reduce-motion. | S | Animations | Done |
 | US-7.4 | As the developer, the **calculations are unit-tested** against the prototype numbers. | M | Testing | Done (`test/`) |
-| US-7.5 | As the developer, the repo has **README with setup, screenshots, APK and 2-min video** for the final. | M | Delivery | — |
-| US-7.6 | As Elif, the app has a **real icon and wordmark**. | C | — | — (open question in handoff) |
-| US-7.7 | As the app, I get **fund prices from TEFAS** and **stock closes from İş Yatırım**, with daily history, and treat weekends/holidays as normal. | M | API/JSON, sqflite | — |
+| US-7.5 | As the developer, the repo has **README with setup, screenshots, APK and 2-min video**. | M | Delivery | — |
+| US-7.6 | As Elif, the app has a **real icon and wordmark**. | C | — | Done |
+| US-7.7 | As the app, I get **fund prices from TEFAS** and **stock closes from İş Yatırım**, with daily history, and treat weekends/holidays as normal. | M | API/JSON, sqflite | Done |
 
 ---
 

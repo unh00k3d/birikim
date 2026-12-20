@@ -11,6 +11,7 @@ source of truth for **look, layout, copy and motion**.
 > - TL cash goes from S4 straight to S5 ("Nakit ekle").
 > - Home-screen widgets were designed but are a **stretch goal** (US-8.1).
 > - Sample çeyrek price in F1 is 5.650 ₺ in the mock (not 4.150 ₺).
+> - Investment funds (TEFAS) and Borsa İstanbul stocks added as asset types.
 
 ---
 
@@ -20,7 +21,8 @@ source of truth for **look, layout, copy and motion**.
 **Tagline (TR):** Kişisel birikim ve enflasyon takip uygulaması
 
 Birikim brings together savings held across different asset types — gold,
-foreign currency, crypto, bank deposits and Turkish lira cash — into a single
+foreign currency, crypto, investment funds, stocks, bank deposits and Turkish
+lira cash — into a single
 portfolio, valued at live market prices. Beyond the nominal total, it answers
 the question a bank app never does: **did my savings actually beat inflation?**
 
@@ -152,12 +154,14 @@ devices.
    monetary figure on the dashboard (total, gains, chart, holdings list). The
    selection persists across app launches.
 5. **Allocation breakdown** — share of the total held in each asset type
-   (gold, FX, crypto, deposit, cash), as amount and %.
+   (gold, FX, crypto, funds, stocks, deposit, cash), as amount and %.
 6. **Value over time** — the portfolio's total value by day, in the selected
-   unit, with selectable ranges (e.g. 1M, 3M, 6M, 1Y, All).
+   unit, with selectable ranges (1A, 3A, 6A, 1Y, Tümü; the choice is
+   remembered). Days are valued from the stored daily price history.
    - Alongside it, the **net amount invested** over the same period, so the
      gap between "what I put in" and "what it's worth" is visible.
-   - Optionally toggle **nominal vs real** for the chart.
+   - Toggle **Nominal / Reel**: the real curve restates the value into
+     today's money with TÜFE (§8.3).
 7. **Holdings list** — every holding with: name, quantity + unit, current
    value (selected unit), gain/loss amount and %. Sortable or grouped by type
    (designer's choice). Tapping opens S3.
@@ -197,8 +201,9 @@ devices.
 - **Unrealised gain/loss** — amount and %.
 - **Realised gain/loss** from past sells (if any).
 - **Real gain** for this holding (after TÜFE), or "unavailable".
-- **Price history** of the instrument over a selectable range, with the user's
-  buy and sell points marked.
+- **Price history** of the instrument over a selectable range (the same
+  ranges as S2), with the user's buy and sell points marked. Shown once
+  stored prices exist; not for TL cash, nor for silver (no history source).
 - **Transaction list**, newest first: date, buy/sell, quantity, unit price,
   total, fee, note.
 
@@ -285,8 +290,9 @@ until the device reconnects, then syncs automatically.
 
 **Sections & functions:**
 
-1. **Display**
+1. **Display** (Görünüm)
    - Default unit (₺ / $ / gram altın).
+   - Theme: Sistem / Açık / Koyu.
 2. **Data**
    - Refresh prices now; show last update time.
    - Inflation data status: latest month available (e.g. "TÜFE: Eylül 2026").
@@ -432,7 +438,7 @@ last (§8.5).
 | Deposit matured | Labeled "matured"; value stops accruing; user can delete or keep it |
 | Holding quantity reaches 0 | Holding stays (shows realised gain) until the user deletes it |
 | Inflation data missing for the period | Real figures "unavailable" + reason |
-| Session expired / signed out elsewhere | Return to S1 with a message; local cache cleared on sign-out |
+| Session expired / signed out elsewhere | Return to S1; the app's state is rebuilt per account, so nothing of the previous user stays on screen (cached prices are not personal and stay) |
 | Sync conflict (edited on two devices offline) | Last write wins; no user prompt needed |
 | The server rejects a save that already showed as saved | The change is rolled back; toast "Değişiklik kaydedilemedi ve geri alındı." |
 | Fund has not published today's price yet (TEFAS shows 0) | Use the previous business day's price; never value at 0 |

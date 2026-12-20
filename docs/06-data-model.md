@@ -81,15 +81,26 @@ base doesn't matter.
 
 ## sqflite (`birikim.db`)
 
-**Stage 4 adds** (schema v2) the portfolio tables used by `SqlitePortfolioRepository`:
+Schema version **4** (`AppDatabase.version`). Upgrades only add tables and
+columns, so cached prices survive them:
+
+| Version | Adds |
+|---|---|
+| v1 | `price_latest`, `price_history` |
+| v2 | `holdings`, `transactions` (the portfolio of the sqflite backend) |
+| v3 | `price_latest.price_day`: the day a fund or stock price is for |
+| v4 | `fund_catalog`: the TEFAS fund list for S4's search |
+
+Portfolio tables used by `SqlitePortfolioRepository`:
 
 ```sql
 CREATE TABLE holdings (
   id            TEXT PRIMARY KEY,
   kind          TEXT NOT NULL,          -- 'market' | 'deposit'
   instrument_id TEXT NOT NULL,
+  title         TEXT,                   -- fund or company name (funds, stocks)
   bank TEXT, principal REAL, rate_pct REAL, start_date TEXT, term_days INTEGER, note TEXT,
-  created_at    INTEGER NOT NULL
+  created_at    INTEGER NOT NULL        -- ms since epoch
 );
 
 CREATE TABLE transactions (
@@ -103,17 +114,20 @@ CREATE TABLE transactions (
   note        TEXT NOT NULL DEFAULT '',
   created_at  INTEGER NOT NULL
 );
+CREATE INDEX transactions_holding ON transactions(holding_id);
 ```
 
-In stage 5 these rows are imported into Firestore on first sign-in and then
-cleared; afterwards sqflite only holds prices. Price tables (also stage 4; in
-stage 2 the last prices are kept in memory):
+With the Firebase backend these rows are imported into the account on the
+first sign-in and then cleared; afterwards sqflite only holds prices and the
+fund list. Price tables (with the memory backend the last prices are kept in
+memory):
 
 ```sql
 CREATE TABLE price_latest (
   instrument_id TEXT PRIMARY KEY,
   price_try     REAL NOT NULL,
-  fetched_at    INTEGER NOT NULL      -- ms since epoch
+  fetched_at    INTEGER NOT NULL,     -- ms since epoch
+  price_day     TEXT                  -- YYYY-MM-DD, funds and stocks only
 );
 
 CREATE TABLE price_history (
@@ -127,7 +141,16 @@ CREATE TABLE price_history (
 - `price_latest` — shown instantly at startup and whenever offline or an API fails.
 - `price_history` — daily ₺ prices for charts (S2 value chart, S3 price chart)
   and for pre-filling the price of past-dated transactions.
-- Cleared on sign-out.
+- Prices are not personal, so they are kept on sign-out.
+
+```sql
+CREATE TABLE fund_catalog (
+  code       TEXT PRIMARY KEY,
+  name       TEXT NOT NULL,
+  category   TEXT NOT NULL DEFAULT '',
+  fetched_at INTEGER NOT NULL         -- ms since epoch
+);
+```
 
 ## SharedPreferences
 
@@ -159,5 +182,5 @@ CREATE TABLE price_history (
 Ids are stored in Firestore — never rename one after release. Funds and stocks
 are not in the fixed list: `instrumentById` builds them from the prefixed id,
 and their display name (fund title) is stored on the holding. The TEFAS fund
-list used for search is cached for a day (memory in stage 2, sqflite table
-`fund_catalog(code, name, category, fetched_at)` from stage 4).
+list used for search is cached for a day (in memory with the memory
+backend, in the sqflite table `fund_catalog` otherwise).

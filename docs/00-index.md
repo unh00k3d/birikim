@@ -10,16 +10,18 @@
 | — | [Visual story board](storyboard.html) | Flows as phone-frame lanes with story tags + coverage matrix (also `storyboard.png`, `storyboard.pdf`) |
 | 05 | [Architecture](05-architecture.md) | MVVM + Provider, layers, ViewModels, navigation, offline, folders |
 | 06 | [Data model](06-data-model.md) | Firestore, security rules, sqflite, preferences, instrument catalogue |
-| 07 | [External APIs](07-external-apis.md) | Truncgil, CoinGecko, Frankfurter, TCMB EVDS |
+| 07 | [External APIs](07-external-apis.md) | Truncgil, CoinGecko, TEFAS, İş Yatırım, Frankfurter, TCMB EVDS |
 | 08 | [Implementation plan](08-roadmap.md) | Stages and tasks to v1.0.0, definition of done, risks, cut list |
-| 09 | [Setup](09-setup.md) | Flutter, Firebase configuration, TÜFE updates, release |
+| 09 | [Setup](09-setup.md) | Flutter, build flags, Firebase configuration, TÜFE updates, release signing |
 
 ## Where to start coding
 
-1. `flutter run` — no setup needed: stage 1 runs on sample data without Firebase
-   (`08-roadmap.md` explains the stages, `09-setup.md` the flags).
-2. Build the shared widgets listed at the end of `05-architecture.md`.
-3. Pick a story from `03-user-stories.md`; each screen file has a `TODO(...)`
-   pointing to its stories and screenshots, and its ViewModel already holds
-   the logic. Replace the `PlaceholderScreen` with the real UI.
-4. Keep `flutter analyze` and `flutter test` green.
+1. `flutter run --dart-define=BACKEND=memory --dart-define=PRICES=sample` —
+   no setup, no network: the design's sample portfolio. Plain `flutter run`
+   uses Firebase on Android (`09-setup.md` explains the flags).
+2. Reuse the shared widgets in `lib/ui/shared/` (listed at the end of
+   `05-architecture.md`).
+3. Stories in `03-user-stories.md` give the acceptance criteria and the
+   design screenshots; behaviour and calculations are in
+   `02-functional-spec.md`.
+4. Keep `dart format .`, `flutter analyze` and `flutter test` green.
