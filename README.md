@@ -9,6 +9,12 @@ actually kept their value.
 
 **Author:** Enes Bayram ([@unh00k3d](https://github.com/unh00k3d)), sole developer.
 
+[![Birikim 1.0.0 walkthrough video](docs/screenshots/demo-thumbnail.png)](https://github.com/unh00k3d/birikim/releases/download/v1.0.0/birikim-demo-v1.0.0.mp4)
+
+*1:51 walkthrough on Android (sign-in, live prices, unit switching, nominal vs. TÜFE real return, charts, buys/sells, offline-first sync, dark mode, and the monthly TÜFE action). Also attached alongside the signed APK on the [v1.0.0 release](https://github.com/unh00k3d/birikim/releases/tag/v1.0.0).*
+
+## Screenshots
+
 <p>
   <img src="docs/screenshots/dashboard.png" width="250" alt="Dashboard: total savings, nominal and real return">
   <img src="docs/screenshots/value-chart.png" width="250" alt="Value over time chart and allocation">
